@@ -1,9 +1,9 @@
 /* eslint-disable no-undef */
 // Import filter functions
-import { getYearsData, getGenotypesData, getDrugsCountriesData, getKOYearsData } from '../components/Dashboard/filters';
+import { getDrugsCountriesData, getGenotypesData, getKOYearsData, getYearsData } from '../components/Dashboard/filters';
 
 // Listen for messages from the main thread
-self.onmessage = async (event) => {
+self.onmessage = async event => {
   const { type, payload, jobId } = event.data;
 
   try {

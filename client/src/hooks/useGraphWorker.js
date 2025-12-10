@@ -1,4 +1,4 @@
-import { useRef, useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 
 /**
  * Hook to manage Web Worker for expensive graph data computations
@@ -13,13 +13,10 @@ export function useGraphWorker() {
   const getWorker = useCallback(() => {
     if (!workerRef.current) {
       // Create worker from the worker file
-      workerRef.current = new Worker(
-        new URL('../workers/graphDataWorker.js', import.meta.url),
-        { type: 'module' }
-      );
+      workerRef.current = new Worker(new URL('../workers/graphDataWorker.js', import.meta.url), { type: 'module' });
 
       // Handle messages from worker
-      workerRef.current.onmessage = (event) => {
+      workerRef.current.onmessage = event => {
         const { jobId, type, success, data, error } = event.data;
         const job = jobsRef.current.get(jobId);
 
@@ -34,10 +31,10 @@ export function useGraphWorker() {
       };
 
       // Handle worker errors
-      workerRef.current.onerror = (error) => {
+      workerRef.current.onerror = error => {
         console.error('Worker error:', error);
         // Reject all pending jobs
-        jobsRef.current.forEach((job) => {
+        jobsRef.current.forEach(job => {
           job.reject(error);
         });
         jobsRef.current.clear();
@@ -91,7 +88,7 @@ export function useGraphWorker() {
         }
       });
     },
-    [getWorker]
+    [getWorker],
   );
 
   /**
