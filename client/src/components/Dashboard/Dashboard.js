@@ -96,7 +96,6 @@ import {
   setMapView,
   setPosition,
 } from '../../stores/slices/mapSlice.ts';
-import { generatePalleteForGenotypes } from '../../util/colorHelper';
 import {
   defaultDrugsForDrugResistanceGraphNG,
   defaultDrugsForDrugResistanceGraphST,
@@ -158,7 +157,6 @@ export const DashboardPage = () => {
   // const [currentConvergenceColourVariable, setCurrentConvergenceColourVariable] = useState('DATE');
   const [currentTimeInitial, setCurrentTimeInitial] = useState('');
   const [currentTimeFinal, setCurrentTimeFinal] = useState('');
-  const isApplyingFilters = useRef(false);
 
   const { hasItems, bulkAddItems, getItems } = useIndexedDB();
 
@@ -181,7 +179,6 @@ export const DashboardPage = () => {
   const convergenceGroupVariable = useAppSelector(state => state.graph.convergenceGroupVariable);
   // const convergenceColourVariable = useAppSelector((state) => state.graph.convergenceColourVariable);
   const maxSliderValueRD = useAppSelector(state => state.graph.maxSliderValueRD);
-  const colourPattern = useAppSelector(state => state.dashboard.colourPattern);
   const endtimeGD = useAppSelector(state => state.graph.endtimeGD);
   const starttimeGD = useAppSelector(state => state.graph.starttimeGD);
   const endtimeDRT = useAppSelector(state => state.graph.endtimeDRT);
@@ -195,6 +192,29 @@ export const DashboardPage = () => {
 
   // Add missing variables
   const mapView = useAppSelector(state => state.map.mapView);
+
+  /**
+   * Process data directly from IndexedDB
+   * @param {string} storeName - Name of the IndexedDB store
+   * @param {string} organism - Organism identifier
+   */
+  async function getInfoFromIndexedDB(storeName, organism) {
+    try {
+      const allItems = await getItems(storeName);
+      const regions = await getStoreOrGenerateData(
+        'unr',
+        async () => {
+          return (await axios.get('/api/getUNR')).data;
+        },
+        false,
+      );
+
+      await getInfoFromData(allItems, regions);
+    } catch (error) {
+      console.error('Error in getInfoFromIndexedDB:', error);
+      throw error;
+    }
+  }
 
   /**
    * Get info either from indexedDB or mongoDB
@@ -212,20 +232,12 @@ export const DashboardPage = () => {
         // Return cached immediately for all stores, including convergence
         // Convergence consumers can pick needed object from array
         if (Array.isArray(storeData) && storeData.length > 0) {
-          // If this is a convergence store we previously saved as [object],
-          // unwrap and return the single object for callers that expect an object.
-          if (storeName.includes('convergence')) {
-            return storeData[0];
-          }
-
           return storeData;
         }
       }
     } catch (e) {
       console.warn(`[IDB] Cache check failed for ${storeName}:`, e);
     }
-
-    // NOTE: getInfoFromIndexedDB is implemented as a top-level helper below
 
     const organismData = await handleGetData();
 
@@ -244,26 +256,6 @@ export const DashboardPage = () => {
     return organismData;
   }
 
-  // Helper to process organism data already stored in IndexedDB (used by paginated handlers)
-  async function getInfoFromIndexedDB(storeName, organism) {
-    try {
-      const allItems = await getItems(storeName);
-      const regions = await getStoreOrGenerateData(
-        'unr',
-        async () => {
-          // Fetch UNR regions list from API (consistent with other data-load paths)
-          return (await axios.get('/api/getUNR')).data;
-        },
-        false,
-      );
-
-      await getInfoFromData(allItems, regions);
-    } catch (error) {
-      console.error('Error in getInfoFromIndexedDB:', error);
-      throw error;
-    }
-  }
-
   /**
    * Process and initialize data for a specific organism
    *
@@ -279,10 +271,8 @@ export const DashboardPage = () => {
    * @returns {Promise<void>}
    */
   async function getInfoFromData(responseData, regions) {
-    console.time('[getInfoFromData] total');
-    const dataLength = Array.isArray(responseData) ? responseData.length : 0;
+    const dataLength = responseData.length;
 
-    console.timeLog && console.timeLog('[getInfoFromData] total', 'start');
     dispatch(setTotalGenomes(dataLength));
     dispatch(setActualGenomes(dataLength));
 
@@ -301,39 +291,6 @@ export const DashboardPage = () => {
       const country = getCountryDisplayName(item['Country or Area']);
       ecRegions[region].push(country);
     });
-
-    // Special-case mapping: many Salmonella datasets use 'MLST_Achtman' as the genotype field
-    if (organism === 'senterica' || organism === 'sentericaints') {
-      try {
-        if (responseData.length > 0) {
-          console.log('🔍 [SENTERICA DEBUG] First row sample:', JSON.stringify(responseData[0], null, 2));
-          console.log('🔍 [SENTERICA DEBUG] Field names:', Object.keys(responseData[0]));
-        }
-
-        const sampleSize = Math.min(responseData.length, 1000);
-        let found = false;
-        for (let i = 0; i < sampleSize; i++) {
-          const r = responseData[i];
-          if (r && r['MLST_Achtman'] && `${r['MLST_Achtman']}`.trim() !== '') {
-            found = true;
-            break;
-          }
-        }
-
-        if (found) {
-          console.log(`🔁 [getInfoFromData] Mapping 'MLST_Achtman' -> GENOTYPE for ${organism}`);
-          responseData.forEach(r => {
-            if (r && (r['MLST_Achtman'] || r['MLST_Achtman'] === 0)) {
-              r.GENOTYPE = r['MLST_Achtman'];
-            }
-          });
-        } else {
-          console.warn('⚠️ [SENTERICA DEBUG] MLST_Achtman not found, will try auto-detect');
-        }
-      } catch (e) {
-        console.warn('Error checking MLST_Achtman mapping:', e);
-      }
-    }
 
     // Get mapped values
     const genotypesSet = new Set();
@@ -392,86 +349,7 @@ export const DashboardPage = () => {
       }
     });
 
-    // Diagnostics: check for missing or unexpected GENOTYPE values
-    let missingGenotypeCount = 0;
-    const genotypeExamples = new Set();
-    for (let i = 0; i < Math.min(responseData.length, 5000); i++) {
-      const row = responseData[i];
-      if (!row) continue;
-      if (!row.GENOTYPE || row.GENOTYPE === '') missingGenotypeCount++;
-      else genotypeExamples.add(row.GENOTYPE?.toString());
-    }
-
-    console.time('[getInfoFromData] post-scan');
-    console.timeEnd('[getInfoFromData] post-scan');
-    console.log(
-      `📊 [getInfoFromData] ${organism} - dataLength=${dataLength}, sampleChecked=${Math.min(responseData.length, 5000)}, missingGenotypeCount=${missingGenotypeCount}, genotypeExamplesSample=${Array.from(genotypeExamples).slice(0, 5)}`,
-    );
-
-    if (genotypeExamples.size <= 2 && dataLength > 100 && ['ecoli', 'senterica'].includes(organism)) {
-      console.warn(
-        `⚠️ [getInfoFromData] ${organism} has very few genotype values in the first 5k rows — dumping a small sample for inspection.`,
-      );
-      console.log('Sample rows (0..10):', responseData.slice(0, 10));
-      if (organism === 'senterica' && responseData.length > 0) {
-        console.log('🔍 Field names in first row:', Object.keys(responseData[0]));
-      }
-    }
-
-    let genotypes = Array.from(genotypesSet).filter(Boolean);
-
-    // If no GENOTYPE values found (common for Salmonella / senterica), try to auto-detect
-    if (genotypes.length === 0 && responseData.length > 0) {
-      try {
-        console.warn(`🕵️ [getInfoFromData] No 'GENOTYPE' values detected for ${organism}, attempting auto-detect`);
-        const sampleSize = Math.min(responseData.length, 5000);
-        const fieldCounts = {};
-        for (let i = 0; i < sampleSize; i++) {
-          const row = responseData[i];
-          if (!row || typeof row !== 'object') continue;
-          Object.keys(row).forEach(k => {
-            if (!fieldCounts[k]) fieldCounts[k] = new Set();
-            const v = row[k];
-            if (v !== null && v !== undefined && `${v}`.trim() !== '') fieldCounts[k].add(`${v}`);
-          });
-        }
-
-        // Convert sets to sizes, filter out obvious non-genotype fields
-        const excludeFields = new Set(['ID', 'id', '_id']);
-
-        // If there is any field that looks like an MLST field, prefer it
-        const mlstCandidate = Object.keys(fieldCounts).find(k => /mlst/i.test(k));
-        const fieldSizes = Object.entries(fieldCounts)
-          .map(([k, s]) => ({ k, size: s.size }))
-          .filter(f => !excludeFields.has(f.k) && f.size > 1)
-          // Exclude fields that are almost-unique per row (likely an identifier)
-          .filter(f => f.size < Math.max(2, Math.floor(sampleSize * 0.9)))
-          .sort((a, b) => b.size - a.size);
-
-        if (mlstCandidate && fieldCounts[mlstCandidate] && fieldCounts[mlstCandidate].size > 1) {
-          fieldSizes.unshift({ k: mlstCandidate, size: fieldCounts[mlstCandidate].size });
-        }
-
-        if (fieldSizes.length > 0) {
-          const top = fieldSizes[0];
-          console.log(`🕵️ [getInfoFromData] Auto-detected genotype-like field: ${top.k} (unique=${top.size})`);
-          // Re-populate genotypesSet from this field
-          for (let i = 0; i < responseData.length; i++) {
-            const r = responseData[i];
-            if (!r) continue;
-            const v = r[top.k];
-            if (v !== null && v !== undefined && `${v}`.trim() !== '') genotypesSet.add(`${v}`);
-          }
-        } else {
-          console.warn(`🕵️ [getInfoFromData] Auto-detect found no suitable genotype-like field for ${organism}`);
-        }
-      } catch (e) {
-        console.error('Error during genotype auto-detect:', e);
-      }
-
-      // refresh genotypes array safely (avoid push.apply with very large arrays)
-      genotypes = Array.from(genotypesSet).filter(Boolean);
-    }
+    const genotypes = Array.from(genotypesSet).filter(Boolean);
     const ngmast = Array.from(ngmastSet);
     const years = Array.from(yearsSet).filter(Boolean);
     const countries = Array.from(countriesSet).filter(Boolean);
@@ -531,23 +409,27 @@ export const DashboardPage = () => {
     });
 
     dispatch(setEconomicRegions(ecRegions));
-    console.time('[getInfoFromData] heavy');
+
     await Promise.all([
       // Get map data
       getStoreOrGenerateData(`${organism}_map`, async () =>
         getMapData({ data: responseData, items: countries, organism }),
-      ).then(mapData => {
-        dispatch(setMapData(mapData));
-        dispatch(setMapDataNoPathotype(mapData));
-      }),
+      )
+        .then(mapData => {
+          dispatch(setMapData(mapData));
+          dispatch(setMapDataNoPathotype(mapData));
+        })
+        .catch(e => console.error('Error loading map data:', e)),
 
       // Get regions data
       getStoreOrGenerateData(`${organism}_map_regions`, async () =>
         getMapData({ data: responseData, items: ecRegions, organism, type: 'region' }),
-      ).then(mapData => {
-        dispatch(setMapRegionData(mapData));
-        dispatch(setMapRegionDataNoPathotype(mapData));
-      }),
+      )
+        .then(mapData => {
+          dispatch(setMapRegionData(mapData));
+          dispatch(setMapRegionDataNoPathotype(mapData));
+        })
+        .catch(e => console.error('Error loading region map data:', e)),
 
       // Get genotypes data
       getStoreOrGenerateData(`${organism}_genotype`, () => {
@@ -569,23 +451,25 @@ export const DashboardPage = () => {
           dt.regionsDrugClassesData,
           dt.ngMastDrugClassesData,
         ];
-      }).then(
-        ([
-          genotypesDrugsData,
-          genotypesDrugClassesData,
-          countriesDrugClassesData,
-          regionsDrugClassesData,
-          ngMastDrugClassesData,
-        ]) => {
-          const safeGenotypesDrugsData = Array.isArray(genotypesDrugsData) ? genotypesDrugsData : [];
-          dispatch(setGenotypesDrugsData(safeGenotypesDrugsData));
-          dispatch(setFrequenciesGraphSelectedGenotypes(safeGenotypesDrugsData.slice(0, 5).map(x => x.name)));
-          dispatch(setGenotypesDrugClassesData(genotypesDrugClassesData));
-          dispatch(setCountriesYearData(countriesDrugClassesData));
-          dispatch(setRegionsYearData(regionsDrugClassesData));
-          dispatch(setNgMastDrugClassesData(ngMastDrugClassesData));
-        },
-      ),
+      })
+        .then(
+          ([
+            genotypesDrugsData,
+            genotypesDrugClassesData,
+            countriesDrugClassesData,
+            regionsDrugClassesData,
+            ngMastDrugClassesData,
+          ]) => {
+            const safeGenotypesDrugsData = Array.isArray(genotypesDrugsData) ? genotypesDrugsData : [];
+            dispatch(setGenotypesDrugsData(safeGenotypesDrugsData));
+            dispatch(setFrequenciesGraphSelectedGenotypes(safeGenotypesDrugsData.slice(0, 5).map(x => x.name)));
+            dispatch(setGenotypesDrugClassesData(genotypesDrugClassesData));
+            dispatch(setCountriesYearData(countriesDrugClassesData));
+            dispatch(setRegionsYearData(regionsDrugClassesData));
+            dispatch(setNgMastDrugClassesData(ngMastDrugClassesData));
+          },
+        )
+        .catch(e => console.error('Error loading genotypes data:', e)),
 
       // Get ngmast data
       // organism === 'ngono'
@@ -618,50 +502,52 @@ export const DashboardPage = () => {
           dt.uniqueNGMAST,
           dt.NGMASTData,
         ];
-      }).then(
-        ([
-          genotypesData,
-          drugsData,
-          uniqueGenotypes,
-          genotypesAndDrugsData,
-          cgSTData,
-          sublineageData,
-          uniqueCgST,
-          uniqueSublineages,
-          uniqueNGMAST,
-          NGMASTData,
-        ]) => {
-          const safeGenotypesData = Array.isArray(genotypesData) ? genotypesData : [];
-          const safeDrugsData = Array.isArray(drugsData) ? drugsData : [];
-          const safeGenotypesAndDrugsData =
-            genotypesAndDrugsData && typeof genotypesAndDrugsData === 'object' ? genotypesAndDrugsData : {};
-          const safeUniqueGenotypes = Array.isArray(uniqueGenotypes) ? uniqueGenotypes : [];
+      })
+        .then(
+          ([
+            genotypesData,
+            drugsData,
+            uniqueGenotypes,
+            genotypesAndDrugsData,
+            cgSTData,
+            sublineageData,
+            uniqueCgST,
+            uniqueSublineages,
+            uniqueNGMAST,
+            NGMASTData,
+          ]) => {
+            const safeGenotypesData = Array.isArray(genotypesData) ? genotypesData : [];
+            const safeDrugsData = Array.isArray(drugsData) ? drugsData : [];
+            const safeGenotypesAndDrugsData =
+              genotypesAndDrugsData && typeof genotypesAndDrugsData === 'object' ? genotypesAndDrugsData : {};
+            const safeUniqueGenotypes = Array.isArray(uniqueGenotypes) ? uniqueGenotypes : [];
 
-          dispatch(setGenotypesYearData(safeGenotypesData));
-          dispatch(setDrugsYearData(safeDrugsData));
-          dispatch(setGenotypesAndDrugsYearData(safeGenotypesAndDrugsData));
-          dispatch(setGenotypesForFilterDynamic(safeUniqueGenotypes));
-          // Only set color palette for non-paginated organisms
-          // Paginated organisms (kpneumo, decoli, ecoli) will have their color palette
-          // set by the progressiveGenotypeLoader after all data is processed
-          // let paletteSource = genotypes.slice(0, 100);
+            dispatch(setGenotypesYearData(safeGenotypesData));
+            dispatch(setDrugsYearData(safeDrugsData));
+            dispatch(setGenotypesAndDrugsYearData(safeGenotypesAndDrugsData));
+            dispatch(setGenotypesForFilterDynamic(safeUniqueGenotypes));
+            // Only set color palette for non-paginated organisms
+            // Paginated organisms (kpneumo, decoli, ecoli) will have their color palette
+            // set by the progressiveGenotypeLoader after all data is processed
+            // let paletteSource = genotypes.slice(0, 100);
 
-          // if (organism === 'senterica') {
-          //   paletteSource = uniqueGenotypes;
-          // }
-          // dispatch(setColorPallete(generatePalleteForGenotypes(uniqueGenotypes)));
+            // if (organism === 'senterica') {
+            //   paletteSource = uniqueGenotypes;
+            // }
+            // dispatch(setColorPallete(generatePalleteForGenotypes(uniqueGenotypes)));
 
-          if (organism === 'kpneumo') {
-            dispatch(setCgSTYearData(cgSTData));
-            dispatch(setSublineagesYearData(sublineageData));
-            // dispatch(setColorPalleteCgST(generatePalleteForGenotypes(uniqueCgST)));
-            // dispatch(setColorPalleteSublineages(generatePalleteForGenotypes(uniqueSublineages)));
-          } else if (organism === 'ngono') {
-            dispatch(setCgSTYearData(NGMASTData));
-            // dispatch(setColorPalleteCgST(generatePalleteForGenotypes(uniqueNGMAST)));
-          }
-        },
-      ),
+            if (organism === 'kpneumo') {
+              dispatch(setCgSTYearData(cgSTData));
+              dispatch(setSublineagesYearData(sublineageData));
+              // dispatch(setColorPalleteCgST(generatePalleteForGenotypes(uniqueCgST)));
+              // dispatch(setColorPalleteSublineages(generatePalleteForGenotypes(uniqueSublineages)));
+            } else if (organism === 'ngono') {
+              dispatch(setCgSTYearData(NGMASTData));
+              // dispatch(setColorPalleteCgST(generatePalleteForGenotypes(uniqueNGMAST)));
+            }
+          },
+        )
+        .catch(e => console.error('Error loading years data:', e)),
 
       ['kpneumo'].includes(organism)
         ? getStoreOrGenerateData(`${organism}_ko_years`, () => {
@@ -732,29 +618,16 @@ export const DashboardPage = () => {
               data: dt.data,
             };
           }).then(convergenceData => {
-            // Safely handle convergenceData and its colourVariables
-            if (
-              convergenceData &&
-              Array.isArray(convergenceData.colourVariables) &&
-              convergenceData.colourVariables.length > 0
-            ) {
-              // dispatch(
-              //   setConvergenceColourPallete(
-              //     generatePalleteForGenotypes(convergenceData.colourVariables, convergenceGroupVariable, colourPattern), // Generate pallete for convergence Year dropdown
-              //   ),
-              // );
-              dispatch(setMaxSliderValueCM(convergenceData.colourVariables.length));
-              dispatch(setConvergenceData(convergenceData.data));
-            } else {
-              // Ensure we have safe defaults
-              dispatch(setMaxSliderValueCM(0));
-              dispatch(setConvergenceData([]));
-            }
+            // dispatch(
+            //   setConvergenceColourPallete(
+            //     generatePalleteForGenotypes(convergenceData.colourVariables, convergenceGroupVariable, colourPattern), // Generate pallete for convergence Year dropdown
+            //   ),
+            // );
+            dispatch(setMaxSliderValueCM(convergenceData.colourVariables.length));
+            dispatch(setConvergenceData(convergenceData.data));
           })
         : Promise.resolve(),
     ]);
-    console.timeEnd('[getInfoFromData] heavy');
-    console.timeEnd('[getInfoFromData] total');
   }
 
   /**
@@ -783,24 +656,12 @@ export const DashboardPage = () => {
         return (await axios.get('/api/getUNR')).data;
       });
 
-      // Seed essential UI quickly with a small sample to avoid freezing
-      try {
-        const sample = Array.isArray(organismData) ? organismData.slice(0, 1000) : [];
-        if (sample.length > 0) {
-          await loadEssentialGraphData(sample, organism, regions);
-        }
-      } catch (e) {
-        console.warn('[QUICK SEED] loadEssentialGraphData failed:', e);
-      }
-
-      // Process the data (full)
+      // Process the data
       await getInfoFromData(organismData, regions);
 
       // Set organism-specific configurations
       dispatch(setDataset('All'));
       setOrganismSpecificConfig(organism, true); // true = isPaginated
-      // Enable filtering pipeline so graphs update on initial/tab load
-      dispatch(setCanFilterData(true));
 
       const endTime = performance.now();
     } catch (error) {
@@ -822,10 +683,7 @@ export const DashboardPage = () => {
     try {
       console.log(`🚀 [QUICK FIX] Starting quick load for ${organism}`);
 
-      let organismData = null;
-      let metadata = null;
-
-      const result = await getStoreOrGenerateData(organism, async () => {
+      const organismData = await getStoreOrGenerateData(organism, async () => {
         console.log(`🌐 [CLIENT] Fetching from loadOrganismQuickly`);
         const apiStartTime = performance.now();
 
@@ -838,22 +696,11 @@ export const DashboardPage = () => {
         const dataSize = JSON.stringify(response).length;
 
         console.log(
-          `📈 [CLIENT] API Response: ${apiDuration}ms, ${Math.round(dataSize / 1024)}KB, ${response.data.length} records`,
+          `📈 [CLIENT] API Response: ${apiDuration}ms, ${Math.round(dataSize / 1024)}KB, ${response.length} records`,
         );
 
         return response;
       });
-
-      // Extract data and metadata from result
-      if (result && typeof result === 'object' && result.data) {
-        // Result is { data: [...], metadata: {...} }
-        organismData = result.data;
-        metadata = result.metadata;
-      } else {
-        // Fallback for legacy format
-        organismData = result;
-        metadata = null;
-      }
 
       // CRITICAL FIX: Store organism data in IndexedDB (was missing)
       // console.log(`💾 [QUICK FIX] Storing ${organism} data in IndexedDB (${organismData.length} records)`);
@@ -864,55 +711,12 @@ export const DashboardPage = () => {
         return (await axios.get('/api/getUNR')).data;
       });
 
-      // Seed essential UI quickly with a small sample to avoid freezing
-      try {
-        const sample = Array.isArray(organismData) ? organismData.slice(0, 1000) : [];
-        if (sample.length > 0) {
-          await loadEssentialGraphData(sample, organism, regions);
-        }
-      } catch (e) {
-        console.warn('[QUICK SEED] loadEssentialGraphData failed:', e);
-      }
-
-      // Process the data (full)
+      // Process the data
       await getInfoFromData(organismData, regions);
 
       // Set organism configs
       dispatch(setDataset('All'));
       setOrganismSpecificConfig(organism, true); // true = isPaginated
-
-      // CRITICAL: Initialize filter values before enabling filter pipeline
-      // Use server-provided metadata if available (much faster), otherwise compute from data
-      let years = [];
-      let countries = [];
-
-      if (metadata && metadata.years && metadata.countries) {
-        years = metadata.years;
-        countries = metadata.countries;
-        console.log(`⚡ [QUICK FIX] Using server metadata: ${years.length} years, ${countries.length} countries`);
-      } else {
-        // Fallback: compute from data (slower but handles all organisms)
-        years = Array.from(
-          new Set((Array.isArray(organismData) ? organismData : []).map(x => x.DATE).filter(Boolean)),
-        ).sort();
-        countries = Array.from(
-          new Set((Array.isArray(organismData) ? organismData : []).map(x => x.COUNTRY_ONLY).filter(Boolean)),
-        ).sort();
-        console.log(`⏳ [QUICK FIX] Computed from data: ${years.length} years, ${countries.length} countries`);
-      }
-
-      if (years.length > 0) {
-        dispatch(setActualTimeInitial(years[0]));
-        dispatch(setActualTimeFinal(years[years.length - 1]));
-      }
-
-      if (countries.length > 0) {
-        dispatch(setActualCountry(countries.length > 0 ? 'All' : ''));
-        dispatch(setActualRegion('All'));
-      }
-
-      // Enable filtering pipeline so graphs update on initial/tab load
-      dispatch(setCanFilterData(true));
 
       const endTime = performance.now();
       console.log(`✅ [QUICK FIX] ${organism} loaded in ${Math.round(endTime - startTime)}ms`);
@@ -1276,22 +1080,10 @@ export const DashboardPage = () => {
         // Set organism-specific configurations for paginated flow
         dispatch(setDataset('All'));
         setOrganismSpecificConfig(organism, true); // true = paginated
-        // Enable filtering pipeline so graphs update on initial/tab load
-        dispatch(setCanFilterData(true));
       } else {
         const regions = await getStoreOrGenerateData('unr', async () => {
           return (await axios.get('/api/getUNR')).data;
         });
-
-        // Seed essential UI quickly with a small sample to avoid freezing
-        try {
-          const sample = Array.isArray(organismData) ? organismData.slice(0, 1000) : [];
-          if (sample.length > 0) {
-            await loadEssentialGraphData(sample, storeName, regions);
-          }
-        } catch (e) {
-          console.warn('[QUICK SEED] loadEssentialGraphData failed:', e);
-        }
 
         const dataProcessingStart = performance.now();
         await getInfoFromData(organismData, regions);
@@ -1302,8 +1094,6 @@ export const DashboardPage = () => {
         // Set organism-specific configurations
         dispatch(setDataset('All'));
         setOrganismSpecificConfig(organism, false); // false = not paginated
-        // Enable filtering pipeline so graphs update on initial/tab load
-        dispatch(setCanFilterData(true));
       }
 
       const clientEndTime = performance.now();
@@ -1539,12 +1329,6 @@ export const DashboardPage = () => {
   ]);
 
   async function updateDataOnFilters() {
-    if (isApplyingFilters.current) {
-      console.debug('[Dashboard] updateDataOnFilters: already running, skipping concurrent call');
-      return;
-    }
-    isApplyingFilters.current = true;
-    console.debug('[Dashboard] updateDataOnFilters: start');
     const storeData = await getItems(organism);
 
     if (organism === 'kpneumo' && convergenceGroupVariable !== currentConvergenceGroupVariable) {
@@ -1567,16 +1351,12 @@ export const DashboardPage = () => {
         false,
       );
 
-      if (
-        convergenceData &&
-        Array.isArray(convergenceData.colourVariables) &&
-        convergenceData.colourVariables.length > 0
-      ) {
-        dispatch(
-          setConvergenceColourPallete(
-            generatePalleteForGenotypes(convergenceData.colourVariables, convergenceGroupVariable, colourPattern),
-          ),
-        );
+      // dispatch(
+      //   setConvergenceColourPallete(
+      //     generatePalleteForGenotypes(convergenceData.colourVariables, convergenceGroupVariable, colourPattern),
+      //   ),
+      // );
+      if (convergenceData && convergenceData.colourVariables) {
         dispatch(setMaxSliderValueCM(convergenceData.colourVariables.length));
         dispatch(setConvergenceData(convergenceData.data));
       }
@@ -1608,7 +1388,7 @@ export const DashboardPage = () => {
       dispatch(setActualGenotypes(filters.genotypesCount));
       dispatch(setListPMID(filters.listPMID));
 
-      // Prepare data in parallel - back to Promise.all for speed
+      // Prepare data in parallel
       const [
         mapData,
         mapRegionData,
@@ -1649,20 +1429,18 @@ export const DashboardPage = () => {
           : Promise.resolve({ KOYearsData: [], uniqueKO: { O_locus: [], K_locus: [], O_type: [] } }),
         // organism === 'kpneumo' ? Promise.resolve(getKODiversityData({ data: filteredData })) : Promise.resolve([]),
         organism === 'kpneumo'
-          ? Promise.resolve(
-              (() => {
-                const dt = getConvergenceData({
-                  data: filteredData,
-                  groupVariable: convergenceGroupVariable,
-                  colourVariable: convergenceGroupVariable,
-                });
-                return {
-                  name: `${convergenceGroupVariable}_${convergenceGroupVariable}`,
-                  colourVariables: dt.colourVariables,
-                  data: dt.data,
-                };
-              })(),
-            )
+          ? getStoreOrGenerateData(`${organism}_convergence`, () => {
+              const dt = getConvergenceData({
+                data: filteredData,
+                groupVariable: convergenceGroupVariable,
+                colourVariable: convergenceGroupVariable,
+              });
+              return {
+                name: `${convergenceGroupVariable}_${convergenceGroupVariable}`,
+                colourVariables: dt.colourVariables,
+                data: dt.data,
+              };
+            })
           : Promise.resolve({ data: [], colourVariables: [] }),
         // ['styphi', 'kpneumo'].includes(organism)
         //   ?
@@ -1714,19 +1492,13 @@ export const DashboardPage = () => {
         dispatch(setKOForFilterDynamic(koData.uniqueKO));
         // dispatch(setKODiversityData(koDiversityData));
 
-        if (
-          convergenceData &&
-          Array.isArray(convergenceData.colourVariables) &&
-          convergenceData.colourVariables.length > 0
-        ) {
-          dispatch(
-            setConvergenceColourPallete(
-              generatePalleteForGenotypes(convergenceData.colourVariables, convergenceGroupVariable, colourPattern),
-            ),
-          );
-          dispatch(setMaxSliderValueCM(convergenceData.colourVariables.length));
-          dispatch(setConvergenceData(convergenceData.data));
-        }
+        // dispatch(
+        //   setConvergenceColourPallete(
+        //     generatePalleteForGenotypes(convergenceData.colourVariables, convergenceGroupVariable, colourPattern),
+        //   ),
+        // );
+        dispatch(setMaxSliderValueCM(convergenceData.colourVariables.length));
+        dispatch(setConvergenceData(convergenceData.data));
       } else if (organism === 'ngono') {
         dispatch(setCgSTYearData(yearsData.NGMASTData));
       }
@@ -1739,8 +1511,6 @@ export const DashboardPage = () => {
     }
 
     dispatch(setCanFilterData(false));
-    isApplyingFilters.current = false;
-    console.debug('[Dashboard] updateDataOnFilters: end');
   }
 
   /* COMMENTED DUE TO RETURNING AN ERROR ON THE CONSOLE EVERYTIME THE WEBSITE IS OPEN, NEED TO DO A RE-EVALUATION

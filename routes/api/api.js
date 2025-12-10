@@ -335,14 +335,27 @@ router.get('/getDataForEcoli', async function (req, res, next) {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 5000;
     const skip = (page - 1) * limit;
-    // Projection: only return needed fields
+    // Projection: only return needed fields for ECOLI drug data
     const projection = {
       GENOTYPE: 1,
       COUNTRY_ONLY: 1,
       DATE: 1,
       ESBL_category: 1,
       'dashboard view': 1,
-      // add more fields as needed
+      Pathovar: 1,
+      Serotype: 1,
+      // Drug resistance columns needed for statKeysECOLI
+      Aminoglycoside: 1,
+      Penicillin: 1,
+      Carbapenemase: 1,
+      ESBL: 1,
+      Phenicol: 1,
+      Quinolone: 1,
+      Colistin: 1,
+      Fosfomycin: 1,
+      Macrolide: 1,
+      Sulfonamide: 1,
+      Tetracycline: 1,
     };
     // Query
     const query = {
@@ -365,14 +378,15 @@ router.get('/getDataForEcoli', async function (req, res, next) {
       .limit(limit)
       .toArray();
     console.log(`Found ${result.length} documents for Ecoli (page ${page}).`);
-    
+
     // On page 1, also return metadata (unique years, countries, genotypes) for faster initialization
     let metadata = null;
     if (page === 1) {
       try {
         const metadataPipeline = [
           { $match: query },
-          { $group: {
+          {
+            $group: {
               _id: null,
               uniqueYears: { $addToSet: '$DATE' },
               uniqueCountries: { $addToSet: '$COUNTRY_ONLY' },
@@ -397,7 +411,7 @@ router.get('/getDataForEcoli', async function (req, res, next) {
         console.warn('Failed to fetch metadata for Ecoli:', e);
       }
     }
-    
+
     return res.json({
       data: result,
       pagination: {
@@ -421,7 +435,7 @@ router.get('/getDataForDEcoli', async function (req, res, next) {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 5000;
     const skip = (page - 1) * limit;
-    // Projection: only return needed fields
+    // Projection: only return needed fields for DEcoli drug data
     const projection = {
       GENOTYPE: 1,
       COUNTRY_ONLY: 1,
@@ -547,7 +561,8 @@ router.get('/getDataForSenterica', async function (req, res, next) {
       try {
         const metadataPipeline = [
           { $match: query },
-          { $group: {
+          {
+            $group: {
               _id: null,
               uniqueYears: { $addToSet: '$DATE' },
               uniqueCountries: { $addToSet: '$COUNTRY_ONLY' },
