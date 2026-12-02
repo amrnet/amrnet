@@ -804,7 +804,7 @@ export const Graphs = () => {
                 </Typography>
               )}
             </div>
-            {collapses['all'] && (
+            {collapses['all'] && currentCard?.id !== "COO" && (
               <Tooltip title="Edit plotting options" placement="top">
                 <IconButton
                   ref={editButtonRef}
@@ -910,7 +910,7 @@ export const Graphs = () => {
                         }),
                   }}
                 >
-                  {shouldRender && (
+                  {shouldRender &&  (
                     <ChartErrorBoundary label={`Graphs:${card.id}:${card.component.type?.name || 'Chart'}`}>
                       {cloneElement(card.component, { showFilter: showFilterFull, setShowFilter, filterButtonRef: editButtonRef })}
                     </ChartErrorBoundary>
