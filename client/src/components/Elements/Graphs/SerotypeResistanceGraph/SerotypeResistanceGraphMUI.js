@@ -101,6 +101,20 @@ const useStyles = makeStyles(() => ({
     gap: '8px',
     alignItems: 'center',
   },
+  vaccineLegend: {
+    padding: '8px 16px 0px',
+    display: 'flex',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: '12px',
+  },
+  vaccineBox: {
+    height: '6px',
+    width: '24px',
+    borderRadius: '1px',
+  },
   singleBox: {
     height: '15px',
     width: '15px',

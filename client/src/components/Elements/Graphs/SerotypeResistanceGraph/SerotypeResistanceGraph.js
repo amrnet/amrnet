@@ -43,31 +43,53 @@ import { useStyles } from './SerotypeResistanceGraphMUI';
 // of the first chart, immediately adjacent to the next drug row below it.
 const FIRST_ROW_AXIS_HEIGHT = 90;
 
-// Fixed serotype column order, by vaccine coverage (Kat's spec). Any serotype
-// not in this list is bucketed into 'Other', which is always rendered last.
-const SEROTYPE_ORDER = [
-  '4',
-  '6B',
-  '9V',
-  '14',
-  '18C',
-  '19F',
-  '23F',
-  '1',
-  '5',
-  '7F',
-  '3',
-  '6A',
-  '19A',
-  '22F',
-  '33F',
-  '8',
-  '10A',
-  '11A',
-  '12F',
-  '15B',
+// PCV vaccine coverage — canonical (non-zero-padded) serotype lists. Each PCV
+// is a superset of the previous one, so a serotype's "tier" is the first PCV
+// that covers it. These were dropped in #472 (treated as deferred); restored
+// Dec 2026 — the vaccine layer is a core part of this plot.
+const PCV7_SEROTYPES = ['4', '6B', '9V', '14', '18C', '19F', '23F'];
+const PCV10_SEROTYPES = [...PCV7_SEROTYPES, '1', '5', '7F'];
+const PCV13_SEROTYPES = [...PCV10_SEROTYPES, '3', '6A', '19A'];
+const PCV15_SEROTYPES = [...PCV13_SEROTYPES, '22F', '33F'];
+const PCV20_SEROTYPES = [...PCV15_SEROTYPES, '8', '10A', '11A', '12F', '15B'];
+
+// Lowest tier first so `find` returns the PCV that introduced the serotype.
+const PCV_TIERS = [
+  { key: 'pcv7', label: 'PCV7', legend: 'PCV7', set: new Set(PCV7_SEROTYPES), color: '#e65c00' },
+  { key: 'pcv10', label: 'PCV10', legend: 'PCV10+', set: new Set(PCV10_SEROTYPES), color: '#00796b' },
+  { key: 'pcv13', label: 'PCV13', legend: 'PCV13+', set: new Set(PCV13_SEROTYPES), color: '#1565c0' },
+  { key: 'pcv15', label: 'PCV15', legend: 'PCV15+', set: new Set(PCV15_SEROTYPES), color: '#2e7d32' },
+  { key: 'pcv20', label: 'PCV20', legend: 'PCV20+', set: new Set(PCV20_SEROTYPES), color: '#7b1fa2' },
 ];
+const PCV_TIER_BY_KEY = Object.fromEntries(PCV_TIERS.map(tier => [tier.key, tier]));
+const OTHER_COLOR = '#9e9e9e';
+
+// Fixed serotype column order, by vaccine coverage (Kat's spec) — i.e. PCV20 in
+// tier order (PCV7 → PCV10 → PCV13 → PCV15 → PCV20 additions). Any serotype not
+// in this list is bucketed into 'Other', which is always rendered last.
+const SEROTYPE_ORDER = PCV20_SEROTYPES;
+const SEROTYPE_ORDER_SET = new Set(SEROTYPE_ORDER);
 const OTHER_LABEL = 'Other';
+
+// Vaccine serotype-set selector. 'all' = every PCV20 serotype as its own column;
+// a PCV key = only that vaccine's serotypes, everything else pooled into
+// 'Other'; 'non-vaccine' = serotypes outside PCV20 individually (by count),
+// with the PCV20 serotypes pooled into 'Other'.
+const VACCINE_FILTER_OPTIONS = [
+  { value: 'all', label: 'All serotypes' },
+  ...PCV_TIERS.map(tier => ({ value: tier.key, label: `${tier.label} serotypes` })),
+  { value: 'non-vaccine', label: 'Non-vaccine types (outside PCV20)' },
+];
+
+/** The PCV tier that first covers a serotype, or null for off-list / 'Other'. */
+function serotypeTier(st) {
+  if (!st || st === OTHER_LABEL) return null;
+  return PCV_TIERS.find(tier => tier.set.has(st)) ?? null;
+}
+
+function serotypeTierColor(st) {
+  return serotypeTier(st)?.color ?? OTHER_COLOR;
+}
 
 /** Strip leading zeros from a serotype's numeric prefix: "06B"→"6B", "09V"→"9V", "03"→"3". */
 function normalizeSerotype(st) {
@@ -80,6 +102,7 @@ export const SerotypeResistanceGraph = ({ showFilter, setShowFilter, filterButto
   const { t } = useTranslation();
   const [drugsSelected, setDrugsSelected] = useState([]);
   const [drugSearch, setDrugSearch] = useState('');
+  const [vaccineFilter, setVaccineFilter] = useState('all');
 
   const organism = useAppSelector(state => state.dashboard.organism);
   const canGetData = useAppSelector(state => state.dashboard.canGetData);
@@ -117,7 +140,9 @@ export const SerotypeResistanceGraph = ({ showFilter, setShowFilter, filterButto
   }, [drugOptions]);
 
   // Build the serotype × drug matrix from the raw genome data.
-  // Columns = serotypes present, ordered by SEROTYPE_ORDER, with 'Other' last.
+  // Columns = serotypes in scope for the vaccine filter, ordered by
+  // SEROTYPE_ORDER (or by count for non-vaccine types), with 'Other' last
+  // pooling every genome outside that scope.
   const { columns, columnTotals, resistanceByColumn } = useMemo(() => {
     if (rawData.length === 0 || organism !== 'strepneumo') {
       return { columns: [], columnTotals: {}, resistanceByColumn: {} };
@@ -136,20 +161,41 @@ export const SerotypeResistanceGraph = ({ showFilter, setShowFilter, filterButto
       });
     };
 
-    const orderSet = new Set(SEROTYPE_ORDER);
+    const activeTier = PCV_TIER_BY_KEY[vaccineFilter];
+    const inScope = st => {
+      if (vaccineFilter === 'non-vaccine') return !SEROTYPE_ORDER_SET.has(st);
+      if (activeTier) return activeTier.set.has(st);
+      return SEROTYPE_ORDER_SET.has(st);
+    };
+
     rawData.forEach(item => {
       const st = normalizeSerotype(item.Serotype);
-      const col = orderSet.has(st) ? st : OTHER_LABEL;
+      // Missing / untyped serotypes always pool into 'Other'.
+      const col = st && st !== '-' && inScope(st) ? st : OTHER_LABEL;
       bump(col, item);
     });
 
-    // Keep the fixed order, dropping serotypes with no genomes, then append
-    // 'Other' when there are any off-list genomes.
-    const presentColumns = SEROTYPE_ORDER.filter(st => totals[st] > 0);
+    // Fixed vaccine order for PCV views; non-vaccine types have no canonical
+    // order, so rank them by genome count. Then append 'Other' when anything
+    // fell outside the scope.
+    const presentColumns =
+      vaccineFilter === 'non-vaccine'
+        ? Object.keys(totals)
+            .filter(col => col !== OTHER_LABEL)
+            .sort((a, b) => totals[b] - totals[a])
+        : SEROTYPE_ORDER.filter(st => totals[st] > 0);
     if (totals[OTHER_LABEL] > 0) presentColumns.push(OTHER_LABEL);
 
     return { columns: presentColumns, columnTotals: totals, resistanceByColumn: resistant };
-  }, [rawData, organism, drugOptions]);
+  }, [rawData, organism, drugOptions, vaccineFilter]);
+
+  // What 'Other' means depends on the active vaccine scope.
+  const otherDescription = useMemo(() => {
+    if (vaccineFilter === 'non-vaccine') return `${OTHER_LABEL} (PCV20 serotypes)`;
+    const activeTier = PCV_TIER_BY_KEY[vaccineFilter];
+    if (activeTier) return `${OTHER_LABEL} (not in ${activeTier.label})`;
+    return `${OTHER_LABEL} (outside PCV20)`;
+  }, [vaccineFilter]);
 
   // One row per selected drug; within a row, one square per serotype column.
   const chartRows = useMemo(() => {
@@ -224,19 +270,32 @@ export const SerotypeResistanceGraph = ({ showFilter, setShowFilter, filterButto
                     index === 0
                       ? props => {
                           const title = props.payload.value;
+                          const tier = serotypeTier(title);
+                          const tooltip = title === OTHER_LABEL ? otherDescription : tier ? `${title} · ${tier.label}` : title;
                           return (
-                            <Tooltip title={title} placement="top">
-                              <text
-                                x={props.x}
-                                y={props.y}
-                                fontSize="14px"
-                                dy={-10}
-                                textAnchor="start"
-                                transform={`rotate(-45, ${props.x}, ${props.y})`}
-                                fill="rgb(128,128,128)"
-                              >
-                                {truncateWord(title)}
-                              </text>
+                            <Tooltip title={tooltip} placement="top">
+                              <g>
+                                <text
+                                  x={props.x}
+                                  y={props.y}
+                                  fontSize="14px"
+                                  dy={-10}
+                                  textAnchor="start"
+                                  transform={`rotate(-45, ${props.x}, ${props.y})`}
+                                  fill="rgb(128,128,128)"
+                                >
+                                  {truncateWord(title)}
+                                </text>
+                                {/* Vaccine-tier colour band sitting just above the column's cells. */}
+                                <rect
+                                  x={props.x - 28}
+                                  y={props.y - 6}
+                                  width={56}
+                                  height={4}
+                                  rx={1}
+                                  fill={serotypeTierColor(title)}
+                                />
+                              </g>
                             </Tooltip>
                           );
                         }
@@ -267,7 +326,11 @@ export const SerotypeResistanceGraph = ({ showFilter, setShowFilter, filterButto
                   content={({ payload, active }) => {
                     if (payload !== null && active && payload.length) {
                       const point = payload[0]?.payload;
-                      const serotypeLabel = point.itemName === OTHER_LABEL ? OTHER_LABEL : `Serotype ${point.itemName}`;
+                      const tier = serotypeTier(point.itemName);
+                      const serotypeLabel =
+                        point.itemName === OTHER_LABEL
+                          ? otherDescription
+                          : `Serotype ${point.itemName}${tier ? ` · ${tier.label}` : ''}`;
                       return (
                         <div
                           className={classes.chartTooltipLabel}
@@ -340,6 +403,22 @@ export const SerotypeResistanceGraph = ({ showFilter, setShowFilter, filterButto
           <Typography fontSize="0.75rem">100%</Typography>
         </div>
       </div>
+      {/* Vaccine-tier legend for the colour bands above the serotype columns. */}
+      <div className={classes.vaccineLegend}>
+        <Typography fontSize="0.75rem" fontWeight={600}>
+          Vaccine coverage:
+        </Typography>
+        {PCV_TIERS.map(tier => (
+          <div key={`vaccine-legend-${tier.key}`} className={classes.legend}>
+            <Box className={classes.vaccineBox} sx={{ backgroundColor: tier.color }} />
+            <Typography fontSize="0.75rem">{tier.legend}</Typography>
+          </div>
+        ))}
+        <div className={classes.legend}>
+          <Box className={classes.vaccineBox} sx={{ backgroundColor: OTHER_COLOR }} />
+          <Typography fontSize="0.75rem">Non-vaccine</Typography>
+        </div>
+      </div>
 
       <PlottingOptionsPanel show={showFilter} className={classes.floatingFilter} anchorRef={filterButtonRef}>
           <Card elevation={3}>
@@ -353,10 +432,31 @@ export const SerotypeResistanceGraph = ({ showFilter, setShowFilter, filterButto
                 <div className={classes.selectPreWrapper}>
                   <div className={classes.selectWrapper}>
                     <div className={classes.labelWrapper}>
-                      <Typography variant="caption">{t('common.selectDrug')}</Typography>
-                      <Tooltip title="Serotype columns are fixed and ordered by vaccine coverage." placement="top">
+                      <Typography variant="caption">Vaccine serotype set</Typography>
+                      <Tooltip
+                        title="Resistance prevalence per S. pneumoniae serotype. Columns are ordered by PCV coverage (PCV7 → PCV20, colour band per tier). Pick a vaccine to focus on its serotypes — everything outside it is pooled into 'Other' — or 'Non-vaccine types' to see the serotypes PCV20 does not cover."
+                        placement="top"
+                      >
                         <InfoOutlined color="action" fontSize="small" className={classes.labelTooltipIcon} />
                       </Tooltip>
+                    </div>
+                    <Select
+                      value={vaccineFilter}
+                      onChange={event => setVaccineFilter(event.target.value)}
+                      disabled={organism === 'none'}
+                      inputProps={{ className: classes.selectInput }}
+                      MenuProps={{ classes: { paper: classes.menuPaper, list: classes.selectMenu } }}
+                    >
+                      {VACCINE_FILTER_OPTIONS.map(option => (
+                        <MenuItem key={`vaccine-filter-${option.value}`} value={option.value}>
+                          {option.label}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </div>
+                  <div className={classes.selectWrapper}>
+                    <div className={classes.labelWrapper}>
+                      <Typography variant="caption">{t('common.selectDrug')}</Typography>
                     </div>
                     <Select
                       multiple
