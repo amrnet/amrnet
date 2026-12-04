@@ -241,7 +241,6 @@
     "emergenceRate": "Resistance Emergence Rate",
     "emergenceRateDescription": "Average annual change in resistance prevalence (%/year) — identifies accelerating resistance",
     "qrdrMutations": "QRDR Mutations",
-    "vaccineCoverage": "Vaccine Coverage",
     "convergenceMap": "Virulence × Resistance Convergence",
     "amrBySerotype": "AMR by serotype"
   },
@@ -275,7 +274,6 @@
       "convergenceMap": "Virulence-Resistance",
       "geneMap": "Gene-level Resistance",
       "qrdrPathway": "QRDR Mutations",
-      "serotypeResistance": "Vaccine Coverage",
       "pmenClones": "PMEN Clones",
       "cooccurrence": "AMR Co-occurrence",
       "atbCorrelation": "AM Usage vs Resistance",
