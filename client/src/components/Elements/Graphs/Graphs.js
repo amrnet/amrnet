@@ -807,6 +807,7 @@ export const Graphs = () => {
             {collapses['all'] && currentCard?.id !== "COO" && (
               <Tooltip title="Edit plotting options" placement="top">
                 <IconButton
+                  className={classes.iconButton}
                   ref={editButtonRef}
                   size="small"
                   color={showFilter ? 'primary' : 'default'}
