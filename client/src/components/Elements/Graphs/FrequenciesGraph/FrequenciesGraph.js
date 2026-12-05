@@ -37,11 +37,12 @@ import { isTouchDevice } from '../../../../util/isTouchDevice';
 import { amrLikeOrganisms } from '../../../../util/organismsCards';
 import { SelectCountry } from '../../SelectCountry';
 import { PlottingOptionsHeader } from '../../Shared/PlottingOptionsHeader';
+import { PlottingOptionsPanel } from '../../Shared/PlottingOptionsPanel';
 import { getColorForDrug } from '../graphColorHelper';
 import { useStyles } from './FrequenciesGraphMUI';
 import { useTranslation } from 'react-i18next';
 
-export const FrequenciesGraph = ({ showFilter, setShowFilter }) => {
+export const FrequenciesGraph = ({ showFilter, setShowFilter, filterButtonRef }) => {
   const classes = useStyles();
   const { t } = useTranslation();
   const [currentTooltip, setCurrentTooltip] = useState(null);
@@ -341,10 +342,10 @@ export const FrequenciesGraph = ({ showFilter, setShowFilter }) => {
           {currentTooltip ? (
             <div className={classes.tooltip}>
               <div className={classes.tooltipTitle}>
-                <Typography variant="h5" fontWeight="600">
+                <Typography fontSize="15px" fontWeight="600">
                   {currentTooltip.name}
                 </Typography>
-                <Typography variant="subtitle1">{'N = ' + currentTooltip.count}</Typography>
+                <Typography fontSize="13px">{'N = ' + currentTooltip.count}</Typography>
               </div>
               <div className={classes.tooltipContent}>
                 {currentTooltip.drugs.map((item, index) => {
@@ -379,11 +380,11 @@ export const FrequenciesGraph = ({ showFilter, setShowFilter }) => {
                         }}
                       />
                       <div className={classes.tooltipItemStats}>
-                        <Typography variant="body2" fontWeight="500">
+                        <Typography fontSize="11px" fontWeight="500" noWrap sx={{ flex: 1, minWidth: 0 }}>
                           {itemLabel}
                         </Typography>
-                        <Typography variant="caption" noWrap>{`N = ${item.count}`}</Typography>
-                        <Typography fontSize="10px">{`${item.percentage}%`}</Typography>
+                        <Typography fontSize="11px" noWrap sx={{ whiteSpace: 'nowrap' }}>{`N=${item.count}`}</Typography>
+                        <Typography fontSize="11px" sx={{ whiteSpace: 'nowrap' }}>{`${item.percentage}%`}</Typography>
                       </div>
                     </div>
                   );
@@ -395,8 +396,7 @@ export const FrequenciesGraph = ({ showFilter, setShowFilter }) => {
           )}
         </div>
       </div>
-      {showFilter && !canFilterData && (
-        <Box className={classes.floatingFilter}>
+      <PlottingOptionsPanel show={showFilter && !canFilterData} className={classes.floatingFilter} anchorRef={filterButtonRef}>
           <Card elevation={3}>
             <CardContent>
               <PlottingOptionsHeader onClose={() => setShowFilter(false)} className={classes.titleWrapper} />
@@ -493,8 +493,7 @@ export const FrequenciesGraph = ({ showFilter, setShowFilter }) => {
               </div>
             </CardContent>
           </Card>
-        </Box>
-      )}
+        </PlottingOptionsPanel>
     </CardContent>
   );
 };

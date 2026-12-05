@@ -29,7 +29,11 @@ import {
 import { useAppDispatch, useAppSelector } from '../../../../stores/hooks';
 import { setBubbleHeatmapGraphVariable } from '../../../../stores/slices/graphSlice';
 import { darkGrey, hoverColor } from '../../../../util/colorHelper';
-import { variableGraphOptions, variableGraphOptionsNG } from '../../../../util/convergenceVariablesOptions';
+import {
+  variableGraphOptions,
+  variableGraphOptionsNG,
+  variableGraphOptionsShige,
+} from '../../../../util/convergenceVariablesOptions';
 import { statKeys } from '../../../../util/drugClassesRules';
 import { drugAcronyms, drugAcronymsOpposite } from '../../../../util/drugs';
 import { getAxisLabel } from '../../../../util/genotypes';
@@ -40,6 +44,7 @@ import { heatmapLegendGradient, heatmapTextColor, mixColorScale } from '../../Ma
 import { SelectCountry } from '../../SelectCountry';
 import { useStyles } from './BubbleHeatmapGraphMUI';
 import { PlottingOptionsHeader } from '../../Shared/PlottingOptionsHeader';
+import { PlottingOptionsPanel } from '../../Shared/PlottingOptionsPanel';
 import { useTranslation } from 'react-i18next';
 
 // Top axis area reserved for the rotated -45deg column labels on the first
@@ -60,7 +65,7 @@ const xOptionsByOrganism = [
   },
 ];
 
-export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
+export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter, filterButtonRef }) => {
   const classes = useStyles();
   const { t } = useTranslation();
   const [xAxisType, setXAxisType] = useState('');
@@ -160,6 +165,11 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
           }
           return variableOption.mapValue;
         }
+        if (organism === 'shige') {
+          // ST (GENOTYPE) / Genotype from LINcode (LINCODE_NUM)
+          const variableOption = variableGraphOptionsShige.find(x => x.value === bubbleHeatmapGraphVariable);
+          return variableOption?.mapValue ?? 'GENOTYPE';
+        }
         return 'GENOTYPE';
       case 'pathotype':
         return 'PATHOTYPE';
@@ -203,7 +213,7 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
   }, [yAxisOptions]);
 
   const formatDrugLabel = useCallback(
-    name => (yAxisType === 'resistance' ? drugAcronymsOpposite[drugAcronyms[name] ?? name] ?? name : name),
+    name => (yAxisType === 'resistance' ? (drugAcronymsOpposite[drugAcronyms[name] ?? name] ?? name) : name),
     [yAxisType],
   );
 
@@ -518,8 +528,7 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
           <Typography fontSize="0.75rem">100%</Typography>
         </div>
       </div>
-      {showFilter && !canFilterData && (
-        <Box className={classes.floatingFilter}>
+      <PlottingOptionsPanel show={showFilter && !canFilterData} className={classes.floatingFilter} anchorRef={filterButtonRef}>
           <Card elevation={3}>
             <CardContent>
               <PlottingOptionsHeader onClose={() => setShowFilter(false)} className={classes.titleWrapper} />
@@ -561,6 +570,28 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
                         disabled={organism === 'none'}
                       >
                         {variableGraphOptionsNG.map((option, index) => {
+                          return (
+                            <MenuItem key={index + 'bubble-heatmap-variable'} value={option.value}>
+                              {option.label}
+                            </MenuItem>
+                          );
+                        })}
+                      </Select>
+                    </div>
+                  )}
+                  {organism === 'shige' && (
+                    <div className={classes.selectWrapper}>
+                      <div className={classes.labelWrapper}>
+                        <Typography variant="caption">{t('common.selectGenotype')}</Typography>
+                      </div>
+                      <Select
+                        value={bubbleHeatmapGraphVariable}
+                        onChange={handleChangeVariable}
+                        inputProps={{ className: classes.selectInput }}
+                        MenuProps={{ classes: { list: classes.selectMenu } }}
+                        disabled={organism === 'none'}
+                      >
+                        {variableGraphOptionsShige.map((option, index) => {
                           return (
                             <MenuItem key={index + 'bubble-heatmap-variable'} value={option.value}>
                               {option.label}
@@ -615,7 +646,9 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
                         disableAutoFocusItem: true,
                         classes: { paper: classes.menuPaper, list: classes.selectMenu },
                       }}
-                      renderValue={selected => <div>{`${t('common.selectedOfTotal', { selected: selected?.length ?? 0, total: xAxisOptions?.length ?? 0 })}`}</div>}
+                      renderValue={selected => (
+                        <div>{`${t('common.selectedOfTotal', { selected: selected?.length ?? 0, total: xAxisOptions?.length ?? 0 })}`}</div>
+                      )}
                       onClose={clearSearch}
                     >
                       <Box
@@ -670,7 +703,9 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
                           disabled={organism === 'none'}
                           color={yAxisSelected?.length === yAxisOptions?.length ? 'error' : 'primary'}
                         >
-                          {yAxisSelected?.length === yAxisOptions?.length ? t('common.clearAll') : t('common.selectAll')}
+                          {yAxisSelected?.length === yAxisOptions?.length
+                            ? t('common.clearAll')
+                            : t('common.selectAll')}
                         </Button>
                       }
                       inputProps={{ className: classes.multipleSelectInput }}
@@ -691,8 +726,7 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
               </div>
             </CardContent>
           </Card>
-        </Box>
-      )}
+        </PlottingOptionsPanel>
     </CardContent>
   );
 };

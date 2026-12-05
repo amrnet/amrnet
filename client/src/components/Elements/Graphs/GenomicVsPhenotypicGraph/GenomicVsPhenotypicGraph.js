@@ -48,20 +48,32 @@ import {
 } from '../../../../data/glass_data';
 import { atbToAmrnetMapping, getAmrnetDrugsForATBClass } from '../../../../util/atbDrugMapping';
 import { PlottingOptionsHeader } from '../../Shared/PlottingOptionsHeader';
+import { PlottingOptionsPanel } from '../../Shared/PlottingOptionsPanel';
 import { useStyles } from './GenomicVsPhenotypicGraphMUI';
 
 // Public-facing source landing pages used by the Data Sources panel.
 const SOURCE_URLS = {
   glass: 'https://www.who.int/data/gho/data/themes/topics/global-antimicrobial-resistance-and-use-surveillance-system-glass-database',
+  whoTerms: 'https://www.who.int/about/policies/publishing/data-policy/terms-and-conditions',
   ecdc: 'https://www.ecdc.europa.eu/en/antimicrobial-resistance/surveillance-and-disease-data/data-ecdc',
   amrnet: 'https://amrnet.readthedocs.io',
 };
 
+// Data-governance hold: the bundled "literature" phenotypic AMR datasets are
+// disabled in the dashboard until an agreed identification/aggregation protocol
+// exists (how each value was found, breakpoint harmonisation, per-value
+// provenance, and how a user can verify a number). Blindly combining phenotypic
+// AMR from heterogeneous literature is not yet methodologically signed off.
+// Flip to `true` to re-enable once that protocol is in place. The JSON files and
+// all rendering code are kept intact so this is a one-line reversal.
+const LITERATURE_ENABLED = false;
+
 // Organisms that have bundled literature surveillance data
-const LITERATURE_ORGANISMS = new Set([
-  'styphi', 'ecoli', 'kpneumo', 'saureus',
-  'senterica', 'sentericaints', 'decoli', 'shige', 'ngono', 'strepneumo',
-]);
+const LITERATURE_ORGANISMS = new Set(
+  LITERATURE_ENABLED
+    ? ['styphi', 'ecoli', 'kpneumo', 'saureus', 'senterica', 'sentericaints', 'decoli', 'shige', 'ngono', 'strepneumo']
+    : [],
+);
 
 // Lookup map: organism → raw JSON (null = handled separately for styphi)
 // senterica and sentericaints share the same Salmonella CIP dataset
@@ -79,6 +91,7 @@ const LITERATURE_RAW = {
 
 // Default phenoSource per organism
 function defaultPhenoSource(organism) {
+  if (!LITERATURE_ENABLED) return 'glass';
   if (organism === 'styphi') return 'typhi_literature';
   if (LITERATURE_ORGANISMS.has(organism)) return 'literature';
   return 'glass';
@@ -212,7 +225,7 @@ const CustomTooltip = ({ active, payload }) => {
   );
 };
 
-export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter }) => {
+export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter, filterButtonRef }) => {
   const classes = useStyles();
   const { t } = useTranslation();
   const [glassData, setGlassData] = useState(null);
@@ -226,6 +239,7 @@ export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter }) => {
   const actualTimeInitial = useAppSelector(state => state.dashboard.actualTimeInitial);
   const actualTimeFinal = useAppSelector(state => state.dashboard.actualTimeFinal);
   const canGetData = useAppSelector(state => state.dashboard.canGetData);
+  const loadingPDF = useAppSelector(state => state.dashboard.loadingPDF);
 
   // Default ON: only consider phenotypic rows whose year falls inside the
   // dashboard's current genomic year range. Without this it's possible to
@@ -899,8 +913,7 @@ export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter }) => {
           Error Metrics) so they always show alongside the chart. The dense
           reference text lives here, toggled by the showFilter prop the
           parent AMRInsights wires in. */}
-      {showFilter && (
-        <Box className={classes.floatingFilter}>
+      <PlottingOptionsPanel show={showFilter && !loadingPDF} className={classes.floatingFilter} anchorRef={filterButtonRef}>
           <Card elevation={3}>
             <CardContent>
               <PlottingOptionsHeader onClose={() => setShowFilter(false)} className={classes.titleWrapper} />
@@ -961,6 +974,10 @@ export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter }) => {
                       <a href={SOURCE_URLS.glass} target="_blank" rel="noopener noreferrer">
                         WHO GLASS
                       </a> — {glassIndicator?.label || 'Global Antimicrobial Resistance and Use Surveillance System'}.
+                      {' '}Obtained directly from WHO (GHO OData API) and used under the{' '}
+                      <a href={SOURCE_URLS.whoTerms} target="_blank" rel="noopener noreferrer">
+                        WHO data terms and conditions
+                      </a>.
                     </>
                   ) : (
                     <>
@@ -988,8 +1005,7 @@ export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter }) => {
               </Box>
             </CardContent>
           </Card>
-        </Box>
-      )}
+        </PlottingOptionsPanel>
     </CardContent>
   );
 };

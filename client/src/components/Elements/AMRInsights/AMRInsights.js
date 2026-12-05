@@ -1,4 +1,4 @@
-import { ExpandLess, ExpandMore, FilterList, FilterListOff, TipsAndUpdates } from '@mui/icons-material';
+import { Edit, ExpandLess, ExpandMore, TipsAndUpdates } from '@mui/icons-material';
 import {
   Box,
   Card,
@@ -11,7 +11,7 @@ import {
   Typography,
   useMediaQuery,
 } from '@mui/material';
-import { cloneElement, useEffect, useMemo, useState } from 'react';
+import { cloneElement, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch, useAppSelector } from '../../../stores/hooks';
 import { setCollapse } from '../../../stores/slices/graphSlice';
@@ -19,19 +19,14 @@ import { isTouchDevice } from '../../../util/isTouchDevice';
 import { ChartErrorBoundary } from '../Graphs/../Shared/ChartErrorBoundary';
 import { InsightsActions } from './InsightsActions';
 import { ATBCorrelationGraph } from '../Graphs/ATBCorrelationGraph';
-import { CooccurrenceGraph } from '../Graphs/CooccurrenceGraph';
 import { GeneMapGraph } from '../Graphs/GeneMapGraph';
 import { GenomicVsPhenotypicGraph } from '../Graphs/GenomicVsPhenotypicGraph';
 import { useStyles } from './AMRInsightsMUI';
 
+// NOTE: AMR Co-occurrence was moved to the Summary Plots section (it is a
+// genome-only plot, not a genomic-vs-other-data comparison). See graphCards.js
+// id 'COO'.
 const TABS = [
-  {
-    labelKey: 'amrInsights.tabs.cooccurrence',
-    value: 'COO',
-    component: <CooccurrenceGraph />,
-    onlyFor: null,
-    hasFilter: false,
-  },
   {
     labelKey: 'amrInsights.tabs.genomicVsPhenotypic',
     value: 'GVP',
@@ -58,7 +53,8 @@ const TABS = [
 export const AMRInsights = () => {
   const classes = useStyles();
   const matches500 = useMediaQuery('(max-width:500px)');
-  const [currentTab, setCurrentTab] = useState('COO');
+  const editButtonRef = useRef(null);
+  const [currentTab, setCurrentTab] = useState('GVP');
   const [showFilter, setShowFilter] = useState(!matches500);
   const { t } = useTranslation();
 
@@ -71,8 +67,8 @@ export const AMRInsights = () => {
   const actualTimeFinal = useAppSelector(state => state.dashboard.actualTimeFinal);
 
   const showFilterFull = useMemo(() => {
-    return showFilter && !loadingData && !loadingMap;
-  }, [loadingData, loadingMap, showFilter]);
+    return !!(collapses['insights'] ?? false) && showFilter && !loadingData && !loadingMap;
+  }, [collapses, loadingData, loadingMap, showFilter]);
 
   const filteredTabs = useMemo(() => {
     return TABS.filter(tab => tab.onlyFor === null || tab.onlyFor.includes(organism));
@@ -81,7 +77,7 @@ export const AMRInsights = () => {
   // Reset to first visible tab when organism changes and current tab is no longer visible
   useEffect(() => {
     if (!filteredTabs.find(tab => tab.value === currentTab)) {
-      setCurrentTab(filteredTabs[0]?.value ?? 'COO');
+      setCurrentTab(filteredTabs[0]?.value ?? 'GVP');
     }
   }, [filteredTabs, currentTab]);
 
@@ -156,6 +152,19 @@ export const AMRInsights = () => {
                 </Typography>
               )}
             </div>
+            {isExpanded && currentTabConfig?.hasFilter && (
+              <Tooltip title="Edit plotting options" placement="top">
+                <IconButton
+                  ref={editButtonRef}
+                  size="small"
+                  color={showFilter ? 'primary' : 'default'}
+                  onClick={e => { e.stopPropagation(); handleClickFilter(e); }}
+                  sx={{ borderRadius: '50%' }}
+                >
+                  <Edit fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            )}
           </div>
           <div className={classes.actionsWrapper}>
             {isExpanded && (
@@ -168,17 +177,6 @@ export const AMRInsights = () => {
                 currentTab={currentTab}
                 tabLabel={currentTabLabel}
               />
-            )}
-            {/* Filter / Plotting Options toggle — only shown for tabs that
-                actually render a floating panel (ATB and GVP today). Without
-                it, once a user closed the panel via its X there was no way
-                to re-open it. */}
-            {isExpanded && currentTabConfig?.hasFilter && (
-              <Tooltip title={showFilter ? 'Hide plotting options' : 'Show plotting options'} placement="top">
-                <IconButton onClick={handleClickFilter}>
-                  {showFilter ? <FilterListOff /> : <FilterList />}
-                </IconButton>
-              </Tooltip>
             )}
             <IconButton>{isExpanded ? <ExpandLess /> : <ExpandMore />}</IconButton>
           </div>
@@ -197,6 +195,7 @@ export const AMRInsights = () => {
             {filteredTabs.map(card => (
               <Box
                 key={`insights-card-${card.value}`}
+                id={`amr-insights-${card.value}`}
                 sx={{
                   position: currentTab === card.value ? 'relative' : 'absolute',
                   top: 0,
@@ -206,7 +205,7 @@ export const AMRInsights = () => {
                 zIndex={currentTab === card.value ? 1 : -100}
               >
                 <ChartErrorBoundary label={`AMRInsights:${card.value}:${card.component.type?.name || 'Tab'}`}>
-                  {cloneElement(card.component, { showFilter: showFilterFull, setShowFilter })}
+                  {cloneElement(card.component, { showFilter: showFilterFull, setShowFilter, filterButtonRef: editButtonRef })}
                 </ChartErrorBoundary>
               </Box>
             ))}

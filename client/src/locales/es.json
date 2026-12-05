@@ -49,7 +49,9 @@
           "NGMAST": "NG-MAST",
           "lineages": "linajes",
           "STs": "STs",
-          "genotypes": "genotipos"
+          "genotypes": "genotipos",
+          "sequenceType": "tipo de secuencia",
+          "linCodes": "LIN codes"
         },
         "definitions": {
           "XDR": {
@@ -75,13 +77,15 @@
       "genotypePrevalence": "Prevalencia de genotipos",
       "stPrevalence": "Prevalencia de ST",
       "lineagePrevalence": "Prevalencia de linajes",
+      "lincodePrevalence": "Prevalencia de Lincode",
       "ngmastPrevalence": "Prevalencia NG-MAST",
       "serotypePrevalence": "Prevalencia de serotipos",
       "pathotypePrevalence": "Prevalencia de patotipos",
       "oPrevalence": "Prevalencia O",
       "hPrevalence": "Prevalencia H",
       "ngMastPrevalence": "Prevalencia NG-MAST",
-      "dominantGenotype": "Genotipo dominante"
+      "dominantGenotype": "Genotipo dominante",
+      "linCodePrevalence": "Prevalencia de LIN code"
     }
   },
   "home": {
@@ -226,6 +230,8 @@
     "serotypeComparisons": "Comparaciones por Serotipo",
     "pathotypeComparisons": "Comparaciones por Patotipo",
     "amrbyserotype": "RAM por serotipo",
+    "amrbypathotype": "RAM por Patotipo",
+    "amrMarkerByPathotype": "Marcador RAM por Patotipo",
     "topGenotypesUpTo10": "Principales Genotipos (hasta 10)",
     "topGenotypesUpTo30": "Principales Genotipos (hasta 30)",
     "radarProfile": "Perfil Radar de RAM",
@@ -235,8 +241,8 @@
     "emergenceRate": "Tasa de Emergencia de Resistencia",
     "emergenceRateDescription": "Cambio anual promedio en la prevalencia de resistencia (%/año) — identifica resistencias en aceleración",
     "qrdrMutations": "Mutaciones QRDR",
-    "vaccineCoverage": "Cobertura de vacunas",
-    "convergenceMap": "Convergencia de virulencia × resistencia"
+    "convergenceMap": "Convergencia de virulencia × resistencia",
+    "amrBySerotype": "RAM por serotipo"
   },
   "amrInsights": {
     "title": "Análisis de RAM",
@@ -245,7 +251,6 @@
       "convergenceMap": "Virulencia-Resistencia",
       "geneMap": "Resistencia por Gen",
       "qrdrPathway": "Mutaciones QRDR",
-      "serotypeResistance": "Cobertura Vacunal",
       "pmenClones": "Clones PMEN",
       "cooccurrence": "Co-ocurrencia de RAM",
       "atbCorrelation": "Uso de AM vs Resistencia"
@@ -488,7 +493,8 @@
     "selectDrugsToCompare": "Seleccionar medicamentos para comparar",
     "allCountries": "Todos los países",
     "allCountriesInRegion": "Todos los países de la región",
-    "selectACountry": "Seleccionar un país"
+    "selectACountry": "Seleccionar un país",
+    "selectPathotypes": "Seleccionar patotipos"
   },
   "pdf": {
     "reportInformation": "Información del informe",
@@ -516,5 +522,10 @@
       "barplot": "Gráfico de barras",
       "barplotNoData": "No hay datos disponibles para este organismo."
     }
+  },
+  "vaccineCoverage": {
+    "title": "Vacuna y RAM",
+    "subtitleSP": "Qué serotipos neumocócicos circulantes cubriría cada vacuna conjugada, y si los tipos cubiertos son los resistentes.",
+    "subtitleKP": "Qué serogrupos O de Klebsiella circulantes cubrirían los candidatos a vacuna de antígeno O, y si los genomas cubiertos son los resistentes."
   }
 }
