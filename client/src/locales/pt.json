@@ -606,5 +606,10 @@
       "barplot": "Gráfico de barras",
       "barplotNoData": "Não há dados disponíveis para este organismo."
     }
+  },
+  "vaccineCoverage": {
+    "title": "Vacina e RAM",
+    "subtitleSP": "Quais sorotipos pneumocócicos circulantes cada vacina conjugada cobriria, e se os tipos cobertos são os resistentes.",
+    "subtitleKP": "Quais sorogrupos O de Klebsiella circulantes os candidatos a vacina de antígeno O cobririam, e se os genomas cobertos são os resistentes."
   }
 }
