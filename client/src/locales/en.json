@@ -241,7 +241,6 @@
     "emergenceRate": "Resistance Emergence Rate",
     "emergenceRateDescription": "Average annual change in resistance prevalence (%/year) — identifies accelerating resistance",
     "qrdrMutations": "QRDR Mutations",
-    "vaccineCoverage": "Vaccine Coverage",
     "convergenceMap": "Virulence × Resistance Convergence",
     "amrBySerotype": "AMR by serotype"
   },
@@ -275,7 +274,6 @@
       "convergenceMap": "Virulence-Resistance",
       "geneMap": "Gene-level Resistance",
       "qrdrPathway": "QRDR Mutations",
-      "serotypeResistance": "Vaccine Coverage",
       "pmenClones": "PMEN Clones",
       "cooccurrence": "AMR Co-occurrence",
       "atbCorrelation": "AM Usage vs Resistance",
@@ -897,5 +895,10 @@
       "barplot": "Bar plot",
       "barplotNoData": "No data available for this organism."
     }
+  },
+  "vaccineCoverage": {
+    "title": "AMR Vaccine",
+    "subtitleSP": "Which circulating pneumococcal serotypes each conjugate vaccine would cover, and whether the covered types are the resistant ones.",
+    "subtitleKP": "Which circulating Klebsiella O serogroups the O-antigen vaccine candidates would cover, and whether the covered genomes are the resistant ones."
   }
 }

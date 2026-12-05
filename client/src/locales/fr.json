@@ -241,7 +241,6 @@
     "emergenceRate": "Taux d'Émergence de la Résistance",
     "emergenceRateDescription": "Changement annuel moyen de la prévalence de résistance (%/an) — identifie les résistances en accélération",
     "qrdrMutations": "Mutations QRDR",
-    "vaccineCoverage": "Couverture vaccinale",
     "convergenceMap": "Convergence virulence × résistance",
     "amrBySerotype": "RAM par sérotype"
   },
@@ -252,7 +251,6 @@
       "convergenceMap": "Virulence-Résistance",
       "geneMap": "Résistance par Gène",
       "qrdrPathway": "Mutations QRDR",
-      "serotypeResistance": "Couverture Vaccinale",
       "pmenClones": "Clones PMEN",
       "cooccurrence": "Co-occurrence RAM",
       "atbCorrelation": "Usage AM vs Résistance"
@@ -524,5 +522,10 @@
       "barplot": "Graphique à barres",
       "barplotNoData": "Aucune donnée disponible pour cet organisme."
     }
+  },
+  "vaccineCoverage": {
+    "title": "Vaccin et RAM",
+    "subtitleSP": "Quels sérotypes pneumococciques circulants chaque vaccin conjugué couvrirait, et si les types couverts sont les plus résistants.",
+    "subtitleKP": "Quels sérogroupes O de Klebsiella circulants les candidats vaccins à antigène O couvriraient, et si les génomes couverts sont les plus résistants."
   }
 }
