@@ -522,5 +522,10 @@
       "barplot": "Graphique à barres",
       "barplotNoData": "Aucune donnée disponible pour cet organisme."
     }
+  },
+  "vaccineCoverage": {
+    "title": "Vaccin et RAM",
+    "subtitleSP": "Quels sérotypes pneumococciques circulants chaque vaccin conjugué couvrirait, et si les types couverts sont les plus résistants.",
+    "subtitleKP": "Quels sérogroupes O de Klebsiella circulants les candidats vaccins à antigène O couvriraient, et si les génomes couverts sont les plus résistants."
   }
 }
