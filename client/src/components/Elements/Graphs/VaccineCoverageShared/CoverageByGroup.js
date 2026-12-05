@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { INCOME_GROUPS, INCOME_GROUP_BY_ID, countryContext } from '../../../../util/countryVaccineContext';
+import { INCOME_GROUPS, countryContext } from '../../../../util/countryVaccineContext';
 import { coverageByGroup } from '../../../../util/vaccineCoverage';
 import { CitationTooltip } from '../../Shared/CitationTooltip';
 
