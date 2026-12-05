@@ -64,6 +64,48 @@ export const REFERENCES = {
       'K locus, O locus and predicted O type are called by Kaptive v3 from the assembly. Genomes whose locus could not be typed with confidence are reported as untypeable and excluded from the coverage denominator.',
     url: 'https://kaptive.readthedocs.io/',
   },
+  klebCapsuleK1K2: {
+    key: 'klebCapsuleK1K2',
+    label: 'K1 / K2 capsular conjugates (preclinical)',
+    detail:
+      'K1- and K2-conjugate vaccines, and a divalent K1+K2 mixture, protected against matching capsule types in mouse challenge. K1 and K2 are the predominant capsular types in invasive and hypervirulent K. pneumoniae disease. No capsular vaccine has entered clinical trials.',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8978995',
+  },
+  klebCapsuleValency: {
+    key: 'klebCapsuleValency',
+    label: 'Genome-predicted K-serotype coverage for vaccine design',
+    detail:
+      'A meta-analysis of genome-predicted serotypes in neonatal sepsis across Africa and South Asia estimated that a single 20-valent K vaccine could cover at least 70% of infections across the target regions, and notes that the temporal stability of K loci still needs longitudinal data.',
+    url: 'https://www.ndm.ox.ac.uk/publication/2358891',
+  },
+  valencyCurve: {
+    key: 'valencyCurve',
+    label: 'Valency curve — derived from the genomes shown',
+    detail:
+      'Not a published formulation. Targets are ranked by frequency in the genomes passing the current filters, then added one at a time, so each step shows what one more valent would buy. Use it to compare a candidate against the best possible vaccine of the same valency for this population.',
+    url: null,
+  },
+  serotypeIn6E: {
+    key: 'serotypeIn6E',
+    label: 'Serogroup 6 nomenclature — 6E and the expressed serotype',
+    detail:
+      'Isolates carrying the 6E capsule locus express a serotype-6 capsule reported in brackets by the typing pipeline, e.g. "6E(6B)". Vaccine coverage depends on the expressed capsule, so 6E(6B) is counted as 6B, which is in PCV7. Confirm with the curation team before publishing.',
+    url: 'https://www.who.int/publications/i/item/WER9408',
+  },
+  worldBankIncome: {
+    key: 'worldBankIncome',
+    label: 'World Bank country classifications by income level',
+    detail:
+      'Countries are grouped as low, lower-middle, upper-middle or high income using the World Bank classification, retrieved from its country API. Licensed CC BY 4.0.',
+    url: 'https://datahelpdesk.worldbank.org/knowledgebase/articles/906519',
+  },
+  whoPcvIntroduction: {
+    key: 'whoPcvIntroduction',
+    label: 'WHO vaccine introduction register (WIISE)',
+    detail:
+      "PCV introduction year per country comes from WHO's own vaccine-introduction register, not from coverage data: WUENIC reports zero coverage for several countries that had already introduced PCV, so first non-zero coverage is not the introduction year.",
+    url: 'https://immunizationdata.who.int/global?topic=Vaccine-introduction',
+  },
   serotypeReplacement: {
     key: 'serotypeReplacement',
     label: 'Serotype replacement after PCV introduction',
@@ -77,13 +119,32 @@ export const REFERENCES = {
 // S. pneumoniae — PCV formulations
 // ---------------------------------------------------------------------------
 
-/** Strip a leading zero from the numeric prefix: "06B" -> "6B", "09V" -> "9V". */
+/**
+ * Normalise a pneumococcal serotype call.
+ *
+ * Strips a leading zero from the numeric prefix ("06B" -> "6B", "09V" -> "9V")
+ * and resolves a bracketed expressed serotype to the serotype itself:
+ * "6E(6B)" -> "6B".
+ *
+ * The 6E rule matters for coverage. Isolates carrying the 6E capsule locus
+ * express a serotype-6 capsule, which the pipeline reports in brackets. A
+ * conjugate vaccine raises antibody against the expressed capsule, so 6E(6B)
+ * is vaccine-type for PCV7 and counting it as a non-vaccine type understates
+ * PCV coverage. See REFERENCES.serotypeIn6E; confirm before publishing.
+ */
 export function normalizeSerotype(st) {
   if (st === null || st === undefined) return st;
-  return st
-    .toString()
-    .trim()
-    .replace(/^0+(\d)/, '$1');
+  const raw = st.toString().trim();
+  // "6E(6B)" and "6E (6B)": the bracketed value is the expressed serotype.
+  const expressed = raw.match(/^[0-9]+[A-Za-z]*\s*\(\s*([0-9]+[A-Za-z]*)\s*\)$/);
+  const value = expressed ? expressed[1] : raw;
+  return value.replace(/^0+(\d)/, '$1');
+}
+
+/** The raw call behind a normalised serotype, when they differ. */
+export function serotypeWasRemapped(st) {
+  if (st === null || st === undefined) return false;
+  return normalizeSerotype(st) !== st.toString().trim().replace(/^0+(\d)/, '$1');
 }
 
 const PCV7 = ['4', '6B', '9V', '14', '18C', '19F', '23F'];
@@ -295,4 +356,169 @@ export function resistanceIn(items, isResistant) {
 /** Format a percentage with its CI for display: "83.9% (82.1–85.6)". */
 export function formatPercentCI(percent, ci, digits = 1) {
   return `${percent.toFixed(digits)}% (${ci.lower.toFixed(digits)}–${ci.upper.toFixed(digits)})`;
+}
+
+// ---------------------------------------------------------------------------
+// K. pneumoniae — capsular (K) formulations
+// ---------------------------------------------------------------------------
+
+/**
+ * Normalise a Kaptive K locus call to its bare locus id: "KL2 (K2)" -> "KL2".
+ * Our data stores the locus alone ("KL17"), but tolerate the annotated form.
+ */
+export function normalizeKLocus(value) {
+  if (!value) return null;
+  const raw = value.toString().trim();
+  if (!raw || raw === '-' || /^unknown/i.test(raw)) return null;
+  const match = raw.match(/^(KL\d+)/i);
+  return match ? match[1].toUpperCase() : null;
+}
+
+export function isTypeableKLocus(value) {
+  return normalizeKLocus(value) !== null;
+}
+
+/**
+ * No capsular K. pneumoniae vaccine has reached trials, so there is no
+ * licensed list to copy. We offer the one candidate with published challenge
+ * data, and otherwise derive the valency from our own data (see
+ * topNCoverageCurve) rather than inventing a formulation.
+ */
+export const KLEB_K_FORMULATIONS = [
+  {
+    key: 'k1k2',
+    label: 'K1 + K2 (divalent)',
+    loci: ['KL1', 'KL2'],
+    colour: '#e65c00',
+    citation: 'klebCapsuleK1K2',
+    note: 'K1 and K2 are the predominant capsular types in invasive and hypervirulent disease. Conjugates against each, and a divalent mixture, protected in mouse challenge.',
+  },
+];
+
+export const KLEB_K_BY_KEY = Object.fromEntries(KLEB_K_FORMULATIONS.map(f => [f.key, f]));
+
+// ---------------------------------------------------------------------------
+// Valency curve — the procurement question
+// ---------------------------------------------------------------------------
+
+/**
+ * Cumulative coverage as a vaccine adds the next most common target.
+ *
+ * Answers "what would an N-valent vaccine built from the commonest types here
+ * cover, and what does each extra valent buy?" — the marginal-return curve a
+ * purchaser needs and that a fixed formulation list cannot show.
+ *
+ * @param items      genome records
+ * @param targetOf   record -> target id (null when untypeable)
+ * @param maxValency how far to extend the curve
+ * @returns [{ valency, target, count, cumulative, percent, gain }]
+ */
+export function topNCoverageCurve(items, targetOf, maxValency = 25) {
+  const counts = {};
+  let typeable = 0;
+  items.forEach(item => {
+    const target = targetOf(item);
+    if (!target) return;
+    typeable += 1;
+    counts[target] = (counts[target] || 0) + 1;
+  });
+  if (!typeable) return [];
+
+  const ranked = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  let cumulative = 0;
+  let previousPercent = 0;
+  return ranked.slice(0, maxValency).map(([target, count], index) => {
+    cumulative += count;
+    const percent = (cumulative / typeable) * 100;
+    const row = {
+      valency: index + 1,
+      target,
+      count,
+      cumulative,
+      typeable,
+      percent: Number(percent.toFixed(1)),
+      gain: Number((percent - previousPercent).toFixed(1)),
+    };
+    previousPercent = percent;
+    return row;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Avertable resistant burden
+// ---------------------------------------------------------------------------
+
+/**
+ * How much of the resistant burden is vaccine-type, and how much of it a
+ * vaccine could remove at a given effectiveness.
+ *
+ * Coverage alone does not tell a purchaser what a vaccine is worth. The number
+ * that enters a cost-effectiveness model is the share of *resistant* infections
+ * carried by vaccine types, multiplied by vaccine effectiveness.
+ *
+ * @param items          genome records
+ * @param isTypeable     record -> boolean
+ * @param isCovered      record -> boolean
+ * @param isResistant    record -> boolean
+ * @param effectiveness  0-1, applied to the covered resistant fraction
+ */
+export function avertableBurden(items, isTypeable, isCovered, isResistant, effectiveness = 1) {
+  let typeable = 0;
+  let resistant = 0;
+  let resistantCovered = 0;
+  items.forEach(item => {
+    if (!isTypeable(item)) return;
+    typeable += 1;
+    if (!isResistant(item)) return;
+    resistant += 1;
+    if (isCovered(item)) resistantCovered += 1;
+  });
+
+  const vaccineTypeShare = resistant ? (resistantCovered / resistant) * 100 : 0;
+  return {
+    typeable,
+    resistant,
+    resistantCovered,
+    // Share of the resistant burden carried by vaccine types.
+    vaccineTypeShare,
+    vaccineTypeShareCI: wilsonCI(resistantCovered, resistant),
+    // Resistant infections removed at this effectiveness, as a share of all
+    // resistant infections, and as a share of every typeable genome.
+    avertedOfResistant: vaccineTypeShare * effectiveness,
+    avertedOfAll: typeable ? (resistantCovered * effectiveness * 100) / typeable : 0,
+    // Burden left behind: the number a programme still has to treat.
+    residualResistant: resistant - resistantCovered * effectiveness,
+  };
+}
+
+/**
+ * Aggregate coverage over an arbitrary grouping (country, region, income).
+ *
+ * @param items      genome records
+ * @param groupOf    record -> group key (null to drop the record)
+ * @param isTypeable record -> boolean
+ * @param isCovered  record -> boolean
+ * @param minN       groups with fewer typeable genomes are returned but flagged
+ */
+export function coverageByGroup(items, groupOf, isTypeable, isCovered, minN = 20) {
+  const groups = {};
+  items.forEach(item => {
+    const key = groupOf(item);
+    if (key === null || key === undefined) return;
+    if (!isTypeable(item)) return;
+    const group = (groups[key] ??= { key, typeable: 0, covered: 0 });
+    group.typeable += 1;
+    if (isCovered(item)) group.covered += 1;
+  });
+  return Object.values(groups)
+    .map(group => {
+      const percent = group.typeable ? (group.covered / group.typeable) * 100 : 0;
+      return {
+        ...group,
+        percent: Number(percent.toFixed(1)),
+        ci: wilsonCI(group.covered, group.typeable),
+        sufficient: group.typeable >= minN,
+      };
+    })
+    .sort((a, b) => b.typeable - a.typeable);
 }

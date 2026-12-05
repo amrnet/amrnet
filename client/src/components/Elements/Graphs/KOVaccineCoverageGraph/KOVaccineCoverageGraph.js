@@ -18,14 +18,23 @@ import { statKeysKP } from '../../../../util/drugClassesRules';
 import {
   KLEB_BY_KEY,
   KLEB_FORMULATIONS,
+  KLEB_K_FORMULATIONS,
   coverageOf,
   formatPercentCI,
+  isTypeableKLocus,
   isTypeableOType,
+  normalizeKLocus,
   oSerogroupsOf,
   resistanceIn,
   wilsonCI,
 } from '../../../../util/vaccineCoverage';
 import { CitationTooltip } from '../../Shared/CitationTooltip';
+import {
+  AvertableBurden,
+  CoverageByGroup,
+  CoverageMap,
+  ValencyCurve,
+} from '../VaccineCoverageShared';
 import { PlottingOptionsHeader } from '../../Shared/PlottingOptionsHeader';
 import { PlottingOptionsPanel } from '../../Shared/PlottingOptionsPanel';
 import { SelectCountry } from '../../SelectCountry';
@@ -70,6 +79,9 @@ export const KOVaccineCoverageGraph = ({ showFilter, setShowFilter, filterButton
   const [targetField, setTargetField] = useState('O_type');
   const [formulationKey, setFormulationKey] = useState('kleb4v');
   const [subsetKey, setSubsetKey] = useState('all');
+  const [burdenKey, setBurdenKey] = useState('Carbapenems');
+  const [effectiveness, setEffectiveness] = useState(1);
+  const [antigen, setAntigen] = useState('O');
 
   const organism = useAppSelector(state => state.dashboard.organism);
   const canGetData = useAppSelector(state => state.dashboard.canGetData);
@@ -115,6 +127,36 @@ export const KOVaccineCoverageGraph = ({ showFilter, setShowFilter, filterButton
     });
     return results;
   }, [rawData]);
+
+  /**
+   * Capsular (K) coverage. No K vaccine has reached trials, so the only named
+   * candidate is the preclinical K1+K2 pair; everything beyond that is read
+   * off the valency curve rather than invented as a formulation.
+   */
+  const kCoverage = useMemo(() => {
+    const results = {};
+    KLEB_K_FORMULATIONS.forEach(f => {
+      const loci = new Set(f.loci);
+      results[f.key] = coverageOf(
+        rawData,
+        item => loci.has(normalizeKLocus(item.K_locus)),
+        item => isTypeableKLocus(item.K_locus),
+      );
+    });
+    return results;
+  }, [rawData]);
+
+  const burdenOptions = useMemo(
+    () =>
+      statKeysKP
+        .filter(rule => rule.name !== 'Pansusceptible')
+        .map(rule => ({
+          key: rule.name,
+          label: `${rule.name} resistance`,
+          isResistant: item => matchesRule(item, rule),
+        })),
+    [],
+  );
 
   /** Top targets, coloured by whether the selected product covers them. */
   const targetData = useMemo(() => {
@@ -430,6 +472,132 @@ export const KOVaccineCoverageGraph = ({ showFilter, setShowFilter, filterButton
         </Box>
       )}
 
+      <Divider sx={{ marginTop: '16px' }} />
+
+      {/* ── Capsular (K) coverage ───────────────────────────────────────── */}
+      <Box className={classes.sectionTitle}>
+        <Typography variant="body2" fontWeight={600}>
+          Capsular (K) coverage
+        </Typography>
+        <CitationTooltip
+          reference="klebCapsuleK1K2"
+          extra="No capsular K. pneumoniae vaccine has reached clinical trials, so there is no licensed composition to report. The one candidate with published challenge data is shown; for anything beyond it, read the valency curve below. Note that our K_locus field carries Kaptive's best-matching locus for every genome with no confidence filter applied, so the K denominator is every genome, unlike the O denominator which excludes untypeable calls."
+        />
+      </Box>
+
+      <Box className={classes.headlineRow}>
+        {KLEB_K_FORMULATIONS.map(f => {
+          const result = kCoverage[f.key];
+          return (
+            <Box key={f.key} className={classes.headlineCard} sx={{ borderLeft: `4px solid ${f.colour}` }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <Typography variant="caption" fontWeight={600}>
+                  {f.label}
+                </Typography>
+                <CitationTooltip reference={f.citation} extra={`K loci: ${f.loci.join(', ')}. ${f.note}`} />
+              </Box>
+              <Typography className={classes.headlineValue}>{result.percent.toFixed(1)}%</Typography>
+              <Typography variant="caption" color="textSecondary" component="div">
+                95% CI {result.ci.lower.toFixed(1)}–{result.ci.upper.toFixed(1)}
+              </Typography>
+              <Typography variant="caption" color="textSecondary" component="div">
+                {result.covered.toLocaleString()} / {result.typeable.toLocaleString()} K-typeable
+              </Typography>
+            </Box>
+          );
+        })}
+        <Box className={classes.headlineCard} sx={{ borderLeft: '4px solid #78909c' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <Typography variant="caption" fontWeight={600}>
+              Why K coverage is harder
+            </Typography>
+            <CitationTooltip reference="klebCapsuleValency" />
+          </Box>
+          <Typography variant="caption" color="textSecondary" component="div" sx={{ paddingTop: '4px' }}>
+            Around 80 capsular serotypes are known, against roughly a dozen O serogroups, so a K vaccine needs far more
+            valents to reach the same coverage. The curve below shows how many.
+          </Typography>
+        </Box>
+      </Box>
+
+      <Divider sx={{ marginTop: '16px' }} />
+
+      {/* ── Valency curve, O or K ───────────────────────────────────────── */}
+      <Box className={classes.sectionTitle}>
+        <Typography variant="body2" fontWeight={600}>
+          Valency curve
+        </Typography>
+        <Box sx={{ marginLeft: 'auto' }}>
+          <ToggleButtonGroup size="small" exclusive value={antigen} onChange={(_, value) => value && setAntigen(value)}>
+            <ToggleButton value="O" sx={{ fontSize: '11px', padding: '2px 8px' }}>
+              O antigen
+            </ToggleButton>
+            <ToggleButton value="K" sx={{ fontSize: '11px', padding: '2px 8px' }}>
+              K capsule
+            </ToggleButton>
+          </ToggleButtonGroup>
+        </Box>
+      </Box>
+
+      <ValencyCurve
+        items={rawData}
+        maxValency={antigen === 'K' ? 25 : 14}
+        targetOf={
+          antigen === 'K'
+            ? item => normalizeKLocus(item.K_locus)
+            : item => (isTypeableOType(item.O_type) ? item.O_type : null)
+        }
+        targetLabel={antigen === 'K' ? 'K loci' : 'O types'}
+        comparison={
+          antigen === 'K'
+            ? { label: 'K1 + K2', percent: kCoverage.k1k2?.percent ?? 0, colour: '#e65c00' }
+            : {
+                label: formulation.label,
+                percent: coverageByFormulation[formulation.key]?.percent ?? 0,
+                colour: formulation.colour,
+              }
+        }
+        classes={classes}
+      />
+
+      <Divider sx={{ marginTop: '16px' }} />
+
+      {/* ── Coverage by country, region and income ──────────────────────── */}
+      <CoverageMap
+        items={rawData}
+        countryOf={item => item.COUNTRY_ONLY}
+        isTypeable={typeable}
+        isCovered={covers}
+        formulationLabel={formulation.label}
+        classes={classes}
+      />
+
+      <Divider sx={{ marginTop: '16px' }} />
+
+      <CoverageByGroup
+        items={rawData}
+        countryOf={item => item.COUNTRY_ONLY}
+        isTypeable={typeable}
+        isCovered={covers}
+        formulationLabel={formulation.label}
+        classes={classes}
+      />
+
+      <Divider sx={{ marginTop: '16px' }} />
+
+      {/* ── Avertable resistant burden ──────────────────────────────────── */}
+      <AvertableBurden
+        items={rawData}
+        isTypeable={typeable}
+        isCovered={covers}
+        burdens={burdenOptions}
+        burdenKey={burdenKey}
+        onBurdenChange={setBurdenKey}
+        effectiveness={effectiveness}
+        onEffectivenessChange={setEffectiveness}
+        formulationLabel={formulation.label}
+        classes={classes}
+      />
       <Divider sx={{ marginTop: '16px' }} />
 
       {/* ── Vaccine-type vs non-vaccine-type resistance ─────────────────── */}
