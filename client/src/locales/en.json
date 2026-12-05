@@ -270,6 +270,7 @@
   "amrInsights": {
     "title": "AMR Insights",
     "tabs": {
+      "dataAvailability": "Data availability",
       "genomicVsPhenotypic": "Genomic vs Phenotypic",
       "convergenceMap": "Virulence-Resistance",
       "geneMap": "Gene-level Resistance",

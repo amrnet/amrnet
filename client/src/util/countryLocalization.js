@@ -55,6 +55,10 @@ const CANONICAL_OVERRIDES = {
   'Cape Verde': 'CV',
   'Dem. Rep. Congo': 'CD',
   'Democratic Republic of the Congo': 'CD',
+  // 'Congo' is what getCountryDisplayName() returns for the Republic of the
+  // Congo, and the name world-50m.json carries for COG, so it needs its own
+  // entry or that country loses its localised label.
+  Congo: 'CG',
   'Republic of the Congo': 'CG',
   'North Macedonia': 'MK',
   'eSwatini': 'SZ',
