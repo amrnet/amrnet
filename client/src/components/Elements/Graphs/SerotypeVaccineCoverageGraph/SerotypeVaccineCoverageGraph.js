@@ -13,6 +13,13 @@ import {
   resistanceIn,
 } from '../../../../util/vaccineCoverage';
 import { CitationTooltip } from '../../Shared/CitationTooltip';
+import {
+  AvertableBurden,
+  CoverageByGroup,
+  CoverageMap,
+  IntroductionShift,
+  ValencyCurve,
+} from '../VaccineCoverageShared';
 import { PlottingOptionsHeader } from '../../Shared/PlottingOptionsHeader';
 import { PlottingOptionsPanel } from '../../Shared/PlottingOptionsPanel';
 import { SelectCountry } from '../../SelectCountry';
@@ -42,6 +49,8 @@ export const SerotypeVaccineCoverageGraph = ({ showFilter, setShowFilter, filter
   const [sortBy, setSortBy] = useState('count');
   const [vaccineFilter, setVaccineFilter] = useState('all');
   const [comparisonFormulation, setComparisonFormulation] = useState('pcv13');
+  const [burdenKey, setBurdenKey] = useState('MDR');
+  const [effectiveness, setEffectiveness] = useState(1);
 
   const organism = useAppSelector(state => state.dashboard.organism);
   const canGetData = useAppSelector(state => state.dashboard.canGetData);
@@ -68,6 +77,32 @@ export const SerotypeVaccineCoverageGraph = ({ showFilter, setShowFilter, filter
   const isMDR = useMemo(
     () => item => drugs.filter(d => isResistantTo(item, d)).length >= MDR_THRESHOLD,
     [drugs],
+  );
+
+  // Shared predicates for the coverage components.
+  const isTypeableSerotype = useMemo(
+    () => item => {
+      const st = normalizeSerotype(item.Serotype);
+      return !!st && st !== '-' && !/^unknown/i.test(st) && !/^untypeable/i.test(st);
+    },
+    [],
+  );
+
+  const selectedSet = useMemo(
+    () => new Set((PCV_BY_KEY[comparisonFormulation] ?? PCV_BY_KEY.pcv13).serotypes),
+    [comparisonFormulation],
+  );
+  const isCoveredBySelected = useMemo(
+    () => item => selectedSet.has(normalizeSerotype(item.Serotype)),
+    [selectedSet],
+  );
+
+  const burdenOptions = useMemo(
+    () => [
+      { key: 'MDR', label: `MDR (≥${MDR_THRESHOLD} drug classes)`, isResistant: isMDR },
+      ...drugs.map(drug => ({ key: drug, label: `${drug} resistance`, isResistant: item => isResistantTo(item, drug) })),
+    ],
+    [drugs, isMDR],
   );
 
   /**
@@ -249,6 +284,75 @@ export const SerotypeVaccineCoverageGraph = ({ showFilter, setShowFilter, filter
           );
         })}
       </Box>
+
+      <Divider sx={{ marginTop: '16px' }} />
+
+      {/* ── Coverage by country, region and income ──────────────────────── */}
+      <CoverageMap
+        items={rawData}
+        countryOf={item => item.COUNTRY_ONLY}
+        isTypeable={isTypeableSerotype}
+        isCovered={isCoveredBySelected}
+        formulationLabel={selectedComparison?.label ?? 'PCV13'}
+        classes={classes}
+      />
+
+      <Divider sx={{ marginTop: '16px' }} />
+
+      <CoverageByGroup
+        items={rawData}
+        countryOf={item => item.COUNTRY_ONLY}
+        isTypeable={isTypeableSerotype}
+        isCovered={isCoveredBySelected}
+        formulationLabel={selectedComparison?.label ?? 'PCV13'}
+        classes={classes}
+      />
+
+      <Divider sx={{ marginTop: '16px' }} />
+
+      {/* ── Avertable resistant burden ──────────────────────────────────── */}
+      <AvertableBurden
+        items={rawData}
+        isTypeable={isTypeableSerotype}
+        isCovered={isCoveredBySelected}
+        burdens={burdenOptions}
+        burdenKey={burdenKey}
+        onBurdenChange={setBurdenKey}
+        effectiveness={effectiveness}
+        onEffectivenessChange={setEffectiveness}
+        formulationLabel={selectedComparison?.label ?? 'PCV13'}
+        classes={classes}
+      />
+
+      <Divider sx={{ marginTop: '16px' }} />
+
+      {/* ── Pre versus post PCV introduction ────────────────────────────── */}
+      <IntroductionShift
+        items={rawData}
+        countryOf={item => item.COUNTRY_ONLY}
+        yearOf={item => item.DATE}
+        formulation={selectedComparison ?? PCV_BY_KEY.pcv13}
+        classes={classes}
+      />
+
+      <Divider sx={{ marginTop: '16px' }} />
+
+      {/* ── Valency curve ───────────────────────────────────────────────── */}
+      <ValencyCurve
+        items={rawData}
+        targetOf={item => (isTypeableSerotype(item) ? normalizeSerotype(item.Serotype) : null)}
+        targetLabel="Serotypes"
+        comparison={
+          selectedComparison && coverageByFormulation[selectedComparison.key]
+            ? {
+                label: selectedComparison.label,
+                percent: coverageByFormulation[selectedComparison.key].percent,
+                colour: selectedComparison.colour,
+              }
+            : null
+        }
+        classes={classes}
+      />
 
       <Divider sx={{ marginTop: '16px' }} />
 

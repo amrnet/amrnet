@@ -138,6 +138,40 @@ const useStyles = makeStyles((_theme) => ({
     flexDirection: 'column',
     paddingTop: '8px',
   },
+  graph: {
+    height: '320px',
+    width: '100%',
+
+    '& .recharts-surface': {
+      overflow: 'visible',
+    },
+  },
+  legendRow: {
+    display: 'flex',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: '12px',
+    paddingTop: '8px',
+  },
+  legendItem: {
+    display: 'flex',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: '4px',
+  },
+  legendBox: {
+    height: '10px',
+    width: '18px',
+    borderRadius: '2px',
+  },
+  chartTooltip: {
+    backgroundColor: '#fff',
+    padding: '8px',
+    border: 'solid rgba(0, 0, 0, 0.25) 1px',
+    borderRadius: '4px',
+  },
   headlineRow: {
     display: 'flex',
     flexDirection: 'row',
