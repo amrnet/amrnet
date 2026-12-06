@@ -18,6 +18,7 @@ import { useAppSelector } from '../../../../stores/hooks';
 import { useStyles } from './StratifiedResistanceGraphMUI';
 import { mixColorScale } from '../../Map/mapColorHelper';
 import SHIGE_LINCODE_LOOKUP from '../../../../data/lincode_shigella_lookup.json';
+import { countQuinoloneMarkers } from '../../../../util/quinoloneMarkers';
 
 // Per-species typing scheme labels shown in the legend and tooltips.
 const SHIGE_TYPING_SCHEME = {
@@ -39,31 +40,6 @@ function translateShigeLINcode(rawValue) {
   return entry.speciesCode ? `${entry.speciesCode} ${entry.lineage}` : entry.lineage;
 }
 
-// Quinolone marker regexes (mirrors filters.js — kept local to avoid an
-// extra cross-component import dependency). For E. coli / Shigella / decoli the
-// reviewer's strict rule applies: only gyrA/parC QRDR mutations + qnr genes
-// count (gyrB/parE and aac(6')-Ib-cr excluded). Salmonella (senterica /
-// sentericaints), which also reaches this graph, keeps the prior broader
-// matcher until a Salmonella-specific spec is provided.
-const QRDR_STRICT_RE = /gyrA|parC/i;
-const QRDR_LEGACY_RE = /gyr[AB]|par[CE]/i;
-const AAC_CR_RE = /aac.*Ib.*cr/i;
-const QNR_RE = /qnr[A-Z]/i;
-const STRICT_CIP_ORGANISMS = ['ecoli', 'shige', 'decoli'];
-function countQuinoloneMarkers(raw, organism) {
-  if (!raw || raw === '-' || raw === 'ND') return 0;
-  const strict = STRICT_CIP_ORGANISMS.includes(organism);
-  let n = 0;
-  String(raw)
-    .split(';')
-    .forEach(e => {
-      const g = e.trim();
-      if (!g) return;
-      if (QNR_RE.test(g)) n++;
-      else if (strict ? QRDR_STRICT_RE.test(g) : QRDR_LEGACY_RE.test(g) || AAC_CR_RE.test(g)) n++;
-    });
-  return n;
-}
 
 // Cell predicate: column has a resistance hit (non-empty, non-'-', non-'ND').
 function hasResColumn(item, col) {

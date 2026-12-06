@@ -12,40 +12,68 @@ import {
   drugRulesST,
   statKeysECOLI,
 } from './drugClassesRules';
+import { countQuinoloneMarkers } from './quinoloneMarkers';
 
-// Categories that aren't real drugs but compound flags (MDR, XDR, Pansusceptible
-// etc.) — exclude them when reasoning about pairwise drug resistance.
-export const RESISTANCE_EXCLUSIONS = [
+// Two different reasons a key is withheld, which the old single list conflated.
+//
+// COMPOUND_FLAGS are not drugs at all — they are summary verdicts over several
+// drugs (MDR, XDR) or over the absence of any (Pansusceptible, Susceptible), or
+// a lineage (H58). Nothing can ever ask for them as a drug.
+export const COMPOUND_FLAGS = [
   'MDR',
   'XDR',
   'Pansusceptible',
   'Susceptible',
   'Susceptible to cat I/II drugs',
   'H58',
+];
+
+// NESTED_DRUG_KEYS are real, computable resistance calls that sit inside
+// another key: 'Ciprofloxacin R' is a subset of 'Ciprofloxacin NS', and
+// 'Trimethoprim-sulfamethoxazole' of 'Trimethoprim'. A pairwise co-occurrence
+// matrix must not show them, because a nested pair co-occurs by definition and
+// would read as a finding. A per-class %R plot, on the other hand, needs them:
+// for E. coli the WHO fluoroquinolone class maps onto 'Ciprofloxacin NS' and
+// nothing else, so withholding it does not produce a cautious blank — it
+// produces a confident 0% for every country, which is what the reviewer saw.
+// Callers opt in with { includeNested: true }.
+export const NESTED_DRUG_KEYS = [
   'Ciprofloxacin NS',
   'Ciprofloxacin R',
   'Trimethoprim-sulfamethoxazole',
   'Trimethoprim-Sulfamethoxazole',
 ];
 
+// Kept as the union, under its original name, because the co-occurrence plot
+// wants exactly this set.
+export const RESISTANCE_EXCLUSIONS = [...COMPOUND_FLAGS, ...NESTED_DRUG_KEYS];
+
 /**
  * Determine which drugs a single genome is resistant to.
  * Returns a Set of drug names matching the keys used in the organism's
  * drug-rules mapping (drugRulesST/KP/NG/SA/SP or statKeysECOLI).
+ *
+ * @param {object} genome   one row of rawOrganismData
+ * @param {string} organism AMRnet organism id
+ * @param {{ includeNested?: boolean }} [options]
+ *   includeNested also scores the NESTED_DRUG_KEYS (Ciprofloxacin NS/R,
+ *   Trimethoprim-sulfamethoxazole). Leave it off for anything that compares
+ *   drugs against each other; turn it on for a per-drug or per-class rate.
  */
-export function getResistantDrugs(genome, organism) {
+export function getResistantDrugs(genome, organism, { includeNested = false } = {}) {
   const resistant = new Set();
+  const withheld = includeNested ? COMPOUND_FLAGS : RESISTANCE_EXCLUSIONS;
 
   if (organism === 'styphi') {
     drugRulesST.forEach(rule => {
-      if (RESISTANCE_EXCLUSIONS.includes(rule.key)) return;
+      if (withheld.includes(rule.key)) return;
       if (rule.values.some(v => genome[rule.columnID]?.toString() === v.toString())) {
         resistant.add(rule.key);
       }
     });
   } else if (organism === 'kpneumo') {
     drugRulesKP.forEach(rule => {
-      if (RESISTANCE_EXCLUSIONS.includes(rule.key)) return;
+      if (withheld.includes(rule.key)) return;
       const hasResistance = rule.columnIDs.some(id => genome[id] && genome[id] !== '-' && genome[id] !== 'ND');
       if ('every' in rule) {
         const allPresent = rule.columnIDs.every(id => genome[id] && genome[id] !== '-' && genome[id] !== 'ND');
@@ -56,7 +84,7 @@ export function getResistantDrugs(genome, organism) {
     });
   } else if (organism === 'ngono') {
     drugRulesNG.forEach(rule => {
-      if (RESISTANCE_EXCLUSIONS.includes(rule.key)) return;
+      if (withheld.includes(rule.key)) return;
       if (Array.isArray(rule.columnID)) {
         if (rule.values.some(v => rule.columnID.some(col => genome[col]?.toString() === v.toString()))) {
           resistant.add(rule.key);
@@ -67,7 +95,20 @@ export function getResistantDrugs(genome, organism) {
     });
   } else if (['senterica', 'sentericaints', 'ecoli', 'decoli', 'shige'].includes(organism)) {
     statKeysECOLI.forEach(drug => {
-      if (RESISTANCE_EXCLUSIONS.includes(drug.name) || !drug.resistanceView || drug.computed) return;
+      if (withheld.includes(drug.name) || !drug.resistanceView) return;
+      // The Ciprofloxacin categories are marked `computed`: they are not a
+      // gene-presence test but a count of quinolone determinants in the
+      // Quinolone cell, the same threshold getECOLIDrugClassData applies.
+      // Without this branch they were simply skipped, which is how the
+      // fluoroquinolone class came to read 0% everywhere.
+      if (drug.computed) {
+        if (!includeNested) return;
+        const markers = countQuinoloneMarkers(genome['Quinolone'], organism);
+        if (drug.name === 'Ciprofloxacin NS' && markers >= 1) resistant.add(drug.name);
+        else if (drug.name === 'Ciprofloxacin R' && markers >= 2) resistant.add(drug.name);
+        else if (drug.name === 'Ciprofloxacin' && markers >= 1) resistant.add(drug.name);
+        return;
+      }
       if (!drug.rules || drug.rules.length === 0) return;
       const matchRule = rule => {
         const raw = genome[rule.column];
@@ -81,14 +122,14 @@ export function getResistantDrugs(genome, organism) {
     });
   } else if (organism === 'saureus') {
     drugRulesSA.forEach(rule => {
-      if (RESISTANCE_EXCLUSIONS.includes(rule.key) || rule.pansusceptible) return;
+      if (withheld.includes(rule.key) || rule.pansusceptible) return;
       if (rule.values.some(v => genome[rule.columnID]?.toString() === v.toString())) {
         resistant.add(rule.key);
       }
     });
   } else if (organism === 'strepneumo') {
     drugRulesSP.forEach(rule => {
-      if (RESISTANCE_EXCLUSIONS.includes(rule.key) || rule.pansusceptible) return;
+      if (withheld.includes(rule.key) || rule.pansusceptible) return;
       if (rule.values.some(v => genome[rule.columnID]?.toString() === v.toString())) {
         resistant.add(rule.key);
       }
@@ -96,4 +137,55 @@ export function getResistantDrugs(genome, organism) {
   }
 
   return resistant;
+}
+
+/**
+ * The drug keys getResistantDrugs() can actually emit for an organism, under
+ * the same options.
+ *
+ * Any caller that maps its own categories onto drug names has to ask this
+ * first. Scoring a key the engine will not emit does not fail loudly — it
+ * counts zero resistant genomes and plots a confident 0%, which is what the
+ * antibiotic-consumption plot did for Fluoroquinolones ('Ciprofloxacin NS')
+ * and Sulfonamides+Trimethoprim ('Trimethoprim-Sulfamethoxazole') in every
+ * country. Keys with no rules at all stay unavailable whatever the options.
+ */
+export function getSupportedResistanceKeys(organism, { includeNested = false } = {}) {
+  const keys = new Set();
+  const withheld = includeNested ? COMPOUND_FLAGS : RESISTANCE_EXCLUSIONS;
+  const add = key => {
+    if (key && !withheld.includes(key)) keys.add(key);
+  };
+
+  if (organism === 'styphi') {
+    drugRulesST.forEach(rule => add(rule.key));
+  } else if (organism === 'kpneumo') {
+    drugRulesKP.forEach(rule => add(rule.key));
+  } else if (organism === 'ngono') {
+    drugRulesNG.forEach(rule => add(rule.key));
+  } else if (['senterica', 'sentericaints', 'ecoli', 'decoli', 'shige'].includes(organism)) {
+    statKeysECOLI.forEach(drug => {
+      if (!drug.resistanceView) return;
+      // Mirrors the computed-Ciprofloxacin branch in getResistantDrugs: these
+      // are scorable, but only when the caller has opted into nested keys.
+      if (drug.computed) {
+        if (includeNested) add(drug.name);
+        return;
+      }
+      if (!drug.rules || drug.rules.length === 0) return;
+      add(drug.name);
+    });
+  } else if (organism === 'saureus') {
+    drugRulesSA.forEach(rule => {
+      if (rule.pansusceptible) return;
+      add(rule.key);
+    });
+  } else if (organism === 'strepneumo') {
+    drugRulesSP.forEach(rule => {
+      if (rule.pansusceptible) return;
+      add(rule.key);
+    });
+  }
+
+  return keys;
 }
