@@ -247,6 +247,7 @@
   "amrInsights": {
     "title": "Análises de RAM",
     "tabs": {
+      "dataAvailability": "Disponibilidade de dados",
       "genomicVsPhenotypic": "Genômico vs Fenotípico",
       "convergenceMap": "Virulência-Resistência",
       "geneMap": "Resistência por Gene",

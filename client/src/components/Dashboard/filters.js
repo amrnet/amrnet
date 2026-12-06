@@ -362,17 +362,31 @@ function getCountryDisplayName(country) {
   const trimmed = country.trim();
 
   switch (trimmed) {
+    // The two Congos are different countries and must not be pooled. The
+    // Democratic Republic of the Congo (ISO3 COD, Kinshasa) and the Republic
+    // of the Congo (ISO3 COG, Brazzaville) each have their own entry in
+    // countries.js and their own feature in world-50m.json, keyed on the
+    // names returned here ('Dem. Rep. Congo' and 'Congo').
     case 'Democratic Republic of the Congo':
     case 'Democratic Republic of Congo':
     case 'DR Congo':
-    case 'Republic of the Congo':
-    case 'Congo Republic':
     case 'DRC':
     case 'Congo (Kinshasa)':
-    case 'Congo (Brazzaville)':
-    case 'Congo':
-    case 'Republic of Congo':
+    case 'Congo-Kinshasa':
+    case 'Zaire':
       return 'Dem. Rep. Congo';
+    // Bare 'Congo' is ambiguous. It is read as the Republic of the Congo,
+    // following the ISO 3166 and World Bank short name for COG, and matching
+    // util/countryVaccineContext.js. No genome in any of the ten collections
+    // currently uses it, or any other COG spelling, so this decides what
+    // happens to the first one that arrives rather than reassigning data.
+    case 'Republic of the Congo':
+    case 'Republic of Congo':
+    case 'Congo Republic':
+    case 'Congo (Brazzaville)':
+    case 'Congo-Brazzaville':
+    case 'Congo':
+      return 'Congo';
     case 'Channel Islands':
       return 'Jersey';
     case 'Czech Republic':

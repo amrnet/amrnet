@@ -12,12 +12,13 @@ import reference from '../data/countryVaccineContext.json';
 
 export const COUNTRY_REFERENCE_META = reference.meta;
 
-/** Lower-case, strip punctuation and any parenthesised qualifier. */
+/** Lower-case, strip punctuation and any parenthesised or bracketed qualifier. */
 function canonical(name) {
   return (name ?? '')
     .toString()
     .toLowerCase()
     .replace(/\(.*?\)/g, ' ')
+    .replace(/\[.*?\]/g, ' ')
     .replace(/[.,'’]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -33,9 +34,27 @@ const ALIASES = {
   us: 'United States',
   uk: 'United Kingdom',
   'united kingdom': 'United Kingdom',
+  // The four nations and the long-form name all appear in our genome data as
+  // separate COUNTRY_ONLY values. Left unmapped they split one country into
+  // eight, and each fragment can fall under a minimum-sample threshold.
+  england: 'United Kingdom',
+  scotland: 'United Kingdom',
+  wales: 'United Kingdom',
+  'northern ireland': 'United Kingdom',
+  'great britain': 'United Kingdom',
+  'united kingdom of great britain and northern ireland': 'United Kingdom',
+  italia: 'Italy',
+  'the netherlands': 'Netherlands',
+  holland: 'Netherlands',
+  'gaza strip': 'West Bank and Gaza',
   russia: 'Russian Federation',
   'south korea': 'Korea, Rep.',
   'republic of korea': 'Korea, Rep.',
+  // Bare 'Korea' is ambiguous between the two Koreas, so the base-name index
+  // deliberately refuses it. It is mapped here on the evidence: it occurs in
+  // one organism only (Shigella, 11 genomes) alongside 'South Korea' in the
+  // same collection, so it is a duplicate spelling and not the DPRK.
+  korea: 'Korea, Rep.',
   'north korea': "Korea, Dem. People's Rep.",
   vietnam: 'Viet Nam',
   'viet nam': 'Viet Nam',
@@ -80,18 +99,46 @@ const ALIASES = {
 };
 
 /**
- * Territories and disputed entities our data reports but the World Bank does
- * not classify. Listed explicitly so they are excluded knowingly rather than
- * appearing as an unresolved-name warning on every load.
+ * Values our data reports that cannot be resolved to a country, with the
+ * reason. Held as a map rather than a bare set so a panel can tell the reader
+ * exactly what it dropped and why, instead of silently shrinking a
+ * denominator or raising an unresolved-name warning on every load.
  *
- * Guadeloupe is an overseas department of France; Taiwan is not a World Bank
- * member. Neither has its own income classification or WUENIC series.
+ * Two different kinds sit here. Territories (Guadeloupe, Taiwan) are real
+ * places the World Bank does not classify separately, so they have no income
+ * group and no WUENIC series. The rest are not places at all: 'Antarctica' is
+ * a placeholder for isolates with no usable origin, and 'Poland/Hungary'
+ * names two countries at once, so neither can be assigned without guessing.
  */
-const NOT_CLASSIFIED = new Set(['taiwan', 'guadeloupe', 'reunion', 'martinique', 'french guiana', 'mayotte']);
+export const EXCLUDED_COUNTRY_VALUES = {
+  taiwan: 'Not classified by the World Bank; no separate income group or coverage series.',
+  guadeloupe: 'Overseas department of France; not classified separately.',
+  reunion: 'Overseas department of France; not classified separately.',
+  martinique: 'Overseas department of France; not classified separately.',
+  'french guiana': 'Overseas department of France; not classified separately.',
+  mayotte: 'Overseas department of France; not classified separately.',
+  jersey: 'Crown dependency; not classified separately.',
+  'svalbard and jan mayen': 'Norwegian territory; not classified separately.',
+  antarctica: 'Not a country. Used in our data for isolates with no usable country of origin.',
+  'poland/hungary': 'Names two countries at once, so neither can be assigned without guessing.',
+};
 
 const BY_CANONICAL_NAME = {};
+// Index on the World Bank short name, and additionally on the name with its
+// qualifying suffix dropped ("Somalia, Fed. Rep." -> "somalia", "Korea, Rep."
+// -> "korea"), because our pipelines emit the plain form. The short form is
+// only registered where it is unambiguous: "Congo, Dem. Rep." and
+// "Congo, Rep." both shorten to "congo", so neither claims it and an explicit
+// alias decides. This keeps working when the World Bank renames a country,
+// which it did for Somalia.
+const baseNameClaims = {};
 Object.values(reference.countries).forEach(entry => {
   BY_CANONICAL_NAME[canonical(entry.name)] = entry;
+  const base = canonical(entry.name.split(',')[0]);
+  if (base) (baseNameClaims[base] ??= []).push(entry);
+});
+Object.entries(baseNameClaims).forEach(([base, entries]) => {
+  if (entries.length === 1 && !BY_CANONICAL_NAME[base]) BY_CANONICAL_NAME[base] = entries[0];
 });
 
 const resolveCache = new Map();
@@ -119,7 +166,12 @@ export function countryContext(name) {
 }
 
 export function isKnownUnclassified(name) {
-  return NOT_CLASSIFIED.has(canonical(name));
+  return canonical(name) in EXCLUDED_COUNTRY_VALUES;
+}
+
+/** Why a value was excluded, or null if it is not a knowingly excluded value. */
+export function exclusionReason(name) {
+  return EXCLUDED_COUNTRY_VALUES[canonical(name)] ?? null;
 }
 
 /** Names we could not resolve and have not knowingly excluded. */
