@@ -110,6 +110,18 @@ const TYPHI_ISO3_TO_AMRNET = {
 // Carried on the indicator so the data selection below can be driven by the
 // chosen indicator rather than by the organism, which is how selecting
 // N. gonorrhoeae azithromycin or ceftriaxone used to plot ciprofloxacin.
+// What each GHO indicator actually measures, in words. The organism-level
+// indicators carry only a code, and 'vs WHO AMR_INFECT_ECOLI' tells a reader
+// nothing about which drug is on the x axis — the first thing Kat asked.
+const GHO_DRUG_LABEL = {
+  AMR_INFECT_ECOLI: '3rd-generation cephalosporins (bloodstream)',
+  AMR_INFECT_MRSA: 'methicillin / MRSA (bloodstream)',
+  GASPRSCIP: 'ciprofloxacin',
+  GASPRSAZM: 'azithromycin',
+  GASPRSCRO: 'ceftriaxone',
+  GASPRSCFM: 'cefixime',
+};
+
 const GHO_RESISTANCE_KEY = {
   AMR_INFECT_ECOLI: 'ecoli_3gc',
   AMR_INFECT_MRSA: 'mrsa',
@@ -288,7 +300,7 @@ export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter, filterButt
       if (!amrnetDrug) return;
       if (list.some(entry => entry.amrnetDrug === amrnetDrug && entry.indicator.ghoKey === indicator.ghoKey)) return;
 
-      const whoDrug = indicator.antibiotic || indicator.code || cls;
+      const whoDrug = indicator.antibiotic || GHO_DRUG_LABEL[indicator.code] || indicator.code || cls;
       list.push({
         id,
         label: `${amrnetDrug} (genomic) vs WHO ${whoDrug}${cls ? ` — ${cls}` : ''}`,
