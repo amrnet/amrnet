@@ -6,7 +6,7 @@ import registerServiceWorker from './registerServiceWorker';
 import reportWebVitals from './reportWebVitals';
 import { createTheme, ThemeProvider } from '@mui/material';
 import { Provider } from 'react-redux';
-import { AdminPage } from './components/Admin';
+import { AdminPage, RequireCurator } from './components/Admin';
 import { DashboardPage } from './components/Dashboard';
 import { AboutPage } from './components/About';
 import { DatabasePage } from './components/Database';
@@ -54,7 +54,17 @@ root.render(
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/dashboard" element={<DashboardPage />} />
-                <Route path="/admin" element={<AdminPage />} />
+                {/* The admin dashboard can rewrite the databases, so it is behind a
+                    curator sign-in. The server gates the endpoints themselves;
+                    this keeps the page from loading for visitors who cannot use it. */}
+                <Route
+                  path="/admin"
+                  element={
+                    <RequireCurator>
+                      <AdminPage />
+                    </RequireCurator>
+                  }
+                />
                 <Route path="/about" element={<AboutPage />} />
                 {/* The /team route intentionally uses AboutPage as its element */}
                 <Route path="/team" element={<AboutPage />} />
@@ -67,7 +77,7 @@ root.render(
         </ThemeProvider>
       </Provider>
     </HashRouter>
-  </React.StrictMode>
+  </React.StrictMode>,
 );
 
 registerServiceWorker();
