@@ -13,25 +13,38 @@ export const useStyles = makeStyles(theme => ({
     columnGap: '6px',
     marginTop: '4px',
   },
-  headlineRow: {
+  headline: {
+    fontSize: '15px',
+    fontWeight: 500,
+    lineHeight: 1.45,
+  },
+  plainAlert: {
+    fontSize: '12px',
+    alignItems: 'flex-start',
+    '& .MuiAlert-message': { padding: '4px 0' },
+  },
+  notes: {
+    border: '1px solid rgba(0,0,0,0.10)',
+    borderRadius: '6px !important',
+    backgroundColor: 'rgba(0,0,0,0.015)',
+    '&:before': { display: 'none' },
+    '& .MuiAccordionSummary-root': { minHeight: '38px' },
+    '& .MuiAccordionSummary-content': { margin: '8px 0' },
+  },
+  notesList: {
+    margin: 0,
+    paddingLeft: '18px',
+    '& li': { marginBottom: '6px' },
+  },
+  sourcesRow: {
     display: 'flex',
+    alignItems: 'center',
     flexWrap: 'wrap',
-    gap: '12px',
-  },
-  headlineCard: {
-    flex: '1 1 150px',
-    minWidth: '140px',
-    border: '1px solid rgba(0,0,0,0.12)',
-    borderRadius: '8px',
-    padding: '10px 12px',
-    display: 'flex',
-    flexDirection: 'column',
-    rowGap: '2px',
-  },
-  headlineValue: {
-    fontSize: '24px',
-    fontWeight: 600,
-    lineHeight: 1.1,
+    columnGap: '6px',
+    rowGap: '4px',
+    marginTop: '8px',
+    paddingTop: '8px',
+    borderTop: '1px solid rgba(0,0,0,0.08)',
   },
   funnelRow: {
     display: 'flex',
@@ -155,19 +168,6 @@ export const useStyles = makeStyles(theme => ({
     justifyContent: 'center',
     minHeight: '220px',
     columnGap: '12px',
-  },
-  caveats: {
-    backgroundColor: 'rgba(0,0,0,0.02)',
-    border: '1px solid rgba(0,0,0,0.08)',
-    borderRadius: '6px',
-    padding: '10px 12px',
-    '& li': {
-      marginBottom: '4px',
-    },
-    '& ul': {
-      margin: '4px 0 0',
-      paddingLeft: '18px',
-    },
   },
   [theme.breakpoints.down('sm')]: {
     funnelLabel: {

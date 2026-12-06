@@ -270,16 +270,27 @@ export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter, filterButt
     atbClasses.forEach(cls => {
       const indicator = getGLASSIndicatorForATBClass(organism, cls);
       const amrnetDrugs = getAmrnetDrugsForATBClass(organism, cls);
-      if (indicator && amrnetDrugs.length > 0) {
-        list.push({
-          id: `glass:${cls}`,
-          label: `${amrnetDrugs[0]} — WHO GLASS (${cls})`,
-          source: 'glass',
-          atbClass: cls,
-          amrnetDrug: amrnetDrugs[0],
-          indicator,
-        });
-      }
+      if (!indicator || amrnetDrugs.length === 0) return;
+
+      // getGLASSIndicatorForATBClass describes only the WHO side of the pair —
+      // it carries no `drug` field. The comparison below reads
+      // drugsCountriesData[glassIndicator.drug], so without naming the AMRnet
+      // side here that lookup was undefined and every GLASS entry in this
+      // selector drew an empty plot. Take the first mapped drug the dashboard
+      // has actually aggregated, so a drug the current organism/filters do not
+      // produce is not offered at all.
+      const amrnetDrug = amrnetDrugs.find(drug => Array.isArray(drugsCountriesData?.[drug]));
+      if (!amrnetDrug) return;
+
+      const whoDrug = indicator.antibiotic || indicator.code || cls;
+      list.push({
+        id: `glass:${cls}`,
+        label: `${amrnetDrug} (genomic) vs WHO ${whoDrug} — ${cls}`,
+        source: 'glass',
+        atbClass: cls,
+        amrnetDrug,
+        indicator: { ...indicator, drug: amrnetDrug, label: `WHO GLASS ${whoDrug}${indicator.specimen ? ` (${indicator.specimen.toLowerCase()})` : ''}` },
+      });
     });
 
     // Literature-backed entry (currently 1 per organism — the bundled JSON).
@@ -300,7 +311,7 @@ export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter, filterButt
     }
 
     return list;
-  }, [organism]);
+  }, [organism, drugsCountriesData]);
 
   // Default selection: literature for organisms that have it (matches
   // previous defaultPhenoSource behaviour), otherwise the first GLASS row.
@@ -664,6 +675,19 @@ export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter, filterButt
 
   return (
     <CardContent className={classes.genomicVsPhenotypicGraph}>
+      {/* The concordance metric itself is still under discussion, so the
+          figure says so rather than letting a reader take the numbers as
+          settled. The specific open questions are named because "provisional"
+          on its own tells a reviewer nothing. */}
+      <Alert severity="info" icon={false} sx={{ fontSize: '12px', mb: 1, py: 0.5 }}>
+        <strong>Under review, not for citation.</strong> The y axis is the share of AMRnet genomes carrying a resistance
+        determinant for the named drug; the x axis is the phenotypic percent resistant WHO reports for its own
+        indicator, which may use a different specimen type and breakpoint. Concordance here means the phenotypic value
+        falls inside the genomic 95% Wilson interval — one of several possible definitions, and not yet agreed. The
+        bundled literature series is withheld until its per-value provenance and breakpoint harmonisation are
+        documented; other aggregated sources (GRAM among them) are under licence review.
+      </Alert>
+
       <Box className={classes.controlsRow}>
         <Typography variant="body2" fontWeight={600}>
           {t('amrInsights.gvp.title')}

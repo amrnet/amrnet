@@ -93,12 +93,20 @@ async function main() {
   // ── Fetch all GHO indicators ──
   console.log('[1/2] Fetching GHO API indicators (direct from WHO)...');
   const ghoRecords = [];
+  const failed = [];
   for (const [code] of Object.entries(GHO_INDICATORS)) {
     try {
       const records = await fetchGHOIndicator(code);
-      ghoRecords.push(...records);
+      if (records.length === 0) {
+        // A 200 with nothing in it is a failure too: it would otherwise
+        // silently drop a whole indicator from the cache.
+        failed.push(`${code} (empty response)`);
+      } else {
+        ghoRecords.push(...records);
+      }
     } catch (err) {
       console.error(`  ✗ FAILED: ${code} — ${err.message}`);
+      failed.push(`${code} (${err.message})`);
     }
   }
   console.log(`  Total GHO records: ${ghoRecords.length}\n`);
@@ -117,26 +125,50 @@ async function main() {
   }
 
   // ── Save to MongoDB ──
+  //
+  // The write replaces the whole collection, so it must not run on a bad
+  // fetch. Unattended (this runs monthly from cron), a WHO outage would
+  // otherwise empty the cache and every country count in the dashboard would
+  // silently drop to zero. Two guards, both of which abort before any delete:
+  // every indicator must have returned rows, and the new set must not be a
+  // large shrink on what is already stored.
+  const SHRINK_FLOOR = 0.8;
+
   console.log('\n[2/2] Saving to MongoDB (amrnet_admin.glass_data)...');
   try {
     const client = await connectDB();
     const db = client.db('amrnet_admin');
     const col = db.collection('glass_data');
 
-    await col.deleteMany({});
+    if (failed.length > 0) {
+      console.error(`  ✗ ABORTED: ${failed.length} indicator(s) did not return data: ${failed.join(', ')}`);
+      console.error('    The stored cache is unchanged. Re-run when the GHO API is healthy.');
+      process.exit(1);
+    }
+
+    const existing = await col.countDocuments({});
+    if (existing > 0 && ghoRecords.length < existing * SHRINK_FLOOR) {
+      console.error(
+        `  ✗ ABORTED: fetched ${ghoRecords.length} records against ${existing} stored ` +
+          `(below the ${Math.round(SHRINK_FLOOR * 100)}% floor).`,
+      );
+      console.error('    The stored cache is unchanged. Check the GHO API, then re-run with --force to accept it.');
+      if (!process.argv.includes('--force')) process.exit(1);
+      console.error('    --force given, continuing anyway.');
+    }
 
     const allRecords = ghoRecords.map(r => ({ ...r, source: 'GHO_API' }));
 
-    if (allRecords.length > 0) {
-      await col.insertMany(allRecords);
-      console.log(`  ✓ Saved ${allRecords.length} GHO records`);
-    }
+    await col.deleteMany({});
+    await col.insertMany(allRecords);
+    console.log(`  ✓ Saved ${allRecords.length} GHO records (was ${existing})`);
 
     // Create indexes
     await col.createIndex({ source: 1, indicator: 1, country: 1 });
     console.log('  ✓ Indexes created');
   } catch (err) {
     console.error(`  ✗ MongoDB save failed: ${err.message}`);
+    process.exit(1);
   }
 
   console.log('\n═══════════════════════════════════════');

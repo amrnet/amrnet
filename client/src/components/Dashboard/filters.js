@@ -35,6 +35,7 @@ import {
   statKeysKPOnlyMarkers,
 } from '../../util/drugClassesRules';
 import { drugsSA, drugsSP, markersDrugsKP, markersDrugsSH } from '../../util/drugs';
+import { countQuinoloneMarkers, extractQuinoloneMarkers } from '../../util/quinoloneMarkers';
 import { amrLikeOrganisms } from '../../util/organismsCards';
 
 /**
@@ -44,64 +45,9 @@ import { amrLikeOrganisms } from '../../util/organismsCards';
  * @param {number} chunkSize - Size of each chunk (default 500)
  * @returns {Promise<Array>} - Results from all chunks
  */
-// Ciprofloxacin mechanism patterns, genotype equivalent of the ECOFF NWT
-// threshold — shared across year/genotype/country/drug-class aggregations.
-// Count how many ";"-separated quinolone-resistance determinants a Quinolone
-// cell carries. CipNS = ≥1 determinant, CipR = ≥2 determinants from different
-// loci (two gyrA mutations at different codons count as two).
-//
-// The reviewer's genotype-only logic applies to **E. coli / Shigella / decoli
-// only**: count gyrA and parC QRDR mutations (not gyrB/parE) and any qnr gene
-// (qnrA/B/C/D/S); aac(6')-Ib-cr is EXCLUDED — on its own it does not meet the
-// non-susceptibility threshold (wildtype + S, ECO1001).
-//
-// Other organisms sharing the ECOLI rule set (non-typhoidal Salmonella:
-// senterica / sentericaints) keep the prior broader matcher (gyrA/B + parC/E +
-// aac(6')-Ib-cr) until a Salmonella-specific spec is provided. The `organism`
-// argument selects which matcher applies.
-const _QRDR_STRICT_RE = /gyrA|parC/i; // ecoli/shige/decoli (reviewer)
-const _QRDR_LEGACY_RE = /gyr[AB]|par[CE]/i; // salmonella (unchanged)
-const _AAC_CR_RE = /aac.*Ib.*cr/i; // legacy matcher only
-const _QNR_RE = /qnr[A-Z]/i;
-const _STRICT_CIP_ORGANISMS = ['ecoli', 'shige', 'decoli'];
-
-function _isQuinoloneMarker(gene, strict) {
-  if (_QNR_RE.test(gene)) return true;
-  if (strict) return _QRDR_STRICT_RE.test(gene);
-  return _QRDR_LEGACY_RE.test(gene) || _AAC_CR_RE.test(gene);
-}
-
-function countQuinoloneMarkers(raw, organism) {
-  if (!raw || raw === '-' || raw === 'ND') return 0;
-  const strict = _STRICT_CIP_ORGANISMS.includes(organism);
-  let n = 0;
-  String(raw)
-    .split(';')
-    .forEach(e => {
-      const g = e.trim();
-      if (g && _isQuinoloneMarker(g, strict)) n++;
-    });
-  return n;
-}
-
-// Return the list of Quinolone-resistance markers in a Quinolone cell —
-// same matching logic as countQuinoloneMarkers, but returns the gene names
-// instead of a count. Used by the marker-oriented Ciprofloxacin aggregate
-// so per-gene breakdowns work in MarkerTrendsGraph / BubbleMarkersHeatmapGraph
-// / BubbleGeographicGraph (determinant mode).
-function extractQuinoloneMarkers(raw, organism) {
-  if (!raw || raw === '-' || raw === 'ND') return [];
-  const strict = _STRICT_CIP_ORGANISMS.includes(organism);
-  const out = [];
-  String(raw)
-    .split(';')
-    .forEach(e => {
-      const g = e.trim();
-      // For ecoli/shige/decoli aac(6')-Ib-cr and gyrB/parE are excluded (see above).
-      if (g && _isQuinoloneMarker(g, strict)) out.push(g);
-    });
-  return out;
-}
+// The Ciprofloxacin mechanism matcher lives in util/quinoloneMarkers.js so
+// filters.js, util/resistance.js and StratifiedResistanceGraph all score a
+// genome the same way. See that file for the rule and why it is organism-aware.
 
 /**
  * Evaluate a single statKeysECOLI rule against a record.

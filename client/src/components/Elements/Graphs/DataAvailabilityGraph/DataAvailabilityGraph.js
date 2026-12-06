@@ -1,4 +1,15 @@
-import { Alert, Box, CircularProgress, MenuItem, Select, Typography } from '@mui/material';
+import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Alert,
+  Box,
+  CircularProgress,
+  MenuItem,
+  Select,
+  Typography,
+} from '@mui/material';
+import { ExpandMore } from '@mui/icons-material';
 import { useEffect, useMemo, useState } from 'react';
 import { ComposableMap, Geographies, Geography, Sphere } from 'react-simple-maps';
 import geography from '../../../../assets/world-50m.json';
@@ -112,10 +123,6 @@ export const DataAvailabilityGraph = ({ showFilter, setShowFilter, filterButtonR
     };
   }, [glass, indicators]);
 
-  const indicatorLabelByCode = useMemo(
-    () => Object.fromEntries(indicators.map(indicator => [indicator.code, indicator.label])),
-    [indicators],
-  );
 
   const years = useMemo(() => {
     if (!availability) return [];
@@ -175,75 +182,39 @@ export const DataAvailabilityGraph = ({ showFilter, setShowFilter, filterButtonR
   const withGenomes = countries.filter(country => country.hasGenomes);
   const comparable = countries.filter(country => country.comparable);
   const maxFunnel = funnel[0]?.count ?? 0;
-  const totalGenomes = countries.reduce((sum, country) => sum + country.genomes, 0);
+  // One sentence that states the finding, then the figure. Everything that
+  // qualifies the number lives in the notes below it, collapsed, because a
+  // reader who has not yet grasped the point will not read a caveat first.
+  const headline =
+    indicators.length === 0
+      ? `WHO publishes no resistance indicator for this organism, so none of our ${withGenomes.length} countries can be compared.`
+      : maxFunnel === 0
+        ? 'No country has enough genomes under the current filters.'
+        : `We hold genomes from ${withGenomes.length} countries. A comparison against WHO data is possible in ${comparable.length}.`;
 
   return (
     <Box className={classes.graphWrapper}>
       {optionsPanel}
 
-      {/* The headline is the same three numbers whichever view is open, so the
-          reader never loses the scale of the gap while exploring it. */}
-      <Box className={classes.headlineRow}>
-        <Box className={classes.headlineCard} sx={{ borderLeft: `4px solid ${STREAM_COLOURS.genomes}` }}>
-          <Typography variant="caption" color="textSecondary">
-            Countries with genomes
-          </Typography>
-          <Typography className={classes.headlineValue}>{withGenomes.length}</Typography>
-          <Typography variant="caption" color="textSecondary">
-            at least {MIN_GENOMES_TOTAL} genomes, {totalGenomes.toLocaleString()} in all
-          </Typography>
-        </Box>
-        <Box className={classes.headlineCard} sx={{ borderLeft: `4px solid ${STREAM_COLOURS.phenotypic}` }}>
-          <Typography variant="caption" color="textSecondary">
-            WHO phenotypic indicators
-          </Typography>
-          <Typography className={classes.headlineValue}>{indicators.length}</Typography>
-          <Typography variant="caption" color="textSecondary">
-            {indicators.length === 0
-              ? 'WHO publishes none for this organism'
-              : `pathogen-drug pair${indicators.length === 1 ? '' : 's'} published`}
-          </Typography>
-        </Box>
-        <Box className={classes.headlineCard} sx={{ borderLeft: `4px solid ${STREAM_COLOURS.all}` }}>
-          <Typography variant="caption" color="textSecondary">
-            Comparison possible in
-          </Typography>
-          <Typography className={classes.headlineValue} sx={{ color: comparable.length === 0 ? '#c62828' : 'inherit' }}>
-            {comparable.length}
-          </Typography>
-          <Typography variant="caption" color="textSecondary">
-            all three streams in one shared year
-          </Typography>
-        </Box>
-      </Box>
+      <Typography className={classes.headline}>
+        {headline}
+        <CitationTooltip
+          reference={DATA_SOURCES.phenotypic}
+          extra="A comparison needs three things in the same country and the same year: our genomes, a WHO resistance figure, and national antibiotic use."
+          sx={{ marginLeft: '6px' }}
+        />
+      </Typography>
 
       {indicators.length === 0 && (
-        <Alert severity="error" icon={false}>
-          <Typography variant="body2" fontWeight={600} gutterBottom>
-            WHO publishes no country-level resistance indicator for this organism.
-          </Typography>
-          <Typography variant="body2">
-            The Global Health Observatory catalogue of 3,095 indicators contains phenotypic AMR series for{' '}
-            <em>E. coli</em> (third-generation cephalosporins), <em>S. aureus</em> (methicillin) and{' '}
-            <em>N. gonorrhoeae</em> only. There is no Klebsiella, pneumococcus, Salmonella or Shigella indicator, so
-            however many genomes we hold, there is nothing published to compare them against. That is a gap in what is
-            collected and released, not in this dashboard.
-          </Typography>
+        <Alert severity="warning" icon={false} className={classes.plainAlert}>
+          WHO publishes country-level resistance for <em>E. coli</em>, <em>S. aureus</em> and <em>N. gonorrhoeae</em>{' '}
+          only &mdash; not for Klebsiella, pneumococcus, Salmonella or Shigella. However many genomes we hold, there is
+          nothing published to compare them against. That is a gap in what is collected, not in this dashboard.
         </Alert>
       )}
 
       {view === 'funnel' && (
         <>
-          <Box className={classes.sectionTitle}>
-            <Typography variant="body2" fontWeight={600}>
-              From genomes held to a comparison that can actually be made
-            </Typography>
-            <CitationTooltip
-              reference={DATA_SOURCES.phenotypic}
-              extra="Each stage is a subset of the one above it, so the drop between two bars is the cost of that single requirement."
-            />
-          </Box>
-
           <Box>
             {funnel.map(stage => (
               <Box key={stage.key} className={classes.funnelRow}>
@@ -289,52 +260,20 @@ export const DataAvailabilityGraph = ({ showFilter, setShowFilter, filterButtonR
             ))}
           </Box>
 
-          <Typography variant="caption" color="textSecondary" component="div">
-            {maxFunnel === 0
-              ? 'No country has enough genomes under the current filters.'
-              : `Of ${maxFunnel} countries where we hold at least ${MIN_GENOMES_TOTAL} genomes, ${comparable.length} have all three data streams reporting in the same year with at least ${MIN_GENOMES_PER_YEAR} genomes in it. ` +
-                (comparable.length > 0
-                  ? `Those are: ${comparable
-                      .slice(0, 12)
-                      .map(country => country.name)
-                      .join(', ')}${comparable.length > 12 ? `, and ${comparable.length - 12} more` : ''}.`
-                  : '')}
-            {funnel.some(stage => stage.independent > stage.count) &&
-              ' A figure in brackets is how many countries hold that stream on its own, ignoring the requirements above it: the stream exists, the chain just cannot reach it.'}
-          </Typography>
-
-          {indicators.length > 0 && (
-            <Box>
-              <Typography variant="caption" fontWeight={600} component="div">
-                Indicators WHO publishes for this organism
-              </Typography>
-              {indicators.map(indicator => {
-                const reporting = countries.filter(country =>
-                  country.indicators.some(entry => entry.key === indicator.code),
-                );
-                return (
-                  <Typography key={indicator.code} variant="caption" color="textSecondary" component="div">
-                    {indicator.label} ({indicator.code}) — {reporting.length} of our countries report it
-                  </Typography>
-                );
-              })}
-            </Box>
+          {comparable.length > 0 && (
+            <Typography variant="caption" color="textSecondary" component="div">
+              {comparable
+                .slice(0, 10)
+                .map(country => country.name)
+                .join(', ')}
+              {comparable.length > 10 && `, and ${comparable.length - 10} more`}.
+            </Typography>
           )}
         </>
       )}
 
       {view === 'map' && (
         <>
-          <Box className={classes.sectionTitle}>
-            <Typography variant="body2" fontWeight={600}>
-              How complete the picture is, by country
-            </Typography>
-            <CitationTooltip
-              reference={DATA_SOURCES.countryCodes}
-              extra="Our genome data is joined to WHO data on ISO3 country codes, because WHO keys on ISO3 and our country names come from several upstream pipelines."
-            />
-          </Box>
-
           <Box sx={{ width: '100%' }}>
             <ComposableMap
               projection="geoEqualEarth"
@@ -356,8 +295,8 @@ export const DataAvailabilityGraph = ({ showFilter, setShowFilter, filterButtonR
                       : [
                           `${name}: ${country.genomes.toLocaleString()} genomes`,
                           `genome years ${country.genomeYears.size ? `${Math.min(...country.genomeYears)}–${Math.max(...country.genomeYears)}` : 'none'}`,
-                          `WHO phenotypic: ${country.phenotypicYears.length ? country.phenotypicYears.join(', ') : 'none'}`,
-                          `consumption: ${country.consumptionYears.length ? country.consumptionYears.join(', ') : 'none'}`,
+                          `WHO resistance: ${country.phenotypicYears.length ? country.phenotypicYears.join(', ') : 'none'}`,
+                          `antibiotic use: ${country.consumptionYears.length ? country.consumptionYears.join(', ') : 'none'}`,
                           `shared years: ${country.sharedYearsQualifying.length ? country.sharedYearsQualifying.join(', ') : 'none'}`,
                         ].join('\n');
                     return (
@@ -396,32 +335,25 @@ export const DataAvailabilityGraph = ({ showFilter, setShowFilter, filterButtonR
           </Box>
 
           <Typography variant="caption" color="textSecondary" component="div">
-            Hover a country for its genome count, the years each stream covers, and which years all three share.
+            Hover a country for the years each stream covers.
           </Typography>
         </>
       )}
 
       {view === 'timeline' && (
         <>
-          <Box className={classes.sectionTitle}>
-            <Typography variant="body2" fontWeight={600}>
-              Which streams report in which year
-            </Typography>
-            <CitationTooltip
-              reference={DATA_SOURCES.consumption}
-              extra="One row per country, one column per year. A year is only usable when all three marks are present in the same column."
-            />
-          </Box>
-
           <Box className={classes.legendRow}>
             {[
-              { colour: STREAM_COLOURS.genomes, label: `Genomes (≥${MIN_GENOMES_PER_YEAR} that year)` },
-              { colour: STREAM_COLOURS.phenotypic, label: 'WHO phenotypic' },
-              { colour: STREAM_COLOURS.consumption, label: 'Antibiotic consumption' },
-              { colour: STREAM_COLOURS.all, label: 'All three' },
+              { colour: STREAM_COLOURS.all, label: 'All three in that year' },
+              { colour: STREAM_COLOURS.genomes, label: `Genomes (≥${MIN_GENOMES_PER_YEAR})` },
+              { colour: STREAM_COLOURS.phenotypic, label: 'WHO resistance' },
+              { colour: STREAM_COLOURS.consumption, label: 'Antibiotic use' },
             ].map(entry => (
               <Box key={entry.label} className={classes.legendItem}>
-                <Box className={classes.legendBox} sx={{ backgroundColor: entry.colour }} />
+                <Box
+                  className={classes.legendBox}
+                  sx={{ backgroundColor: entry.colour, opacity: entry.label.startsWith('All') ? 1 : 0.45 }}
+                />
                 <Typography variant="caption">{entry.label}</Typography>
               </Box>
             ))}
@@ -443,11 +375,14 @@ export const DataAvailabilityGraph = ({ showFilter, setShowFilter, filterButtonR
               <tbody>
                 {withGenomes.map(country => (
                   <tr key={country.iso3}>
-                    <td className={classes.countryCell} title={
-                      country.spellings.length > 1
-                        ? `Our data spells this country ${country.spellings.length} ways: ${country.spellings.join(', ')}`
-                        : country.name
-                    }>
+                    <td
+                      className={classes.countryCell}
+                      title={
+                        country.spellings.length > 1
+                          ? `Our data spells this country ${country.spellings.length} ways: ${country.spellings.join(', ')}`
+                          : country.name
+                      }
+                    >
                       {country.name}
                       {country.spellings.length > 1 && ` (${country.spellings.length} spellings)`}
                     </td>
@@ -456,7 +391,7 @@ export const DataAvailabilityGraph = ({ showFilter, setShowFilter, filterButtonR
                       const g = country.genomeYearsQualifying.has(year);
                       const p = country.phenotypicYears.includes(year);
                       const c = country.consumptionYears.includes(year);
-                      const count = g && p && c ? 3 : [g, p, c].filter(Boolean).length;
+                      const count = [g, p, c].filter(Boolean).length;
                       if (count === 0) return <td key={year} className={classes.yearCell} />;
                       const colour =
                         count === 3
@@ -466,7 +401,7 @@ export const DataAvailabilityGraph = ({ showFilter, setShowFilter, filterButtonR
                             : p
                               ? STREAM_COLOURS.phenotypic
                               : STREAM_COLOURS.consumption;
-                      const present = [g && 'genomes', p && 'phenotypic', c && 'consumption']
+                      const present = [g && 'genomes', p && 'WHO resistance', c && 'antibiotic use']
                         .filter(Boolean)
                         .join(' + ');
                       return (
@@ -486,102 +421,122 @@ export const DataAvailabilityGraph = ({ showFilter, setShowFilter, filterButtonR
           </Box>
 
           <Typography variant="caption" color="textSecondary" component="div">
-            Sorted by how many streams a country has, then by how many usable shared years. A solid dark green column is
-            a country-year where the comparison can be made.
+            A dark green column is a year where the comparison can be made.
           </Typography>
         </>
       )}
 
-      {/* The limits belong on the figure, not in a methods note nobody opens. */}
-      <Box className={classes.caveats}>
-        <Typography variant="caption" fontWeight={600} component="div">
-          What these counts do and do not include
-        </Typography>
-        <ul>
-          <li>
-            <Typography variant="caption">
-              Antibiotic consumption is <strong>total use only</strong>. WHO publishes a split by AWaRe category but not
-              by antibiotic class, so national use cannot be matched to the drug a resistance figure refers to. Any
-              apparent relationship between the two is therefore between a specific resistance and all antibiotic use
-              together.
-            </Typography>
-          </li>
-          <li>
-            <Typography variant="caption">
-              Genome counts follow the dashboard&apos;s current filters, including the selected year range. The figures above
-              are for the data in view.
-            </Typography>
-          </li>
-          {provenance && (
-            <li>
-              <Typography variant="caption">
-                WHO data was read from {provenance.source}.
-                {provenance.consumption &&
-                  ` Consumption covers ${provenance.consumption.from}–${provenance.consumption.to} for ${provenance.consumption.countries} countries`}
-                {provenance.phenotypic &&
-                  `; the phenotypic indicators cover ${provenance.phenotypic.from}–${provenance.phenotypic.to} for ${provenance.phenotypic.countries} countries`}
-                . A cached copy that has fallen behind WHO&apos;s current release makes every count on this page too low, so
-                check these spans against the GHO API before quoting a figure.
-              </Typography>
-            </li>
-          )}
-          {availability.multipleSpellings.length > 0 && (
-            <li>
-              <Typography variant="caption">
-                {availability.multipleSpellings.length} countries are spelled more than one way in our genome data and
-                have been merged here, the widest being{' '}
-                {availability.multipleSpellings[0].name} with {availability.multipleSpellings[0].spellings.length} (
-                {availability.multipleSpellings[0].spellings.join(', ')}). Left unmerged, each spelling is counted as a
-                separate country and can fall under the minimum.
-              </Typography>
-            </li>
-          )}
-          {availability.excluded.length > 0 && (
-            <li>
-              <Typography variant="caption">
-                Excluded as not resolvable to a country:{' '}
-                {availability.excluded
-                  .map(entry => `${entry.value} (${entry.count.toLocaleString()} genomes)`)
-                  .join(', ')}
-                .
-              </Typography>
-            </li>
-          )}
-          {availability.unresolved.length > 0 && (
-            <li>
-              <Typography variant="caption" sx={{ color: '#c62828' }}>
-                Not matched to any country and not knowingly excluded, so missing from every figure above:{' '}
-                {availability.unresolved
-                  .map(entry => `${entry.value} (${entry.count.toLocaleString()} genomes)`)
-                  .join(', ')}
-                . This is a data-cleaning gap, not a finding.
-              </Typography>
-            </li>
-          )}
-          <li>
-            <Typography variant="caption">
-              A country can hold genomes from territories that do not report to GLASS separately, and WHO indicator
-              years are the reporting year rather than the year of isolation. Both loosen the alignment a shared year
-              implies.
-            </Typography>
-          </li>
-        </ul>
-        <Box sx={{ display: 'flex', alignItems: 'center', columnGap: '6px', marginTop: '6px' }}>
+      {/* Collapsed by default. The limits still have to be on the figure
+          rather than in a methods note nobody opens, but putting them in front
+          of the finding buried it. */}
+      <Accordion disableGutters elevation={0} className={classes.notes}>
+        <AccordionSummary expandIcon={<ExpandMore fontSize="small" />}>
           <Typography variant="caption" fontWeight={600}>
-            Sources
+            How this is counted, and where the data comes from
           </Typography>
-          <CitationTooltip reference={DATA_SOURCES.genomes} />
-          <CitationTooltip reference={DATA_SOURCES.phenotypic} />
-          <CitationTooltip reference={DATA_SOURCES.consumption} />
-          <CitationTooltip reference={DATA_SOURCES.countryCodes} />
-          <Typography variant="caption" color="textSecondary">
-            AMRnet genomes; WHO GHO GLASS resistance and GLASS-AMC consumption (CC BY-NC-SA 3.0 IGO); World Bank country
-            classifications (CC BY 4.0)
-            {Object.keys(indicatorLabelByCode).length > 0 &&
-              `; indicators ${Object.keys(indicatorLabelByCode).join(', ')}`}
-          </Typography>
-        </Box>
-      </Box>
+        </AccordionSummary>
+        <AccordionDetails>
+          <ul className={classes.notesList}>
+            <li>
+              <Typography variant="caption">
+                A country counts once it has {MIN_GENOMES_TOTAL} genomes, and a year counts once it has{' '}
+                {MIN_GENOMES_PER_YEAR}. A figure in brackets is how many countries hold that stream on its own, ignoring
+                the requirements above it.
+              </Typography>
+            </li>
+            <li>
+              <Typography variant="caption">
+                Antibiotic use is <strong>total use only</strong>. WHO splits it by AWaRe category but not by antibiotic
+                class, so national use cannot be matched to the drug a resistance figure refers to.
+              </Typography>
+            </li>
+            <li>
+              <Typography variant="caption">
+                Genome counts follow the dashboard&apos;s current filters, the selected year range included.
+              </Typography>
+            </li>
+            {indicators.length > 0 && (
+              <li>
+                <Typography variant="caption">
+                  Indicators used:{' '}
+                  {indicators
+                    .map(indicator => {
+                      const reporting = countries.filter(country =>
+                        country.indicators.some(entry => entry.key === indicator.code),
+                      ).length;
+                      return `${indicator.label} (${indicator.code}, ${reporting} countries)`;
+                    })
+                    .join('; ')}
+                  .
+                </Typography>
+              </li>
+            )}
+            {provenance && (
+              <li>
+                <Typography variant="caption">
+                  WHO data was read from {provenance.source}.
+                  {provenance.consumption &&
+                    ` Antibiotic use covers ${provenance.consumption.from}–${provenance.consumption.to} for ${provenance.consumption.countries} countries`}
+                  {provenance.phenotypic &&
+                    `; resistance covers ${provenance.phenotypic.from}–${provenance.phenotypic.to} for ${provenance.phenotypic.countries} countries`}
+                  . A cached copy that has fallen behind WHO&apos;s current release makes every count here too low.
+                </Typography>
+              </li>
+            )}
+            {availability.multipleSpellings.length > 0 && (
+              <li>
+                <Typography variant="caption">
+                  {availability.multipleSpellings.length} countries are spelled more than one way in our genome data and
+                  have been merged, the widest being {availability.multipleSpellings[0].name} with{' '}
+                  {availability.multipleSpellings[0].spellings.length}.
+                </Typography>
+              </li>
+            )}
+            {availability.excluded.length > 0 && (
+              <li>
+                <Typography variant="caption">
+                  Excluded as not a country:{' '}
+                  {availability.excluded
+                    .map(entry => `${entry.value} (${entry.count.toLocaleString()})`)
+                    .join(', ')}
+                  .
+                </Typography>
+              </li>
+            )}
+            {availability.unresolved.length > 0 && (
+              <li>
+                <Typography variant="caption" sx={{ color: '#c62828' }}>
+                  Not matched to any country, so missing from every figure above:{' '}
+                  {availability.unresolved
+                    .map(entry => `${entry.value} (${entry.count.toLocaleString()})`)
+                    .join(', ')}
+                  . This is a data-cleaning gap, not a finding.
+                </Typography>
+              </li>
+            )}
+            <li>
+              <Typography variant="caption">
+                WHO indicator years are the reporting year, not the year of isolation, which loosens the alignment a
+                shared year implies.
+              </Typography>
+            </li>
+          </ul>
+
+          <Box className={classes.sourcesRow}>
+            <Typography variant="caption" fontWeight={600}>
+              Sources
+            </Typography>
+            <CitationTooltip reference={DATA_SOURCES.genomes} />
+            <CitationTooltip reference={DATA_SOURCES.phenotypic} />
+            <CitationTooltip reference={DATA_SOURCES.consumption} />
+            <CitationTooltip reference={DATA_SOURCES.countryCodes} />
+            <Typography variant="caption" color="textSecondary">
+              AMRnet genomes; WHO GHO GLASS and GLASS-AMC (CC BY-NC-SA 3.0 IGO); World Bank country classifications (CC
+              BY 4.0)
+            </Typography>
+          </Box>
+        </AccordionDetails>
+      </Accordion>
     </Box>
   );
 };
