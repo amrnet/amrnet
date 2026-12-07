@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import { canCurateOrganism, CURATABLE_ORGANISMS } from '../config/curators.js';
 
 /**
  * Authentication for the curator admin dashboard.
@@ -52,6 +53,7 @@ export function isCuratorAuthConfigured() {
  * @param {string} curator.username Login name.
  * @param {string} [curator.name] Display name.
  * @param {string} [curator.role] Either 'curator' or 'admin'.
+ * @param {string[]} [curator.organisms] Organism keys this curator is responsible for.
  * @returns {{ token: string, expiresIn: number }} Signed token and its lifetime in seconds.
  */
 export function signCuratorToken(curator) {
@@ -65,6 +67,11 @@ export function signCuratorToken(curator) {
       sub: curator.username,
       name: curator.name || curator.username,
       role: curator.role || 'curator',
+      // The scope travels in the token so a per-organism check costs no
+      // database round trip. It is therefore only as fresh as the session:
+      // changing someone's organisms takes effect when they next sign in,
+      // and deactivating an account is what revokes access immediately.
+      organisms: Array.isArray(curator.organisms) ? curator.organisms : [],
     },
     secret,
     {
@@ -148,6 +155,35 @@ export function requireCurator(req, res, next) {
 
   req.curator = payload;
   return next();
+}
+
+/**
+ * Express middleware factory: require a curator responsible for one organism.
+ *
+ * Sign-in alone is not enough for an action on a specific dataset. Each
+ * curator owns named organisms, so the person who curates N. gonorrhoeae
+ * cannot re-import K. pneumoniae by calling its endpoint directly. Admins
+ * cover every organism.
+ *
+ * @param {string} organism An organism key from CURATABLE_ORGANISMS.
+ * @returns {import('express').RequestHandler} Middleware enforcing that scope.
+ */
+export function requireOrganismCurator(organism) {
+  if (!(organism in CURATABLE_ORGANISMS)) {
+    // A typo here would silently create an endpoint nobody can ever reach, so
+    // fail at startup instead of at request time.
+    throw new Error(`requireOrganismCurator: unknown organism '${organism}'`);
+  }
+
+  return (req, res, next) =>
+    requireCurator(req, res, () => {
+      if (!canCurateOrganism(req.curator, organism)) {
+        return res.status(403).json({
+          error: `Your account does not curate ${CURATABLE_ORGANISMS[organism]}.`,
+        });
+      }
+      return next();
+    });
 }
 
 export default requireCurator;

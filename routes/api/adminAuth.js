@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import express from 'express';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
-import { BCRYPT_ROUNDS, CURATOR_COLLECTION, CURATOR_DB } from '../../config/curators.js';
+import { BCRYPT_ROUNDS, CURATABLE_ORGANISMS, CURATOR_COLLECTION, CURATOR_DB } from '../../config/curators.js';
 import connectDB from '../../config/db.js';
 import {
   isCuratorAuthConfigured,
@@ -37,6 +37,24 @@ const loginLimiter = rateLimit({
   keyGenerator: req => `${String(req.body?.username || '').toLowerCase()}|${ipKeyGenerator(req.ip)}`,
   message: { error: 'Too many sign-in attempts. Please try again in a few minutes.' },
 });
+
+/**
+ * Describe a curator's remit in words, for the dashboard to show as-is.
+ *
+ * Built here rather than in the client so that CURATABLE_ORGANISMS stays the
+ * one place organism labels are written down.
+ *
+ * @param {string} role Curator role.
+ * @param {string[]} organisms Organism keys.
+ * @returns {string} Human-readable scope.
+ */
+function describeScope(role, organisms) {
+  if (role === 'admin') {
+    return 'all organisms';
+  }
+  const labels = (organisms || []).map(key => CURATABLE_ORGANISMS[key]).filter(Boolean);
+  return labels.length > 0 ? labels.join(', ') : 'no organisms yet';
+}
 
 /**
  * Look up an active curator by username.
@@ -109,6 +127,8 @@ router.post('/login', loginLimiter, async (req, res) => {
         username: curator.username,
         name: curator.name || curator.username,
         role: curator.role || 'curator',
+        organisms: Array.isArray(curator.organisms) ? curator.organisms : [],
+        scope: describeScope(curator.role, curator.organisms),
       },
     });
   } catch (error) {
@@ -126,6 +146,8 @@ router.get('/me', requireCurator, (req, res) => {
       username: req.curator.sub,
       name: req.curator.name,
       role: req.curator.role,
+      organisms: req.curator.organisms || [],
+      scope: describeScope(req.curator.role, req.curator.organisms),
     },
     expiresAt: new Date(req.curator.exp * 1000).toISOString(),
   });

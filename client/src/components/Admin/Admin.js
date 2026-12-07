@@ -799,9 +799,11 @@ export const AdminPage = () => {
           </div>
           <div className="tooltipSubmitRow">
             {curator && (
-              <Typography variant="body2" className={classes.curatorIdentity}>
-                Signed in as <b>{curator.name || curator.username}</b>
-              </Typography>
+              <Tooltip title={curator.scope ? `Curates: ${curator.scope}` : ''} placement="bottom">
+                <Typography variant="body2" className={classes.curatorIdentity}>
+                  Signed in as <b>{curator.name || curator.username}</b>
+                </Typography>
+              </Tooltip>
             )}
             <Button onClick={signOut} variant="text" size="small" className={classes.signOutButton}>
               Sign out

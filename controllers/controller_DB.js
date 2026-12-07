@@ -6,7 +6,7 @@ import LZString from 'lz-string';
 import path, { dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { promisify } from 'util';
-import { requireCurator } from '../middleware/curatorAuth.js';
+import { requireCurator, requireOrganismCurator } from '../middleware/curatorAuth.js';
 import CombinedModel from '../models/combined.js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const URI = process.env.MONGODB_URI;
@@ -175,7 +175,10 @@ const importOrganismJsonFiles = async (organism, folderPath) => {
 };
 
 Object.entries(importRouteConfig).forEach(([organism, folderPath]) => {
-  router.get(`/import/${organism}`, requireCurator, async (req, res) => {
+  // Scoped to the curator responsible for this organism, not to any signed-in
+  // curator: these routes rewrite one organism's collections, and the roster
+  // assigns each dataset to a named person.
+  router.get(`/import/${organism}`, requireOrganismCurator(organism), async (req, res) => {
     try {
       await importOrganismJsonFiles(organism, folderPath);
       console.log('All data imported successfully');

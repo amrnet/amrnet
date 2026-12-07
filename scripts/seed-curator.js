@@ -9,7 +9,8 @@
  * Usage:
  *
  *   # create or update an account, prompting for the password
- *   node scripts/seed-curator.js add --username lcerdeira --name "Louise Cerdeira"
+ *   node scripts/seed-curator.js add --username kholt --name "Kat Holt" \
+ *     --organisms kpneumo
  *
  *   # create one with a generated password (printed once, never stored)
  *   node scripts/seed-curator.js add --username newcurator --generate
@@ -24,9 +25,16 @@
  * Options for `add`:
  *   --username <name>   Login name. Lowercased. Required.
  *   --name <full name>  Display name shown in the dashboard. Defaults to username.
- *   --role <role>       'curator' (default) or 'admin'. Metadata only today.
+ *   --role <role>       'curator' (default) or 'admin'. An admin curates every
+ *                       organism and does not need --organisms.
+ *   --organisms <list>  Comma-separated organism keys this curator is
+ *                       responsible for, e.g. 'saureus,strepneumo'. Required
+ *                       for a new curator; an admin covers all of them.
  *   --generate          Generate a strong password and print it once.
  *   --no-prompt         Read the password from $CURATOR_PASSWORD.
+ *
+ * Organism keys: styphi, kpneumo, ngono, ecoli, decoli, shige, senterica,
+ * sentericaints, saureus, strepneumo.
  *
  * Needs MONGODB_URI in the environment (or .env), same as the server.
  */
@@ -35,7 +43,13 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
 import readline from 'readline';
-import { BCRYPT_ROUNDS, CURATOR_COLLECTION, CURATOR_DB } from '../config/curators.js';
+import {
+  BCRYPT_ROUNDS,
+  CURATABLE_ORGANISMS,
+  CURATOR_COLLECTION,
+  CURATOR_DB,
+  normaliseOrganisms,
+} from '../config/curators.js';
 
 dotenv.config();
 
@@ -174,17 +188,39 @@ async function addCurator(opts) {
     throw new Error("--role must be 'curator' or 'admin'.");
   }
 
-  const { password, generated } = await resolvePassword(opts);
-  if (password.length < MIN_PASSWORD_LENGTH) {
-    throw new Error(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
-  }
-
-  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
-  const now = new Date().toISOString();
-
   const { client, col } = await openCollection();
   try {
     const existing = await col.findOne({ username });
+
+    // Resolve the scope before asking for a password, so a bad organism key
+    // is reported straight away rather than after the prompts.
+    //
+    // An admin covers every organism, so storing a list would only go stale.
+    // For a curator the scope decides which datasets they can touch, so a new
+    // account has to name them rather than silently getting none; re-running
+    // `add` without --organisms keeps whatever they already had.
+    let organisms = [];
+    if (role === 'curator') {
+      if (opts.organisms !== undefined) {
+        organisms = normaliseOrganisms(opts.organisms === true ? '' : opts.organisms);
+      } else if (existing) {
+        organisms = existing.organisms || [];
+      }
+      if (organisms.length === 0) {
+        throw new Error(
+          '--organisms is required for a curator. Valid keys: ' + Object.keys(CURATABLE_ORGANISMS).join(', '),
+        );
+      }
+    }
+
+    const { password, generated } = await resolvePassword(opts);
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      throw new Error(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+    }
+
+    const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    const now = new Date().toISOString();
+
     await col.updateOne(
       { username },
       {
@@ -192,6 +228,7 @@ async function addCurator(opts) {
           username,
           name: String(opts.name || existing?.name || username),
           role,
+          organisms,
           password_hash: passwordHash,
           active: true,
           updated_at: now,
@@ -201,7 +238,8 @@ async function addCurator(opts) {
       { upsert: true },
     );
 
-    console.log(`${existing ? 'Updated' : 'Created'} curator "${username}" (role: ${role}).`);
+    const scope = role === 'admin' ? 'all organisms' : organisms.map(o => CURATABLE_ORGANISMS[o]).join(', ');
+    console.log(`${existing ? 'Updated' : 'Created'} curator "${username}" (role: ${role}; ${scope}).`);
     if (generated) {
       console.log('');
       console.log(`  Password: ${password}`);
@@ -236,7 +274,9 @@ async function listCurators() {
     for (const c of curators) {
       const state = c.active ? 'active' : 'INACTIVE';
       const seen = c.last_login_at ? `last signed in ${c.last_login_at}` : 'never signed in';
+      const scope = c.role === 'admin' ? 'all organisms' : (c.organisms || []).join(', ') || '(none)';
       console.log(`  ${c.username.padEnd(20)} ${String(c.role || 'curator').padEnd(8)} ${state.padEnd(9)} ${seen}`);
+      console.log(`  ${''.padEnd(20)} curates: ${scope}`);
     }
   } finally {
     await client.close();
@@ -296,7 +336,7 @@ async function main() {
       console.log('Usage: node scripts/seed-curator.js <add|list|deactivate|activate> [options]');
       console.log('');
       console.log('  add         --username <name> [--name "Full Name"] [--role curator|admin]');
-      console.log('              [--generate | --no-prompt]');
+      console.log('              [--organisms kpneumo,ngono] [--generate | --no-prompt]');
       console.log('  list');
       console.log('  deactivate  --username <name>');
       console.log('  activate    --username <name>');

@@ -100,19 +100,60 @@ Curator Accounts for the Admin Dashboard
     .. code-block:: bash
 
         # create an account with a generated password, printed once
-        node scripts/seed-curator.js add --username jbloggs --name "J Bloggs" --generate
+        node scripts/seed-curator.js add --username jbloggs --name "J Bloggs" \
+          --organisms kpneumo --generate
 
         # create or change one, typing the password at a prompt
-        node scripts/seed-curator.js add --username jbloggs --name "J Bloggs"
+        node scripts/seed-curator.js add --username jbloggs --name "J Bloggs" \
+          --organisms kpneumo
 
-        # who has access, and when they last signed in
+        # who has access, what they curate, and when they last signed in
         node scripts/seed-curator.js list
 
         # revoke access without losing the record
         node scripts/seed-curator.js deactivate --username jbloggs
 
     Re-running ``add`` for an existing username replaces that curator's
-    password, which is how a forgotten or leaked one is reset.
+    password, which is how a forgotten or leaked one is reset. Re-running it
+    without ``--organisms`` keeps the remit they already had.
+
+Who curates what
+~~~~~~~~~~~~~~~~
+
+.. container:: justify-text
+
+    Each curator is responsible for named organisms, and the per-organism admin
+    endpoints enforce it: the person who curates *N. gonorrhoeae* cannot
+    re-import *K. pneumoniae* by calling its endpoint directly. An ``admin``
+    covers every organism, so Louise can step in for any dataset without being
+    named against each one.
+
+    Organism keys: ``styphi``, ``kpneumo``, ``ngono``, ``ecoli``, ``decoli``,
+    ``shige``, ``senterica``, ``sentericaints``, ``saureus``, ``strepneumo``.
+
+    .. code-block:: bash
+
+        node scripts/seed-curator.js add --username ncouto   --name "Natacha Couto" \
+          --organisms saureus,strepneumo --generate
+
+        node scripts/seed-curator.js add --username efnyarko --name "Ebenn Foster-Nyarko" \
+          --organisms shige,ecoli,decoli --generate
+
+        node scripts/seed-curator.js add --username zdyson   --name "Zoe Dyson" \
+          --organisms styphi,senterica,sentericaints --generate
+
+        node scripts/seed-curator.js add --username kholt    --name "Kat Holt" \
+          --organisms kpneumo --generate
+
+        node scripts/seed-curator.js add --username mmaranga --name "Mary Maranga" \
+          --organisms ngono --generate
+
+        node scripts/seed-curator.js add --username lcerdeira --name "Louise Cerdeira" \
+          --role admin --generate
+
+    Each ``--generate`` prints a password once; send it to that curator over a
+    channel you trust. An account created before remits existed has none, so it
+    cannot act on any organism until it is re-added with ``--organisms``.
 
     Sessions last eight hours and are held in the browser tab, so closing the
     tab signs the curator out. Changing ``AMRNET_JWT_SECRET`` signs everyone out
