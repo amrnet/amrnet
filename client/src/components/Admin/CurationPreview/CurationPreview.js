@@ -284,7 +284,7 @@ export const CurationPreview = () => {
       <Box className={classes.pageHeader}>
         <Box>
           <Typography variant="h4" component="h1">
-            AMRnet curation
+            AMRnet DB curation
           </Typography>
           <Typography className={classes.statMeta}>
             Signed in as {curator?.name || 'curator'}
