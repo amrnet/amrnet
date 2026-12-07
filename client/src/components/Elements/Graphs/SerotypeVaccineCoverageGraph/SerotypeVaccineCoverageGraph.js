@@ -158,14 +158,18 @@ export const SerotypeVaccineCoverageGraph = ({ showFilter, setShowFilter, filter
   }, [rawData, comparisonFormulation, drugs, isMDR]);
 
   // The serotype × resistance matrix.
-  const { serotypes, serotypeData } = useMemo(() => {
+  const { serotypes, serotypeData, drugTotals } = useMemo(() => {
     if (rawData.length === 0 || organism !== 'strepneumo') {
-      return { serotypes: [], serotypeData: {} };
+      return { serotypes: [], serotypeData: {}, drugTotals: { count: 0, mdrCount: 0, drugs: {} } };
     }
 
+    // Group on the NORMALISED serotype. The raw field is inconsistently
+    // zero-padded ("04" and "4", "06B" and "6B" are the same serotype), and
+    // grouping on it split one serotype across two rows and two counts. Every
+    // other plot in this panel already works on the normalised value.
     const bySerotype = {};
     rawData.forEach(item => {
-      const st = item.Serotype || 'Unknown';
+      const st = normalizeSerotype(item.Serotype) || 'Unknown';
       if (!bySerotype[st]) bySerotype[st] = [];
       bySerotype[st].push(item);
     });
@@ -175,9 +179,8 @@ export const SerotypeVaccineCoverageGraph = ({ showFilter, setShowFilter, filter
     const data = {};
     Object.entries(bySerotype).forEach(([st, items]) => {
       if (items.length < MIN_SEROTYPE_COUNT) return;
-      const nst = normalizeSerotype(st);
-      if (activeSet && !activeSet.has(nst)) return;
-      if (vaccineFilter === 'non-vaccine' && new Set(PCV_BY_KEY.pcv20.serotypes).has(nst)) return;
+      if (activeSet && !activeSet.has(st)) return;
+      if (vaccineFilter === 'non-vaccine' && new Set(PCV_BY_KEY.pcv20.serotypes).has(st)) return;
 
       data[st] = { count: items.length, drugs: {} };
       drugs.forEach(drug => {
@@ -187,7 +190,9 @@ export const SerotypeVaccineCoverageGraph = ({ showFilter, setShowFilter, filter
           prevalence: Number(((resistant / items.length) * 100).toFixed(1)),
         };
       });
-      data[st].mdr = Number(((items.filter(isMDR).length / items.length) * 100).toFixed(1));
+      const mdrCount = items.filter(isMDR).length;
+      data[st].mdrCount = mdrCount;
+      data[st].mdr = Number(((mdrCount / items.length) * 100).toFixed(1));
     });
 
     // "Others" aggregate row whenever a specific formulation is selected.
@@ -202,10 +207,12 @@ export const SerotypeVaccineCoverageGraph = ({ showFilter, setShowFilter, filter
             prevalence: Number(((resistant / otherItems.length) * 100).toFixed(1)),
           };
         });
+        const otherMdrCount = otherItems.filter(isMDR).length;
         data['__OTHERS__'] = {
           count: otherItems.length,
           drugs: otherDrugs,
-          mdr: Number(((otherItems.filter(isMDR).length / otherItems.length) * 100).toFixed(1)),
+          mdrCount: otherMdrCount,
+          mdr: Number(((otherMdrCount / otherItems.length) * 100).toFixed(1)),
           isOthers: true,
         };
       }
@@ -227,7 +234,28 @@ export const SerotypeVaccineCoverageGraph = ({ showFilter, setShowFilter, filter
 
     const finalList = sorted.slice(0, MAX_SEROTYPES);
     if (data['__OTHERS__']) finalList.push('__OTHERS__');
-    return { serotypes: finalList, serotypeData: data };
+
+    // Column totals for the foot of the matrix. Every cell above is a
+    // prevalence *within* one serotype, so nothing in the grid tells you how
+    // many resistant genomes a drug actually has — that is what this row is
+    // for. Summed over the rows plotted, not over the whole dataset: a
+    // serotype below MIN_SEROTYPE_COUNT, or past MAX_SEROTYPES, has no row, so
+    // counting it here would give a total the reader cannot find on screen.
+    const totals = { count: 0, mdrCount: 0, drugs: {} };
+    drugs.forEach(drug => {
+      totals.drugs[drug] = 0;
+    });
+    finalList.forEach(st => {
+      const row = data[st];
+      if (!row) return;
+      totals.count += row.count;
+      totals.mdrCount += row.mdrCount ?? 0;
+      drugs.forEach(drug => {
+        totals.drugs[drug] += row.drugs[drug]?.count ?? 0;
+      });
+    });
+
+    return { serotypes: finalList, serotypeData: data, drugTotals: totals };
   }, [rawData, organism, drugs, sortBy, vaccineFilter, isMDR]);
 
   if (!canGetData || organism !== 'strepneumo') return null;
@@ -286,6 +314,13 @@ export const SerotypeVaccineCoverageGraph = ({ showFilter, setShowFilter, filter
       </Box>
 
       <Divider sx={{ marginTop: '16px' }} />
+
+      {/* The shared blocks run in the same order here as in
+          KOVaccineCoverageGraph — coverage map, coverage by group, avertable
+          burden, then (S. pneumoniae only) the introduction shift, then the
+          valency curve — so a reader who knows one organism's panel finds the
+          same figure in the same place in the other. Keep the two in step when
+          adding a block. */}
 
       {/* ── Coverage by country, region and income ──────────────────────── */}
       <CoverageMap
@@ -449,7 +484,7 @@ export const SerotypeVaccineCoverageGraph = ({ showFilter, setShowFilter, filter
           <Typography variant="body2" fontWeight={600}>
             Serotype × Resistance
           </Typography>
-          <Tooltip title="Resistance prevalence for each S. pneumoniae serotype across all drugs, with the serotype's vaccine tier shown as a coloured marker.">
+          <Tooltip title="Resistance prevalence for each S. pneumoniae serotype across all drugs. Hover a cell for the serotype's counts and the lowest-valency PCV that covers it; the vaccine composition panel lists every product's serotypes. The row at the foot of the matrix gives the resistant-genome total per drug.">
             <InfoOutlined fontSize="small" sx={{ cursor: 'pointer', color: 'rgba(0,0,0,0.5)' }} />
           </Tooltip>
         </Box>
@@ -464,20 +499,6 @@ export const SerotypeVaccineCoverageGraph = ({ showFilter, setShowFilter, filter
           }}
         />
         <Typography variant="caption">60%+</Typography>
-        <Box sx={{ marginLeft: '12px', display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-          {PCV_FORMULATIONS.filter(f => f.key !== 'pcv21').map(({ key, label, colour }) => (
-            <Box key={key} sx={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
-              <Box sx={{ width: 8, height: 8, backgroundColor: colour, borderRadius: '1px' }} />
-              <Typography variant="caption" sx={{ fontSize: '9px' }}>
-                {label === 'PCV7' ? label : `${label}+`}
-              </Typography>
-            </Box>
-          ))}
-          <CitationTooltip
-            reference="pcvWho"
-            extra="A serotype is coloured by the lowest-valency product that first covers it."
-          />
-        </Box>
       </Box>
 
       <Box className={classes.graphWrapper}>
@@ -548,19 +569,11 @@ export const SerotypeVaccineCoverageGraph = ({ showFilter, setShowFilter, filter
                       className={classes.serotypeLabel}
                       sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px' }}
                     >
-                      {tier && (
-                        <Tooltip title={`First covered by ${tier.label}`} arrow placement="left">
-                          <Box
-                            sx={{
-                              width: 6,
-                              height: 6,
-                              backgroundColor: tier.colour,
-                              borderRadius: '1px',
-                              flexShrink: 0,
-                            }}
-                          />
-                        </Tooltip>
-                      )}
+                      {/* No vaccine-tier colour marker here: the colour key it
+                          needed has been dropped, and two of its five tiers
+                          read as the same colour at this size. The tier is
+                          still named in each cell's tooltip and the vaccine
+                          composition panel lists every product's serotypes. */}
                       <Typography
                         variant="caption"
                         sx={{
@@ -623,6 +636,53 @@ export const SerotypeVaccineCoverageGraph = ({ showFilter, setShowFilter, filter
                   </Box>
                 );
               })}
+
+              {/* Resistant-genome totals per drug, one row at the foot of the
+                  matrix. Counts, not percentages, so these cells are left
+                  uncoloured — running them through the prevalence gradient
+                  would imply they are on the same scale as the grid above.
+                  Sticky, because the matrix scrolls. */}
+              <Box className={classes.totalRow}>
+                <Box className={classes.serotypeLabel} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px' }}>
+                  <Typography variant="caption" sx={{ fontSize: '11px', fontWeight: 700 }} noWrap>
+                    Total
+                  </Typography>
+                  <Typography variant="caption" sx={{ fontSize: '9px', color: '#999' }}>
+                    ({drugTotals.count.toLocaleString()})
+                  </Typography>
+                </Box>
+                {drugs.map(drug => {
+                  const count = drugTotals.drugs[drug] ?? 0;
+                  const percent = drugTotals.count ? ((count / drugTotals.count) * 100).toFixed(1) : '0.0';
+                  return (
+                    <Tooltip
+                      key={`total-${drug}`}
+                      title={`${drug} total: ${count.toLocaleString()} resistant of ${drugTotals.count.toLocaleString()} genomes in the rows shown (${percent}%)`}
+                      arrow
+                      placement="top"
+                    >
+                      <Box className={classes.cell} sx={{ backgroundColor: '#f0f0f0', cursor: 'default' }}>
+                        <Typography variant="caption" sx={{ fontSize: '9px', fontWeight: 700, color: '#333' }}>
+                          {count.toLocaleString()}
+                        </Typography>
+                      </Box>
+                    </Tooltip>
+                  );
+                })}
+                <Tooltip
+                  title={`MDR total: ${drugTotals.mdrCount.toLocaleString()} of ${drugTotals.count.toLocaleString()} genomes in the rows shown (${
+                    drugTotals.count ? ((drugTotals.mdrCount / drugTotals.count) * 100).toFixed(1) : '0.0'
+                  }%) resistant to ≥${MDR_THRESHOLD} drug classes`}
+                  arrow
+                  placement="top"
+                >
+                  <Box className={classes.cell} sx={{ backgroundColor: '#f0f0f0', cursor: 'default' }}>
+                    <Typography variant="caption" sx={{ fontSize: '9px', fontWeight: 700, color: '#d32f2f' }}>
+                      {drugTotals.mdrCount.toLocaleString()}
+                    </Typography>
+                  </Box>
+                </Tooltip>
+              </Box>
             </Box>
           )}
         </Box>

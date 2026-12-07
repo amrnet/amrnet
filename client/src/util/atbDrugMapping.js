@@ -12,7 +12,11 @@
 
 export const atbToAmrnetMapping = {
   styphi: {
-    'Fluoroquinolones': ['Ciprofloxacin'],
+    // 'Ciprofloxacin' is not a Typhi key — the rule set exposes
+    // 'Ciprofloxacin NS' (CipNS + CipR, the TyphiNET headline metric, which is
+    // also what WHO means by non-susceptible) and 'Ciprofloxacin R'. The bare
+    // name silently matched nothing and this class read 0% everywhere.
+    'Fluoroquinolones': ['Ciprofloxacin NS'],
     'Cephalosporins': ['Ceftriaxone'],
     'Macrolides': ['Azithromycin'],
     'Penicillins': ['Ampicillin/Amoxicillin'],
@@ -90,6 +94,9 @@ export const atbToAmrnetMapping = {
     'Macrolides': ['Erythromycin'],
     'Tetracyclines': ['Tetracycline'],
     'Aminoglycosides': ['Gentamicin'],
+    // 'Trimethoprim' is a statKeysSA name but not a drugRulesSA key, so the
+    // per-genome engine cannot score it and this class is reported as
+    // unavailable in the plot rather than drawn as 0%.
     'Sulfonamides+Trimethoprim': ['Trimethoprim'],
   },
   strepneumo: {

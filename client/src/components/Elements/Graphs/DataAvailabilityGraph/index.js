@@ -1,0 +1,1 @@
+export { DataAvailabilityGraph } from './DataAvailabilityGraph';

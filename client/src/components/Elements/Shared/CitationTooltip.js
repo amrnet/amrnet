@@ -1,4 +1,4 @@
-import { HelpOutline } from '@mui/icons-material';
+import { InfoOutlined } from '@mui/icons-material';
 import { Box, Link, Tooltip, Typography } from '@mui/material';
 import { REFERENCES } from '../../../util/vaccineCoverage';
 
@@ -55,9 +55,14 @@ export const CitationTooltip = ({ reference, extra, size = 'small', sx }) => {
         </Box>
       }
     >
-      <HelpOutline
+      {/* InfoOutlined, not HelpOutline: the rest of the dashboard marks "there
+          is more to read here" with the (i), and a second glyph for the same
+          affordance reads as a different kind of control. Colour matches the
+          other 38 uses; verticalAlign is kept because these sit inline in
+          running text rather than in a controls row. */}
+      <InfoOutlined
         fontSize={size}
-        sx={{ cursor: 'pointer', color: 'rgba(0,0,0,0.45)', verticalAlign: 'middle', ...sx }}
+        sx={{ cursor: 'pointer', color: 'rgba(0,0,0,0.5)', verticalAlign: 'middle', ...sx }}
       />
     </Tooltip>
   );

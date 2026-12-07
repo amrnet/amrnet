@@ -19,6 +19,7 @@ import { isTouchDevice } from '../../../util/isTouchDevice';
 import { ChartErrorBoundary } from '../Graphs/../Shared/ChartErrorBoundary';
 import { InsightsActions } from './InsightsActions';
 import { ATBCorrelationGraph } from '../Graphs/ATBCorrelationGraph';
+import { DataAvailabilityGraph } from '../Graphs/DataAvailabilityGraph';
 import { GeneMapGraph } from '../Graphs/GeneMapGraph';
 import { GenomicVsPhenotypicGraph } from '../Graphs/GenomicVsPhenotypicGraph';
 import { useStyles } from './AMRInsightsMUI';
@@ -26,7 +27,20 @@ import { useStyles } from './AMRInsightsMUI';
 // NOTE: AMR Co-occurrence was moved to the Summary Plots section (it is a
 // genome-only plot, not a genomic-vs-other-data comparison). See graphCards.js
 // id 'COO'.
+//
+// 'Data availability' comes first deliberately. The comparison plots that
+// follow it only mean something where all three data streams exist for the
+// same country in the same year, and for most organisms and most countries
+// they do not. Opening on the gap states that up front, so a reader meets the
+// comparisons already knowing what they rest on.
 const TABS = [
+  {
+    labelKey: 'amrInsights.tabs.dataAvailability',
+    value: 'DAV',
+    component: <DataAvailabilityGraph />,
+    onlyFor: null,
+    hasFilter: true,
+  },
   {
     labelKey: 'amrInsights.tabs.genomicVsPhenotypic',
     value: 'GVP',
@@ -54,7 +68,7 @@ export const AMRInsights = () => {
   const classes = useStyles();
   const matches500 = useMediaQuery('(max-width:500px)');
   const editButtonRef = useRef(null);
-  const [currentTab, setCurrentTab] = useState('GVP');
+  const [currentTab, setCurrentTab] = useState('DAV');
   const [showFilter, setShowFilter] = useState(!matches500);
   const { t } = useTranslation();
 
@@ -77,7 +91,7 @@ export const AMRInsights = () => {
   // Reset to first visible tab when organism changes and current tab is no longer visible
   useEffect(() => {
     if (!filteredTabs.find(tab => tab.value === currentTab)) {
-      setCurrentTab(filteredTabs[0]?.value ?? 'GVP');
+      setCurrentTab(filteredTabs[0]?.value ?? 'DAV');
     }
   }, [filteredTabs, currentTab]);
 
@@ -107,6 +121,10 @@ export const AMRInsights = () => {
     switch (currentTab) {
       case 'COO': // Co-occurrence — export drugsYearData
         return Array.isArray(drugsYearData) ? drugsYearData : [];
+      case 'DAV': // Data availability — export the raw country/year rows the gap map is built from
+        return Array.isArray(rawOrganismData)
+          ? rawOrganismData.map(row => ({ COUNTRY_ONLY: row.COUNTRY_ONLY, DATE: row.DATE }))
+          : [];
       case 'ATB': // ATB correlation — export drugsCountriesData for first available drug
       case 'GVP': { // Genomic vs Phenotypic
         if (!drugsCountriesData || typeof drugsCountriesData !== 'object') return [];
@@ -192,23 +210,42 @@ export const AMRInsights = () => {
 
         <Collapse in={isExpanded} timeout="auto">
           <Box id="amr-insights-content" className={classes.boxWrapper}>
-            {filteredTabs.map(card => (
+            {/* Every tab stays mounted so a chart keeps its state and does not
+                refetch on each switch. The inactive ones are stacked under the
+                active one, which means they must be properly inert: z-index
+                alone leaves them painted through a transparent parent, keeps
+                them clickable where the active tab does not cover them, and
+                lets a select opened in one render its menu in a portal on
+                body, floating over whichever tab is actually on screen.
+                visibility:hidden and pointer-events:none stop all three, and
+                aria-hidden keeps them out of the accessibility tree. */}
+            {filteredTabs.map(card => {
+              const isActive = currentTab === card.value;
+              return (
               <Box
                 key={`insights-card-${card.value}`}
                 id={`amr-insights-${card.value}`}
+                aria-hidden={!isActive}
                 sx={{
-                  position: currentTab === card.value ? 'relative' : 'absolute',
+                  position: isActive ? 'relative' : 'absolute',
                   top: 0,
                   left: 0,
                   width: '100%',
+                  visibility: isActive ? 'visible' : 'hidden',
+                  pointerEvents: isActive ? 'auto' : 'none',
                 }}
-                zIndex={currentTab === card.value ? 1 : -100}
+                zIndex={isActive ? 1 : -100}
               >
                 <ChartErrorBoundary label={`AMRInsights:${card.value}:${card.component.type?.name || 'Tab'}`}>
-                  {cloneElement(card.component, { showFilter: showFilterFull, setShowFilter, filterButtonRef: editButtonRef })}
+                  {cloneElement(card.component, {
+                    showFilter: isActive && showFilterFull,
+                    setShowFilter,
+                    filterButtonRef: editButtonRef,
+                  })}
                 </ChartErrorBoundary>
               </Box>
-            ))}
+              );
+            })}
           </Box>
         </Collapse>
       </Card>
