@@ -37,6 +37,9 @@ export const SOURCE_COLUMNS = {
     sourceNiche: 'Source_niche',
     uberstrain: 'Uberstrain',
     name: 'Name',
+    // Needed by the catalogue stage to split the download into collections.
+    pathovar: 'Pathovar',
+    species: 'Species',
   },
   // Placeholder — see the warning above.
   pathogenwatch: {
@@ -49,7 +52,24 @@ export const SOURCE_COLUMNS = {
     sourceNiche: 'Source',
     uberstrain: null,
     name: 'Genome Name',
+    // A Pathogenwatch download is already one collection; nothing to split.
+    pathovar: null,
+    species: null,
   },
+};
+
+/**
+ * The Enterobase databases AMRnet downloads, and the collections each yields.
+ *
+ * A download is per database, not per collection, so the real pipeline
+ * harmonises a database once and then catalogues it. Passing 'senterica' or
+ * 'ecoli' to harmonise() gives exactly the right rules for the whole download:
+ * both Salmonella collections take the same column map and the same serovar
+ * rule, and both E. coli collections take the common rules only.
+ */
+export const ENTEROBASE_DATABASES = {
+  senterica: ['senterica', 'sentericaints'],
+  ecoli: ['ecoli', 'decoli', 'shige'],
 };
 
 /** Which upstream database each AMRnet collection is built from. */

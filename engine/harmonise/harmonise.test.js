@@ -11,7 +11,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { amrnetId, harmonise } from './index.js';
-import { HC150_LINEAGES, lineageForHc150 } from './lineages.js';
 import { parseCollectionDate } from './rules.js';
 
 /** A row that passes every rule, for an Enterobase organism. */
@@ -190,28 +189,6 @@ describe('normalisers and derived columns', () => {
     const snapshot = JSON.parse(JSON.stringify(input));
     run(input);
     assert.deepEqual(input, snapshot);
-  });
-});
-
-describe('INTS lineages', () => {
-  it('maps every HC150 cluster recorded on the board', () => {
-    assert.equal(lineageForHc150(305), 'iTYM ST19-L1');
-    assert.equal(lineageForHc150('9882'), 'iTYM ST313-L1');
-    assert.equal(lineageForHc150(2452), 'iENT WAC');
-    assert.equal(Object.keys(HC150_LINEAGES).length, 7);
-  });
-
-  it('returns null for a cluster that is not an invasive lineage', () => {
-    assert.equal(lineageForHc150(999999), null);
-    assert.equal(lineageForHc150(''), null);
-    assert.equal(lineageForHc150(null), null);
-  });
-
-  it('sets LINEAGE only for sentericaints', () => {
-    const ints = harmonise([goodRow({ d150: '728' })], { organism: 'sentericaints', maxYear: 2026 });
-    assert.equal(ints.rows[0].LINEAGE, 'iTYM ST313-L2');
-    const nts = run([goodRow({ d150: '728' })]);
-    assert.ok(!('LINEAGE' in nts.rows[0]));
   });
 });
 

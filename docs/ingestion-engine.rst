@@ -72,23 +72,41 @@ collections. The split is not one-to-one with the upstream databases:
      - Filter
      - AMRnet collection
    * - Enterobase E. coli / Shigella
-     - by pathovar
+     - not classified Shigella
      - ``ecoli``
    * - Enterobase E. coli / Shigella
-     - by pathovar, Decoli classifications
+     - pathotype STEC, EHEC, ETEC, EPEC or EIEC
      - ``decoli``
    * - Enterobase E. coli / Shigella
-     - Shigella, by HC400
+     - any Shigella species, or EIEC
      - ``shige``
    * - Enterobase Salmonella
-     - remove *S*. Typhi and all Paratyphi
+     - HC2850=2, minus serotype Typhi and Paratyphi A/B/C
      - ``senterica``
    * - Enterobase Salmonella
-     - Typhimurium + Enteritidis only, by HC150
+     - serotype Typhimurium or Enteritidis
      - ``sentericaints``
    * - Pathogenwatch
      - per organism
      - ``styphi``, ``kpneumo``, ``ngono``
+
+.. important::
+
+   The membership rules above come from the published organism pages
+   (``docs/ecoli.rst`` and its siblings), not from the Miro board, and they
+   differ from it in two ways that matter.
+
+   The board puts "filter by HC400" before ``shige`` and "filter by HC150"
+   before ``sentericaints``. On the organism pages both clusterings are how a
+   **lineage is named**, not how membership is decided: a Typhimurium genome
+   belonging to no known HC150 cluster is still in the invasive collection,
+   it simply has no lineage label. Treating them as filters would silently
+   drop genomes AMRnet publishes today.
+
+   The board also reads as a series of filters, which looks like a partition.
+   It is not one. EIEC genomes belong to both ``decoli``, which lists EIEC
+   among its pathotypes, and ``shige``, which is "Shigella + EIEC", so the
+   collection counts sum to more than the number of genomes downloaded.
 
 **5. Publish.** The catalogued collections replace the live ones, as a new
 version. See `Rollback`_.
@@ -153,14 +171,16 @@ For ``sentericaints``, HC150 maps to lineage:
      - iTYM ST19-L4
    * - 9882
      - iTYM ST313-L1
-   * - 728
+   * - 728 (and HC50=728)
      - iTYM ST313-L2
    * - 12675
      - iENT CEAC
    * - 2452
      - iENT WAC
 
-Sources: Feasey 2016 (Enteritidis), van Puyvelde 2023 (Typhimurium).
+Sources: Feasey 2016 (Enteritidis), van Puyvelde 2023 (Typhimurium), as
+listed on ``docs/sentericaints.rst``. Note that iTYM ST313-L2 is the one
+lineage needing two clustering levels, so this cannot be a plain HC150 lookup.
 
 Download filters
 ----------------

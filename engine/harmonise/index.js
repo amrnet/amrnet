@@ -18,7 +18,6 @@
 
 import { createHash } from 'node:crypto';
 import { AMRNET_FIELDS, ORGANISM_SOURCE, columnsFor } from './columns.js';
-import { lineageForHc150 } from './lineages.js';
 import { normaliseHcColumns, parseCollectionDate, validatorsFor } from './rules.js';
 import { getCountryDisplayName } from '../../shared/countryNames.js';
 
@@ -146,10 +145,6 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
     row[AMRNET_FIELDS.country] = rawCountry === '' ? '' : getCountryDisplayName(rawCountry);
     row[AMRNET_FIELDS.date] = year;
     if (columns.name) row[AMRNET_FIELDS.name] = str(row[columns.name]);
-
-    if (organism === 'sentericaints') {
-      row.LINEAGE = lineageForHc150(row.HC150);
-    }
   }
 
   const included = rows.filter(row => row.amrnet_dashboard_view === 'Include');
@@ -174,5 +169,5 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
 }
 
 export { columnsFor } from './columns.js';
-export { HC150_LINEAGES, lineageForHc150 } from './lineages.js';
+export { INTS_LINEAGES, intsLineage } from './lineages.js';
 export { parseCollectionDate, validatorsFor, VALIDATORS } from './rules.js';
