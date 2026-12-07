@@ -94,16 +94,25 @@ function askHidden(prompt) {
 
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
 
-    // Silence readline's echo entirely, then write the prompt ourselves, so
-    // the password never reaches the screen or the shell's scrollback.
-    rl._writeToOutput = () => {};
-    process.stdout.write(prompt);
+    // Echo the prompt but not what is typed after it, so the password never
+    // reaches the screen or the shell's scrollback.
+    //
+    // The muting has to start *after* readline has drawn the prompt. Silencing
+    // output first and writing the prompt by hand does not work: readline
+    // redraws the line when question() runs, which wipes the prompt and leaves
+    // the terminal apparently hung on a command that is really just waiting.
+    let muted = false;
+    rl._writeToOutput = str => {
+      if (!muted) rl.output.write(str);
+    };
 
-    rl.question('', answer => {
+    rl.question(prompt, answer => {
       rl.close();
       process.stdout.write('\n');
       resolve(answer);
     });
+
+    muted = true;
   });
 }
 
