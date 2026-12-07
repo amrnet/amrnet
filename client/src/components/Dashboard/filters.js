@@ -29,8 +29,9 @@ import {
   drugRulesST,
   markerRulesSA,
   markerRulesSP,
+  SHIGE_DIFFICULT_TO_TREAT,
   statKeys,
-  statKeysECOLI,
+  statKeysForOrganism,
   statKeysKP,
   statKeysKPOnlyMarkers,
 } from '../../util/drugClassesRules';
@@ -99,6 +100,29 @@ function evaluateECOLIRule(item, rule) {
     .split(';')
     .map(s => s.trim())
     .some(gene => gene && !excluded.has(gene));
+}
+
+/**
+ * Shigella 'Difficult to treat': non-susceptible to an extended-spectrum
+ * cephalosporin AND a fluoroquinolone AND a macrolide, all three required.
+ *
+ * Each component reuses the definition already in statKeys rather than
+ * restating it, so the category cannot drift away from the drugs it is built
+ * from: ESBL (which includes carbapenemases, since those also remove the
+ * 3GCs), the CipR threshold of >=2 quinolone determinants, and the macrolide
+ * markers mph(A) / acrB_R717. See SHIGE_DIFFICULT_TO_TREAT in
+ * drugClassesRules.js for the provenance of the definition.
+ */
+function isDifficultToTreat(item, organism) {
+  const list = statKeysForOrganism(organism);
+  const esbl = list.find(d => d.name === 'ESBL');
+  const macrolide = list.find(d => d.name === 'Macrolide');
+  if (!esbl || !macrolide) return false;
+  return (
+    drugMatchesRules(item, esbl) &&
+    countQuinoloneMarkers(item['Quinolone'], organism) >= 2 &&
+    drugMatchesRules(item, macrolide)
+  );
 }
 
 /**
@@ -476,7 +500,7 @@ function getMapStatsData({
     let rawValues = [];
 
     if (useECOLIRules) {
-      const drug = statKeysECOLI.find(d => d.name === statsKey);
+      const drug = statKeysForOrganism(organism).find(d => d.name === statsKey);
       if (!drug) continue;
 
       // Computed drugs (Ciprofloxacin NS / Ciprofloxacin R for non-typhoidal
@@ -486,7 +510,10 @@ function getMapStatsData({
       // the number of records passing the threshold.
       if (drug.computed) {
         const m = countQuinoloneMarkers(item['Quinolone'], organism);
-        const passes = (statsKey === 'Ciprofloxacin NS' && m >= 1) || (statsKey === 'Ciprofloxacin R' && m >= 2);
+        const passes =
+          (statsKey === 'Ciprofloxacin NS' && m >= 1) ||
+          (statsKey === 'Ciprofloxacin R' && m >= 2) ||
+          (statsKey === SHIGE_DIFFICULT_TO_TREAT && isDifficultToTreat(item, organism));
         if (!passes) continue;
         resistantGenomeCount++;
         if (!columnDataMap[statsKey]) {
@@ -1278,7 +1305,7 @@ export function getYearsData({ data, years, organism, getUniqueGenotypes = false
       } else {
         // ecoli, decoli, shige, senterica, sentericaints — Enterobase data
         // with AMRfinderplus fields.
-        statKeysECOLI.forEach(drug => {
+        statKeysForOrganism(organism).forEach(drug => {
           if (drug.computed) {
             // Ciprofloxacin NS (≥1 marker) / Ciprofloxacin R (≥2 markers) are
             // kept separate for prevalence views; a combined Ciprofloxacin
@@ -1288,6 +1315,8 @@ export function getYearsData({ data, years, organism, getUniqueGenotypes = false
               drugStats[drug.name] = yearData.filter(x => countQuinoloneMarkers(x['Quinolone'], organism) >= 1).length;
             } else if (drug.name === 'Ciprofloxacin R') {
               drugStats[drug.name] = yearData.filter(x => countQuinoloneMarkers(x['Quinolone'], organism) >= 2).length;
+            } else if (drug.name === SHIGE_DIFFICULT_TO_TREAT) {
+              drugStats[drug.name] = yearData.filter(x => isDifficultToTreat(x, organism)).length;
             }
             return;
           }
@@ -1903,7 +1932,7 @@ export function getGenotypesData({
         genotypesDrugClassesData[rule.key].push(drugClass);
       });
     } else {
-      statKeysECOLI.forEach(drug => {
+      statKeysForOrganism(organism).forEach(drug => {
         // Computed drugs — NS (≥1 marker), R (≥2 markers), and combined
         // Ciprofloxacin (≥1 marker) for marker-oriented views.
         if (drug.computed) {
@@ -1911,6 +1940,8 @@ export function getGenotypesData({
             response[drug.name] = genotypeData.filter(x => countQuinoloneMarkers(x['Quinolone'], organism) >= 1).length;
           } else if (drug.name === 'Ciprofloxacin R') {
             response[drug.name] = genotypeData.filter(x => countQuinoloneMarkers(x['Quinolone'], organism) >= 2).length;
+          } else if (drug.name === SHIGE_DIFFICULT_TO_TREAT) {
+            response[drug.name] = genotypeData.filter(x => isDifficultToTreat(x, organism)).length;
           } else {
             response[drug.name] = 0;
           }
@@ -2012,7 +2043,7 @@ export function getGenotypesData({
       const pathotypeData = dataByPathotype[pathotype];
       const drugClassResponse = { name: pathotype, totalCount: pathotypeData.length, resistantCount: 0 };
 
-      statKeysECOLI.forEach(drug => {
+      statKeysForOrganism(organism).forEach(drug => {
         if (!pathotypesDrugClassesData[drug.name]) return;
         const drugClass = {
           ...drugClassResponse,
@@ -2034,7 +2065,7 @@ export function getGenotypesData({
   const lincodeDrugClassesData = {};
   if (organism === 'shige') {
     const buildLincodeDrugClasses = (groupField, target) => {
-      statKeysECOLI.forEach(drug => {
+      statKeysForOrganism(organism).forEach(drug => {
         if (drug.name !== 'Pansusceptible') target[drug.name] = [];
       });
 
@@ -2050,7 +2081,7 @@ export function getGenotypesData({
       Object.keys(byGroup).forEach(name => {
         const groupData = byGroup[name];
         const drugClassResponse = { name, totalCount: groupData.length, resistantCount: 0 };
-        statKeysECOLI.forEach(drug => {
+        statKeysForOrganism(organism).forEach(drug => {
           if (!target[drug.name]) return;
           target[drug.name].push({
             ...drugClassResponse,
@@ -2591,11 +2622,11 @@ function getMarkerDrugClassData({ drugKey, dataToFilter, markerRules, fallbackDr
 function getECOLIDrugClassData({ drugKey, dataToFilter, organism }) {
   const drugClass = {};
   const splitChar = ';'; // genes are separated by "; " (e.g. "aadA2; aph(3'')-Ib")
-  const drug = statKeysECOLI.find(x => x.name === drugKey);
+  const drug = statKeysForOrganism(organism).find(x => x.name === drugKey);
   let resistantCount = 0;
 
   if (!drug) {
-    console.warn(`Drug ${drugKey} not found in statKeysECOLI`);
+    console.warn(`Drug ${drugKey} not found in the stat keys for ${organism}`);
     return {};
   }
 
@@ -2622,6 +2653,8 @@ function getECOLIDrugClassData({ drugKey, dataToFilter, organism }) {
       resistantCount = dataToFilter.filter(x => countQuinoloneMarkers(x['Quinolone'], organism) >= 1).length;
     } else if (drugKey === 'Ciprofloxacin R') {
       resistantCount = dataToFilter.filter(x => countQuinoloneMarkers(x['Quinolone'], organism) >= 2).length;
+    } else if (drugKey === SHIGE_DIFFICULT_TO_TREAT) {
+      resistantCount = dataToFilter.filter(x => isDifficultToTreat(x, organism)).length;
     }
     drugClass['None'] = dataToFilter.length - resistantCount;
     drugClass.resistantCount = resistantCount;

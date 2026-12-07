@@ -1471,6 +1471,41 @@ export const statKeysSalmonella = [
 // non-specific markers slip through. Aliased for clarity at import sites.
 export const statKeysEcoliShige = statKeysSalmonella;
 
+// ── Shigella: "Difficult to treat" ──────────────────────────────────────────
+// Interim category agreed at the 7 Dec 2026 meeting, while the Shigella
+// genomics working group settles a consensus XDR definition. It follows the
+// published clinical definition - non-susceptible to an extended-spectrum
+// cephalosporin AND a fluoroquinolone AND a macrolide - mapped onto variables
+// we already compute:
+//   ESBL             blaCTX-M / ESBL-type SHV or TEM / AmpC, or a carbapenemase
+//                    (which also removes the 3GCs) - the ESBL entry above
+//   Ciprofloxacin R  >=2 quinolone determinants - the CipR threshold
+//   Macrolide        mph(A) or acrB_R717 - the Macrolide entry above
+// All three are required. It is `computed` because CipR is a count of markers
+// rather than a column test, so the combination cannot be expressed as a rules
+// array; the evaluation lives in isDifficultToTreat() in filters.js. The
+// `rules` here name the columns it reads, for the views that inspect them.
+export const SHIGE_DIFFICULT_TO_TREAT = 'Difficult to treat';
+
+const SHIGE_DTR_RULE = {
+  name: SHIGE_DIFFICULT_TO_TREAT,
+  resistanceView: true,
+  computed: true,
+  rules: [{ column: 'Beta-lactam' }, { column: 'Quinolone' }, { column: 'Macrolide' }],
+  every: true,
+};
+
+// Shigella only. E. coli and diarrhoeagenic E. coli keep the shared list: the
+// definition above was agreed for Shigella, and the working group has not
+// extended it.
+export const statKeysShige = [
+  ...statKeysEcoliShige
+    .filter(drug => drug.name !== ECOLI_PAN_RULE.name)
+    .concat(SHIGE_DTR_RULE)
+    .sort((a, b) => a.name.localeCompare(b.name)),
+  ECOLI_PAN_RULE,
+];
+
 // Backwards-compatible alias: `statKeysECOLI` used to be the only list.
 // Default to the Salmonella-flavoured one (superset of the Shige/E. coli one);
 // getECOLIDrugClassData already handles `computed` entries, and the extra
@@ -1526,13 +1561,27 @@ export const statKeys = {
   sentericaints: statKeysSalmonella,
   senterica: statKeysSalmonella,
   // Shigella / E. coli: single "Ciprofloxacin" (≥1 marker in Quinolone col).
-  shige: statKeysEcoliShige,
+  // Shigella additionally carries the 'Difficult to treat' category.
+  shige: statKeysShige,
   ecoli: statKeysEcoliShige,
   decoli: statKeysEcoliShige,
   saureus: statKeysSA,
   strepneumo: statKeysSP,
   others: statKeysOthers,
 };
+
+/**
+ * The stat-key list for an ECOLI-family organism.
+ *
+ * `statKeysECOLI` is the shared default and is what most call sites used, but
+ * the lists are no longer identical: Shigella carries the 'Difficult to treat'
+ * category the others do not. Anywhere an organism is in scope, resolve the
+ * list through here rather than reaching for statKeysECOLI, or Shigella-only
+ * entries are silently dropped.
+ */
+export function statKeysForOrganism(organism) {
+  return statKeys[organism] ?? statKeysECOLI;
+}
 
 // ---------------------------------------------------------------------------
 // S. aureus — resistance stored as 1 (resistant) / 0 (susceptible)

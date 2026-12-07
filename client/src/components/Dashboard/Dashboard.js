@@ -109,6 +109,7 @@ import {
   defaultDrugsForDrugResistanceGraphST,
   drugClassesNG,
   drugsECOLI,
+  drugsShige,
   drugsKP,
   drugsSP,
   getDrugClasses,
@@ -568,7 +569,8 @@ export const DashboardPage = () => {
       sentericaints: drugsECOLI,
       ecoli: drugsECOLI,
       decoli: drugsECOLI,
-      shige: drugsECOLI,
+      // Shigella also offers the 'Difficult to treat' category.
+      shige: drugsShige,
       saureus: defaultDrugsForDrugResistanceGraphSA,
       strepneumo: drugsSP,
     };
@@ -1258,7 +1260,7 @@ export const DashboardPage = () => {
         // paginated organisms — skip the synchronous drug-list dispatch
         // for shige when paginated to avoid a double-set / flicker race.
         if (!isPaginated) {
-          dispatch(setDrugResistanceGraphView(drugsECOLI));
+          dispatch(setDrugResistanceGraphView(drugsShige));
         }
         break;
       case 'saureus':
