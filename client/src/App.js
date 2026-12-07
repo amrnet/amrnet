@@ -7,6 +7,7 @@ import reportWebVitals from './reportWebVitals';
 import { createTheme, ThemeProvider } from '@mui/material';
 import { Provider } from 'react-redux';
 import { AdminPage, RequireCurator } from './components/Admin';
+import { CurationPreview } from './components/Admin/CurationPreview';
 import { DashboardPage } from './components/Dashboard';
 import { AboutPage } from './components/About';
 import { DatabasePage } from './components/Database';
@@ -61,6 +62,17 @@ root.render(
                   element={
                     <RequireCurator>
                       <AdminPage />
+                    </RequireCurator>
+                  }
+                />
+                {/* Layout mock-up for the curation dashboard, behind the same
+                    sign-in as /admin. Mock data only; remove once the real
+                    page replaces it. */}
+                <Route
+                  path="/curation-preview"
+                  element={
+                    <RequireCurator>
+                      <CurationPreview />
                     </RequireCurator>
                   }
                 />
