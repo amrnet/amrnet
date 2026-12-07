@@ -124,6 +124,15 @@ Applied to every organism:
 Salmonella additionally rejects invalid ``SISTR1 Serovar`` values (``-ve``,
 ``NA``, ``ND``, ``-:-:-``, and the ``IIIb <n>:r:z`` patterns).
 
+.. note::
+
+   Country names are mapped by ``shared/countryNames.js`` and validated
+   against ``shared/countries.js``, the same two modules the dashboard uses.
+   This is deliberate: those names are the keys of the World Atlas TopoJSON
+   the map draws from, so an engine with its own copy would eventually emit a
+   name the map cannot match, and those genomes would disappear from the map
+   with nothing logged. Do not fork them.
+
 Columns the engine adds: ``amrnet_id``, ``year``, ``month``, ``day``,
 ``collection`` (lab contact + year), ``unique_sample``, and
 ``amrnet_dashboard_view`` — ``Exclude`` when a required field (country, year,
