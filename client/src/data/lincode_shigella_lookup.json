@@ -7,14 +7,14 @@
     "purity": 1
   },
   "0-2-0-0-0-0-0-1-0-1-0": {
-    "lineage": "3.6.1.1.2",
+    "lineage": "3.6.1.1.2 (CipR.MSM5)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
     "purity": 1
   },
   "0-2-0-0-0-0-0-1-0-150-1": {
-    "lineage": "3.6.1.1.1",
+    "lineage": "3.6.1.1.1 (CipR.SEA)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
@@ -70,42 +70,42 @@
     "purity": 0.944
   },
   "0-2-0-0-0-0-0-0-113": {
-    "lineage": "3.7.16",
+    "lineage": "3.7.16 (Global III)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
     "purity": 1
   },
   "0-2-0-0-0-0-0-0-120": {
-    "lineage": "3.7",
+    "lineage": "3.7 (Global III)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
     "purity": 1
   },
   "0-2-0-0-0-0-0-0-130": {
-    "lineage": "3.7.10",
+    "lineage": "3.7.10 (Global III)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
     "purity": 1
   },
   "0-2-0-0-0-0-0-0-132": {
-    "lineage": "3.7.3",
+    "lineage": "3.7.3 (Global III)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
     "purity": 1
   },
   "0-2-0-0-0-0-0-0-138": {
-    "lineage": "3.7.30.1",
+    "lineage": "3.7.30.1 (Middle East III)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
     "purity": 1
   },
   "0-2-0-0-0-0-0-0-14": {
-    "lineage": "3.7.11",
+    "lineage": "3.7.11 (Global III)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
@@ -119,28 +119,28 @@
     "purity": 1
   },
   "0-2-0-0-0-0-0-0-17": {
-    "lineage": "3.7.22",
+    "lineage": "3.7.22 (Global III)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
     "purity": 1
   },
   "0-2-0-0-0-0-0-0-21": {
-    "lineage": "3.7.21",
+    "lineage": "3.7.21 (Global III)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
     "purity": 1
   },
   "0-2-0-0-0-0-0-0-3": {
-    "lineage": "3.7.18",
+    "lineage": "3.7.18 (Global III)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
     "purity": 0.996
   },
   "0-2-0-0-0-0-0-0-4": {
-    "lineage": "3.7.25",
+    "lineage": "3.7.25 (MSM4)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
@@ -154,21 +154,21 @@
     "purity": 1
   },
   "0-2-0-0-0-0-0-0-59": {
-    "lineage": "3.7.4",
+    "lineage": "3.7.4 (Global III)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
     "purity": 1
   },
   "0-2-0-0-0-0-0-0-7": {
-    "lineage": "3.7.30.4",
+    "lineage": "3.7.30.4 (Israel III)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
     "purity": 1
   },
   "0-2-0-0-0-0-0-1-1": {
-    "lineage": "3.6.3",
+    "lineage": "3.6.3 (Central Asia III)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
@@ -182,7 +182,7 @@
     "purity": 1
   },
   "0-2-0-0-0-0-0-1-5": {
-    "lineage": "3.6.1",
+    "lineage": "3.6.1 (CipR_parent)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
@@ -371,21 +371,21 @@
     "purity": 1
   },
   "0-2-0-0-0-0-0-10": {
-    "lineage": "3.7.28",
+    "lineage": "3.7.28 (Global III)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
     "purity": 1
   },
   "0-2-0-0-0-0-0-3": {
-    "lineage": "3.4.1",
+    "lineage": "3.4.1 (Latin America III)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
     "purity": 1
   },
   "0-2-0-0-0-0-0-4": {
-    "lineage": "3.7.7",
+    "lineage": "3.7.7 (Global III)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
@@ -427,7 +427,7 @@
     "purity": 1
   },
   "0-2-0-0-0-1-0-29": {
-    "lineage": "2.11.4",
+    "lineage": "2.11.4 (Latin America IIb)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
@@ -448,7 +448,7 @@
     "purity": 1
   },
   "0-2-0-0-0-0-2": {
-    "lineage": "3.1",
+    "lineage": "3.1 (CipR clade)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",
@@ -462,7 +462,7 @@
     "purity": 1
   },
   "0-2-0-0-0-6-0": {
-    "lineage": "3",
+    "lineage": "3 (Lineage III)",
     "serotype": null,
     "speciesCode": "Ss",
     "typingScheme": "Hawkey 2021 genotypes",

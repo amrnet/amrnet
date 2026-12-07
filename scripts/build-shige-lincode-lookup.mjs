@@ -158,12 +158,25 @@ const lineages = entries.map(({ prefix, level, species, numeric, alias }) => ({
 }));
 
 // The AMR Insights LINcode graphs key straight off the raw truncated LINcode,
-// so this file is a plain prefix -> entry map. `lineage` is the numeric
-// genotype, matching the dashboard's Genotype prevalence labels.
+// so this file is a plain prefix -> entry map.
+//
+// `lineage` leads with the genotype, which is what the dashboard's Genotype
+// prevalence shows and what identifies the row, and carries the named clade in
+// brackets, which is how the literature refers to it: "3.7.18 (Global III)".
+// The clade name alone is a parent of many genotypes — nine distinct LINcode_9
+// rows were all labelled "Global III", with nothing to tell them apart.
+function displayLabel(numeric, alias) {
+  if (!numeric) return alias;
+  if (!alias || alias === numeric) return numeric;
+  // Some names already lead with the genotype ("3.1 (CipR clade)"); don't repeat it.
+  if (alias.startsWith(numeric)) return alias;
+  return `${numeric} (${alias})`;
+}
+
 const lookup = {};
 for (const e of entries) {
   lookup[e.prefix] = {
-    lineage: e.numeric ?? e.alias,
+    lineage: displayLabel(e.numeric, e.alias),
     serotype: e._serotype,
     speciesCode: e._code,
     typingScheme: TYPING_SCHEMES[e._code] ?? '',
