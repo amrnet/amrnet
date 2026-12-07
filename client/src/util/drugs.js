@@ -5,6 +5,7 @@ import {
   drugRulesSP,
   drugRulesST,
   statKeysECOLI,
+  statKeysShige,
   statKeysKP,
   statKeysKPOnlyMarkers,
 } from './drugClassesRules';
@@ -228,6 +229,11 @@ export const ciproAcronyms = {
 
 // export const drugsINTS = [...drugRulesINTS.map(x => x.key), 'CipNS', 'CipR', 'QRDR mutations', 'MDR', 'XDR', 'PDR'];
 export const drugsECOLI = statKeysECOLI.map(x => x.name);
+
+// Shigella is the shared ECOLI list plus the 'Difficult to treat' category
+// agreed at the 7 Dec 2026 meeting. Kept separate so E. coli and diarrhoeagenic
+// E. coli, which the definition was not agreed for, do not pick it up.
+export const drugsShige = statKeysShige.map(x => x.name);
 // export const drugsINTSLegendsOnly = [
 //   ...drugRulesINTS.map(x => x.legends || x.key),
 //   // 'Ciprofloxacin (non-susceptible)',
@@ -249,6 +255,8 @@ export function getDrugClasses(organism) {
       return markersDrugsKP;
     case 'ngono':
       return drugClassesNG;
+    case 'shige':
+      return drugsShige.filter(x => x !== 'Pansusceptible');
     case 'senterica':
     case 'sentericaints':
       return drugsECOLI.filter(x => x !== 'Pansusceptible');

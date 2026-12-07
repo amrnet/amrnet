@@ -612,7 +612,8 @@
     "Aminoglycoside": "Aminoglycoside",
     "Beta-lactam": "Beta-lactam",
     "Phenicol": "Phenicol",
-    "Carbapenem": "Carbapenem"
+    "Carbapenem": "Carbapenem",
+    "Difficult to treat": "Difficult to treat"
   },
   "report": {
     "salmonella": [

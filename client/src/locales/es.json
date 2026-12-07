@@ -515,7 +515,8 @@
     "Ciprofloxacin R": "Ciprofloxacino (resistente)",
     "Ciprofloxacin": "Ciprofloxacino",
     "Susceptible": "Susceptible a medicamentos cat I/II",
-    "Susceptible to cat I/II drugs": "Susceptible a medicamentos cat I/II"
+    "Susceptible to cat I/II drugs": "Susceptible a medicamentos cat I/II",
+    "Difficult to treat": "Difícil de tratar"
   },
   "globalOverview": {
     "tabs": {
