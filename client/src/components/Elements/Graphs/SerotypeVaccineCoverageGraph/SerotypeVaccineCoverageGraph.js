@@ -163,9 +163,13 @@ export const SerotypeVaccineCoverageGraph = ({ showFilter, setShowFilter, filter
       return { serotypes: [], serotypeData: {}, drugTotals: { count: 0, mdrCount: 0, drugs: {} } };
     }
 
+    // Group on the NORMALISED serotype. The raw field is inconsistently
+    // zero-padded ("04" and "4", "06B" and "6B" are the same serotype), and
+    // grouping on it split one serotype across two rows and two counts. Every
+    // other plot in this panel already works on the normalised value.
     const bySerotype = {};
     rawData.forEach(item => {
-      const st = item.Serotype || 'Unknown';
+      const st = normalizeSerotype(item.Serotype) || 'Unknown';
       if (!bySerotype[st]) bySerotype[st] = [];
       bySerotype[st].push(item);
     });
@@ -175,9 +179,8 @@ export const SerotypeVaccineCoverageGraph = ({ showFilter, setShowFilter, filter
     const data = {};
     Object.entries(bySerotype).forEach(([st, items]) => {
       if (items.length < MIN_SEROTYPE_COUNT) return;
-      const nst = normalizeSerotype(st);
-      if (activeSet && !activeSet.has(nst)) return;
-      if (vaccineFilter === 'non-vaccine' && new Set(PCV_BY_KEY.pcv20.serotypes).has(nst)) return;
+      if (activeSet && !activeSet.has(st)) return;
+      if (vaccineFilter === 'non-vaccine' && new Set(PCV_BY_KEY.pcv20.serotypes).has(st)) return;
 
       data[st] = { count: items.length, drugs: {} };
       drugs.forEach(drug => {
@@ -481,7 +484,7 @@ export const SerotypeVaccineCoverageGraph = ({ showFilter, setShowFilter, filter
           <Typography variant="body2" fontWeight={600}>
             Serotype × Resistance
           </Typography>
-          <Tooltip title="Resistance prevalence for each S. pneumoniae serotype across all drugs. The coloured marker beside a serotype is the lowest-valency PCV that covers it — hover the marker for the product, or read the vaccine composition panel. The row at the foot of the matrix gives the resistant-genome total per drug.">
+          <Tooltip title="Resistance prevalence for each S. pneumoniae serotype across all drugs. Hover a cell for the serotype's counts and the lowest-valency PCV that covers it; the vaccine composition panel lists every product's serotypes. The row at the foot of the matrix gives the resistant-genome total per drug.">
             <InfoOutlined fontSize="small" sx={{ cursor: 'pointer', color: 'rgba(0,0,0,0.5)' }} />
           </Tooltip>
         </Box>
@@ -566,19 +569,11 @@ export const SerotypeVaccineCoverageGraph = ({ showFilter, setShowFilter, filter
                       className={classes.serotypeLabel}
                       sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px' }}
                     >
-                      {tier && (
-                        <Tooltip title={`First covered by ${tier.label}`} arrow placement="left">
-                          <Box
-                            sx={{
-                              width: 6,
-                              height: 6,
-                              backgroundColor: tier.colour,
-                              borderRadius: '1px',
-                              flexShrink: 0,
-                            }}
-                          />
-                        </Tooltip>
-                      )}
+                      {/* No vaccine-tier colour marker here: the colour key it
+                          needed has been dropped, and two of its five tiers
+                          read as the same colour at this size. The tier is
+                          still named in each cell's tooltip and the vaccine
+                          composition panel lists every product's serotypes. */}
                       <Typography
                         variant="caption"
                         sx={{
