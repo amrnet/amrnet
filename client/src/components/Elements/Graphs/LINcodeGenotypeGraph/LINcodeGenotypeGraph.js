@@ -103,7 +103,10 @@ export const LINcodeGenotypeGraph = () => {
 
   const CELL_W = 52;
   const CELL_H = 28;
-  const LABEL_W = 160;
+  // Wide enough for the longest label the lookup produces — the genotype plus
+  // the clade name in brackets, e.g. "Ss 3.7.30.1 (Middle East III)" at 11px
+  // monospace. Anything longer still ellipsises, with the full text on hover.
+  const LABEL_W = 210;
 
   return (
     <CardContent>
@@ -171,7 +174,10 @@ export const LINcodeGenotypeGraph = () => {
 
           {/* Rows */}
           {matrix.map((row, ri) => (
-            <Box key={rowLabels[ri]} sx={{ display: 'flex', alignItems: 'center', mb: '2px' }}>
+            // Keyed by position, not by label: a handful of lineages still share a
+            // label (the source table has no genotype for them), and duplicate keys
+            // make React drop rows.
+            <Box key={ri} sx={{ display: 'flex', alignItems: 'center', mb: '2px' }}>
               <Tooltip title={rowLabels[ri]} arrow placement="right">
                 <Box
                   sx={{
