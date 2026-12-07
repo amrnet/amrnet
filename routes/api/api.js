@@ -4,22 +4,14 @@ import rateLimit from 'express-rate-limit';
 import fs from 'fs';
 import connectDB, { getCollectionCountWithTimeout, getDataWithTimeout } from '../../config/db.js';
 import { STYPHI_PERSONAL_FIELDS_EXCLUSION, stripPersonalFields } from '../../config/personalFields.js';
+import { ORGANISM_COLLECTIONS } from '../../shared/organismCollections.js';
 
 const router = express.Router();
 
-const dbAndCollectionNames = {
-  styphi: { dbName: 'styphi', collectionName: 'amrnetdb_styphi' },
-  kpneumo: { dbName: 'kpneumo', collectionName: 'amrnetdb_kpneumo' },
-  ngono: { dbName: 'ngono', collectionName: 'amrnetdb_ngono' },
-  ecoli: { dbName: 'ecoli', collectionName: 'amrnetdb_ecoli' },
-  decoli: { dbName: 'decoli', collectionName: 'amrnetdb_decoli' },
-  shige: { dbName: 'shige', collectionName: 'amrnetdb_shige' },
-  senterica: { dbName: 'senterica', collectionName: 'amrnetdb_senterica' },
-  sentericaints: { dbName: 'sentericaints', collectionName: 'amrnetdb_ints' },
-  unr: { dbName: 'unr', collectionName: 'unr' },
-  saureus: { dbName: 'saureus', collectionName: 'amrnetdb_saureus' },
-  strepneumo: { dbName: 'strepneumo', collectionName: 'amrnetdb_spneumo' },
-};
+// Moved to shared/organismCollections.js so the ingestion engine publishes
+// into the same collections the API reads. Key order is load-bearing here:
+// getCollectionCounts below zips Object.keys() against a list of counts.
+const dbAndCollectionNames = ORGANISM_COLLECTIONS;
 
 // const kpneumoFieldsToIgnore = {
 //   Amrnet_id: 0,

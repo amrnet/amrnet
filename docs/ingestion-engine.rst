@@ -109,7 +109,7 @@ collections. The split is not one-to-one with the upstream databases:
    collection counts sum to more than the number of genomes downloaded.
 
 **5. Publish.** The catalogued collections replace the live ones, as a new
-version. See `Rollback`_.
+version. See `Publishing and rollback`_.
 
 Harmonisation rules
 -------------------
@@ -195,17 +195,42 @@ Failed QC is excluded.
    failed QC. ``report_parser.py`` does record a ``QC`` column, so the
    information is available; the filter is simply missing.
 
-Rollback
---------
+Publishing and rollback
+-----------------------
 
-A published version is immutable. Publishing writes the new data to a
-versioned collection and then switches the live pointer; rolling back switches
-it back. Nothing is overwritten in place, so a rollback cannot fail halfway
-and leave a half-published database.
+Each organism has its own database, and the API reads its genomes from a
+collection with a fixed name — ``amrnetdb_styphi``, ``amrnetdb_ints`` and so
+on, listed in ``shared/organismCollections.js``. That name does not change
+when a new version is published, so neither the API nor the dashboard needs to
+know versions exist.
 
-Two previous versions are kept, as agreed. Older raw artifacts stay in object
-storage, so a version beyond the retained two can be rebuilt by re-running the
-transform rather than re-downloading.
+Beside the live collection sit archived copies named ``<collection>_v<n>``.
+The live collection *is* the current version; the archives are the versions
+before it. Publishing means: archive what is live, stage the new rows beside
+it, then replace it. Rolling back is the same move in reverse, and it archives
+the version it replaces, so a rollback can itself be undone.
+
+Both replacements use MongoDB's ``$out``, which writes a temporary collection
+and renames it over the target. That matters twice over: a reader sees either
+the old collection or the new one and never an empty one, and the target's
+indexes survive the swap. A two-step rename would leave a window in which the
+dashboard reports zero genomes — worse than an error, because it looks like
+real data.
+
+The publish as a whole is not atomic. If the process dies between archiving
+and replacing, the live collection still holds the old version and no release
+is recorded, which is exactly the state a retry starts from. The failure mode
+is a wasted archive, not a half-published database.
+
+Publishing zero genomes is refused rather than performed. ``$out`` from an
+empty collection is a no-op, so it would silently leave the old data live
+while reporting success; an empty result is almost always an upstream problem.
+
+Two superseded versions are kept, as agreed. A pruned release stays in the
+history, marked as no longer restorable, so the curation page can show that
+v14 existed without offering a Restore button for it. Older raw artifacts stay
+in object storage, so a version beyond the retained two can be rebuilt by
+re-running the transform rather than re-downloading.
 
 The curation page shows the retained versions with their genome counts and a
 Restore button, so that publishing reads as a reversible act.
@@ -229,9 +254,10 @@ field by field what the page needs. In summary, in ``amrnet_admin``:
 
 ``releases``
     One document per published version: ``organism``, ``version``,
-    ``publishedAt``, ``publishedBy``, ``genomes``, the raw artifact key, and
-    whether it is live. Read by the version strip; written by publish and
-    rollback.
+    ``publishedAt``, ``publishedBy``, ``genomes``, ``included``, ``excluded``,
+    the raw artifact key, whether it is ``live``, and whether its data is still
+    ``archived``. Read by the version strip; written by publish and rollback.
+    Implemented in ``engine/publish/releases.js``.
 
 What already exists
 -------------------
