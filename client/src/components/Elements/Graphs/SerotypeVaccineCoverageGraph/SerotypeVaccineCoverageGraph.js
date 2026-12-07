@@ -287,6 +287,13 @@ export const SerotypeVaccineCoverageGraph = ({ showFilter, setShowFilter, filter
 
       <Divider sx={{ marginTop: '16px' }} />
 
+      {/* The shared blocks run in the same order here as in
+          KOVaccineCoverageGraph — coverage map, coverage by group, avertable
+          burden, then (S. pneumoniae only) the introduction shift, then the
+          valency curve — so a reader who knows one organism's panel finds the
+          same figure in the same place in the other. Keep the two in step when
+          adding a block. */}
+
       {/* ── Coverage by country, region and income ──────────────────────── */}
       <CoverageMap
         items={rawData}

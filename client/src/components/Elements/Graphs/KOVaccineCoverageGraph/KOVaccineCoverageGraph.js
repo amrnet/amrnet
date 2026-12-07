@@ -515,10 +515,55 @@ export const KOVaccineCoverageGraph = ({ showFilter, setShowFilter, filterButton
           </Box>
           <Typography variant="caption" color="textSecondary" component="div" sx={{ paddingTop: '4px' }}>
             Around 80 capsular serotypes are known, against roughly a dozen O serogroups, so a K vaccine needs far more
-            valents to reach the same coverage. The curve below shows how many.
+            valents to reach the same coverage. The valency curve further down shows how many.
           </Typography>
         </Box>
       </Box>
+
+      <Divider sx={{ marginTop: '16px' }} />
+
+      {/* The shared blocks run in the same order here as in
+          SerotypeVaccineCoverageGraph — coverage map, coverage by group,
+          avertable burden, then the valency curve — so a reader who knows one
+          organism's panel finds the same figure in the same place in the
+          other. Keep the two in step when adding a block. */}
+
+      {/* ── Coverage by country, region and income ──────────────────────── */}
+      <CoverageMap
+        items={rawData}
+        countryOf={item => item.COUNTRY_ONLY}
+        isTypeable={typeable}
+        isCovered={covers}
+        formulationLabel={formulation.label}
+        classes={classes}
+      />
+
+      <Divider sx={{ marginTop: '16px' }} />
+
+      <CoverageByGroup
+        items={rawData}
+        countryOf={item => item.COUNTRY_ONLY}
+        isTypeable={typeable}
+        isCovered={covers}
+        formulationLabel={formulation.label}
+        classes={classes}
+      />
+
+      <Divider sx={{ marginTop: '16px' }} />
+
+      {/* ── Avertable resistant burden ──────────────────────────────────── */}
+      <AvertableBurden
+        items={rawData}
+        isTypeable={typeable}
+        isCovered={covers}
+        burdens={burdenOptions}
+        burdenKey={burdenKey}
+        onBurdenChange={setBurdenKey}
+        effectiveness={effectiveness}
+        onEffectivenessChange={setEffectiveness}
+        formulationLabel={formulation.label}
+        classes={classes}
+      />
 
       <Divider sx={{ marginTop: '16px' }} />
 
@@ -560,44 +605,6 @@ export const KOVaccineCoverageGraph = ({ showFilter, setShowFilter, filterButton
         classes={classes}
       />
 
-      <Divider sx={{ marginTop: '16px' }} />
-
-      {/* ── Coverage by country, region and income ──────────────────────── */}
-      <CoverageMap
-        items={rawData}
-        countryOf={item => item.COUNTRY_ONLY}
-        isTypeable={typeable}
-        isCovered={covers}
-        formulationLabel={formulation.label}
-        classes={classes}
-      />
-
-      <Divider sx={{ marginTop: '16px' }} />
-
-      <CoverageByGroup
-        items={rawData}
-        countryOf={item => item.COUNTRY_ONLY}
-        isTypeable={typeable}
-        isCovered={covers}
-        formulationLabel={formulation.label}
-        classes={classes}
-      />
-
-      <Divider sx={{ marginTop: '16px' }} />
-
-      {/* ── Avertable resistant burden ──────────────────────────────────── */}
-      <AvertableBurden
-        items={rawData}
-        isTypeable={typeable}
-        isCovered={covers}
-        burdens={burdenOptions}
-        burdenKey={burdenKey}
-        onBurdenChange={setBurdenKey}
-        effectiveness={effectiveness}
-        onEffectivenessChange={setEffectiveness}
-        formulationLabel={formulation.label}
-        classes={classes}
-      />
       <Divider sx={{ marginTop: '16px' }} />
 
       {/* ── Vaccine-type vs non-vaccine-type resistance ─────────────────── */}
