@@ -897,10 +897,5 @@
       "barplot": "Bar plot",
       "barplotNoData": "No data available for this organism."
     }
-  },
-  "vaccineCoverage": {
-    "title": "AMR Vaccine",
-    "subtitleSP": "Which circulating pneumococcal serotypes each conjugate vaccine would cover, and whether the covered types are the resistant ones.",
-    "subtitleKP": "Which circulating Klebsiella O serogroups the O-antigen vaccine candidates would cover, and whether the covered genomes are the resistant ones."
   }
 }

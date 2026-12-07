@@ -65,8 +65,7 @@ export function whoPhenotypicFor(organism) {
 
 /**
  * Where each stream comes from, for the help icons. Shaped for
- * CitationTooltip, which takes either a key into the vaccine REFERENCES table
- * or an object like these.
+ * CitationTooltip, which takes an object like these.
  */
 export const DATA_SOURCES = {
   genomes: {
@@ -237,9 +236,7 @@ export function buildAvailability({ genomeRows, phenotypicByIndicator = {}, cons
 
   countries.sort(
     (a, b) =>
-      b.streams - a.streams ||
-      b.sharedYearsQualifying.length - a.sharedYearsQualifying.length ||
-      b.genomes - a.genomes,
+      b.streams - a.streams || b.sharedYearsQualifying.length - a.sharedYearsQualifying.length || b.genomes - a.genomes,
   );
 
   return {

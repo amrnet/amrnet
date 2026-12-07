@@ -331,8 +331,20 @@ export const Map = () => {
       dataview = ` (${selectedLineages.join(', ')})`;
     }
 
-    const mapViewKey = mapViewToTranslationKey[mapView] || mapView;
-    return t('dashboard.globalOverviewLabel', { dataview, mapView: t(`dashboard.mapViews.${mapViewKey}`) });
+    // `mapView` is '' on first paint (the slice's initial state) and again for
+    // a tick after every organism switch, because Dashboard resets it before
+    // setOrganismSpecificConfig dispatches the default. Without a fallback t()
+    // is handed the bare prefix 'dashboard.mapViews.', finds no entry and
+    // echoes the key, which is what printed "Global Overview:
+    // dashboard.mapViews." on the dashboard. 'Resistance prevalence' is the
+    // default every organism is given, so it is also the honest placeholder.
+    const mapViewKey = mapViewToTranslationKey[mapView] || mapView || 'resistancePrevalence';
+    return t('dashboard.globalOverviewLabel', {
+      dataview,
+      // defaultValue keeps a future map view that has no translation entry
+      // from printing its raw key: it falls back to the readable value.
+      mapView: t(`dashboard.mapViews.${mapViewKey}`, { defaultValue: mapView }),
+    });
   }, [organism, datasetKP, dataset, selectedLineages, mapView, pathovar, t]);
 
   return (
