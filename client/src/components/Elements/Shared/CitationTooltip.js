@@ -1,19 +1,18 @@
 import { InfoOutlined } from '@mui/icons-material';
 import { Box, Link, Tooltip, Typography } from '@mui/material';
-import { REFERENCES } from '../../../util/vaccineCoverage';
 
 /**
  * A help icon that names the source of whatever it sits next to.
  *
- * Every number in the Vaccine Coverage panel that comes from the literature
- * rather than from our own data carries one of these, so a reader never has to
- * guess where a serotype list or a coverage definition came from.
+ * Anything on the dashboard that comes from an outside source rather than
+ * from our own data carries one of these, so a reader never has to guess
+ * where a figure or a definition came from.
  *
- * @param reference  key into REFERENCES, or a {label, detail, url} object
+ * @param reference  a {label, detail, url} object
  * @param extra      optional extra sentence shown above the citation
  */
 export const CitationTooltip = ({ reference, extra, size = 'small', sx }) => {
-  const ref = typeof reference === 'string' ? REFERENCES[reference] : reference;
+  const ref = reference;
   if (!ref) return null;
 
   return (

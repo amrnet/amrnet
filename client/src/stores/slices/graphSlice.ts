@@ -6,7 +6,6 @@ interface CollapsesModel {
   all: boolean;
   continentP: boolean;
   insights: boolean;
-  vaccine: boolean;
 }
 
 interface KOYearsDataModel {
@@ -106,7 +105,6 @@ const initialState: GraphState = {
     map: true,
     continentP: false,
     insights: false,
-    vaccine: false,
   },
   countriesForFilter: [],
   genotypesYearData: [],

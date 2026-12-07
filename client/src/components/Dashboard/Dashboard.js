@@ -120,7 +120,6 @@ import { shigeGenotypeLabel } from '../../util/shigeLincode';
 import { getContinentGraphCard } from '../../util/graphCards';
 import { DEV_ONLY_ORGANISMS } from '../../util/organismsCards';
 import { AMRInsights } from '../Elements/AMRInsights';
-import { VaccineCoverage } from '../Elements/VaccineCoverage';
 import { ContinentGraphs } from '../Elements/ContinentGraphs';
 import { FloatingGlobalFilters } from '../Elements/FloatingGlobalFilters';
 import GenotypeLoadingIndicator from '../Elements/GenotypeLoadingIndicator';
@@ -2025,9 +2024,6 @@ export const DashboardPage = () => {
         {/* <SelectCountry /> */}
         <Graphs />
         <ContinentGraphs />
-        {/* 'AMR Vaccine' sits above AMR Insights. Dev-only, and the panel
-            renders nothing for organisms without a vaccine framing. */}
-        {!isProduction() && <VaccineCoverage />}
         {/* AMR Insights tab is dev-only until validated for production. */}
         {!isProduction() && <AMRInsights />}
         {/* <ContinentPathotypeGraphs /> */}
