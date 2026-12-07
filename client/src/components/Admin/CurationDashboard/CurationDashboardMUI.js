@@ -103,6 +103,39 @@ const useStyles = makeStyles(theme => ({
     padding: '10px 14px',
     minWidth: '180px',
   },
+  pipeline: {
+    marginTop: '20px',
+    border: '1px solid #e9e9e9',
+    borderRadius: '12px',
+    '&:before': { display: 'none' },
+  },
+  pipelineGrid: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '28px',
+  },
+  pipelineCol: {
+    flex: '1 1 320px',
+    minWidth: 0,
+  },
+  pipelineList: {
+    margin: 0,
+    paddingLeft: '18px',
+    fontSize: '0.8rem',
+    color: theme.palette.text.secondary,
+    '& li': { marginBottom: '2px' },
+    '& code': {
+      fontSize: '0.75rem',
+      background: '#f3f3f3',
+      padding: '1px 4px',
+      borderRadius: '4px',
+    },
+  },
+  ruleChips: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '6px',
+  },
   versionBoxLive: {
     border: `1px solid ${theme.palette.primary.main}`,
     background: 'rgba(31, 187, 211, 0.08)',
