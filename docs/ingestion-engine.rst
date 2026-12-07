@@ -3,14 +3,15 @@ Ingestion engine (design)
 
 .. note::
 
-   This is a design, and it is partly built. Stages 3 to 5 — harmonise,
-   catalogue, publish and rollback — exist under ``engine/`` with tests.
-   Stages 1 and 2, the download and the raw artifact, do not.
+   This is a design, and it is partly built. Stages 1 and 3 to 5 — download,
+   harmonise, catalogue, publish and rollback — exist under ``engine/`` with
+   tests. Stage 2, the raw artifact in object storage, does not.
 
    The curation page at ``#/admin`` is wired to what exists: live genome
-   counts, the version history and Restore are real. The parts that need the
-   download stage say so on the card rather than showing a figure. The
-   record editor it replaced moved to ``#/admin/records``.
+   counts, upstream counts, the version history and Restore are real. The
+   parts that need the harmonisation dry run say so on the card rather than
+   showing a figure. The record editor it replaced moved to
+   ``#/admin/records``.
 
 Why
 ---
@@ -198,6 +199,52 @@ Failed QC is excluded.
    failed QC. ``report_parser.py`` does record a ``QC`` column, so the
    information is available; the filter is simply missing.
 
+   ``engine/download/`` applies both halves. It filters on the downloaded
+   record rather than in the search, so the raw artifact still holds every
+   genome and the exclusion is a decision the stage records — its report
+   carries a ``failedQc`` count — rather than data dropped before anyone can
+   audit it. A genome whose QC state cannot be read is treated as not passing,
+   so a shape change upstream shows up as genomes going missing rather than as
+   failed-QC genomes reaching the dashboard.
+
+Counting what is upstream
+-------------------------
+
+``scripts/check-upstream.js`` is the scheduled half of the curator's loop. It
+writes one ``upstream_checks`` document per organism and touches no genome
+data: for Pathogenwatch it reads ``meta.count`` off a one-record search, and
+for Enterobase it asks for one record and reports whatever total the response
+carries.
+
+Each check records how far it can be trusted, because the two sources differ
+in a way that matters:
+
+``scope: 'collection'``
+    Pathogenwatch. The count is this organism's alone, so the page shows the
+    difference against what is live.
+
+``scope: 'database'``
+    Enterobase. The count covers the whole database, which stage 4 later
+    splits into several AMRnet collections, so subtracting one collection's
+    live total from it would be meaningless. The page shows the figure and
+    draws no difference from it.
+
+``approximate: true``
+    The figure is an upper bound. K. pneumoniae is counted before the
+    failed-QC filter, which has no verified expression in the search API, so
+    the publishable total is lower. The page renders this as ``≈ + N``.
+
+A count Enterobase will not supply is recorded as ``null`` with the reason,
+not as zero. The page then says "no count available" rather than implying the
+database is empty.
+
+An organism whose upstream credential is unset is skipped and reported. A run
+that could check nothing exits non-zero, so a scheduler notices.
+
+Credentials are ``PATHOGENWATCH_API_KEY``, ``ENTEROBASE_API_TOKEN`` and
+``ENTEROBASE_ECOLI_API_TOKEN``, read from the environment with no defaults —
+see ``.env.example``.
+
 Publishing and rollback
 -----------------------
 
@@ -282,10 +329,13 @@ What is missing:
   confirmed``.
 * **Harmonisation.** The ``Harmonize/`` directory is empty. Every rule in
   `Harmonisation rules`_ is unimplemented.
-* **The QC filter** for K. pneumoniae, above.
-* **Counting without downloading.** The scheduled check needs a cheap count.
-  Pathogenwatch exposes a ``stats`` endpoint; Enterobase can answer a count
-  query. Neither currently has a code path that stops at the count.
+* **Stage 2 entirely.** Nothing is written to object storage, so a published
+  version cannot yet be traced back to the bytes it came from.
+* **A live API run.** ``engine/download/`` is written against the request and
+  response shapes ``pf-webspyder`` relies on, and tested against those shapes
+  with an injected fetch. It has never been run against either service: the
+  Pathogenwatch key is awaiting rotation and no Enterobase token was
+  available. Confirm a real response before trusting a published figure.
 
 Before reusing this code
 ------------------------

@@ -43,9 +43,12 @@ const Stat = ({ label, value, meta, classes }) => (
 /**
  * The box where the "+ N new genomes" figure goes.
  *
- * Until the download stage exists there is nothing upstream to compare
- * against, so this says so rather than showing a zero that would read as "you
- * are up to date".
+ * Three states, and which one shows depends on what the upstream check could
+ * honestly establish:
+ *
+ *   no check yet      nothing has been compared
+ *   database-wide     a figure, but not one to subtract a collection from
+ *   collection        a real difference
  */
 const UpdateBox = ({ card, classes }) => {
   if (!card.upstream) {
@@ -53,8 +56,23 @@ const UpdateBox = ({ card, classes }) => {
       <Box className={classes.deltaUnknown}>
         <Typography variant="subtitle1">Not checked yet</Typography>
         <Typography className={classes.statMeta}>
-          Upstream checks need the download stage, which is not built yet. Nothing here is out of date — it has simply
-          never been compared.
+          Nothing here is out of date — it has simply never been compared. Run the upstream check to populate this.
+        </Typography>
+      </Box>
+    );
+  }
+
+  // An Enterobase count covers a whole database, which the catalogue stage
+  // later splits into several AMRnet collections. Subtracting one collection's
+  // live total from it would produce a confident, wrong number.
+  if (card.upstream.scope !== 'collection' || card.upstream.count === null) {
+    return (
+      <Box className={classes.deltaUnknown}>
+        <Typography variant="subtitle1">
+          {card.upstream.count === null ? 'No count available' : `${n(card.upstream.count)} upstream`}
+        </Typography>
+        <Typography className={classes.statMeta}>
+          {card.upstream.note || 'This figure covers more than this collection, so no difference is shown.'}
         </Typography>
       </Box>
     );
@@ -72,8 +90,13 @@ const UpdateBox = ({ card, classes }) => {
 
   return (
     <Box className={classes.delta}>
-      <Typography className={classes.deltaHeadline}>+ {n(delta)}</Typography>
+      <Typography className={classes.deltaHeadline}>
+        {card.upstream.approximate ? '≈ ' : ''}+ {n(delta)}
+      </Typography>
       <Typography variant="body2">new genomes upstream</Typography>
+      {card.upstream.approximate && card.upstream.note ? (
+        <Typography className={classes.statMeta}>{card.upstream.note}</Typography>
+      ) : null}
       {card.pending ? (
         <Box className={classes.deltaSplit}>
           <Box>
@@ -180,7 +203,7 @@ const OrganismCard = ({ card, classes, onRestore, busy }) => (
       </Box>
 
       <Box className={classes.actions}>
-        <Button variant="contained" className={classes.primaryButton} disabled title="Needs the download stage">
+        <Button variant="contained" className={classes.primaryButton} disabled title="Needs the harmonisation dry run">
           Review update
         </Button>
         <Button variant="outlined" sx={{ minHeight: '46px' }} component={Link} to="/admin/records">
@@ -284,9 +307,10 @@ export const CurationDashboard = () => {
       ) : null}
 
       <Alert severity="info" className={classes.statusNote}>
-        Live genome counts, the version history and Restore are live. Upstream counts and update review need the
-        download stage of the ingestion engine, which is not built yet — those parts of each card say so rather than
-        showing a figure.
+        Live genome counts, the version history and Restore are live. Upstream counts come from the scheduled check and
+        appear once it has run with upstream credentials configured. Reviewing and publishing an update still needs the
+        harmonisation dry run, so &ldquo;Review update&rdquo; is disabled — each card says what it knows rather than
+        showing a figure it does not.
       </Alert>
 
       {cards.length === 0 && !error ? (

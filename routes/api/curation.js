@@ -102,7 +102,19 @@ router.get('/overview', requireCurator, async (req, res) => {
             unmanaged: genomes > 0 && live === null,
           },
           upstream: upstream
-            ? { count: upstream.upstreamCount, checkedAt: upstream.checkedAt, source: upstream.source ?? null }
+            ? {
+                count: upstream.upstreamCount,
+                checkedAt: upstream.checkedAt,
+                source: upstream.source ?? null,
+                // 'collection' means the count is this organism's alone and a
+                // delta against the live total is meaningful. 'database' means
+                // it covers every collection the download feeds, so the page
+                // shows the figure but draws no difference from it.
+                scope: upstream.scope ?? 'collection',
+                covers: upstream.covers ?? [organism],
+                approximate: Boolean(upstream.approximate),
+                note: upstream.note ?? null,
+              }
             : null,
           pending: pending ? { ready: pending.included, excluded: pending.excluded, createdAt: pending.createdAt } : null,
           versions: releases.map(entry => ({
