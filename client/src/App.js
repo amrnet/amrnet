@@ -11,7 +11,6 @@ import { DashboardPage } from './components/Dashboard';
 import { AboutPage } from './components/About';
 import { DatabasePage } from './components/Database';
 import { DocumentationPage } from './components/Documentation';
-import { ContactPage } from './components/Contact';
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import { store } from './stores/store.js';
 import { IndexedDBProvider } from './context/IndexedDBContext';
@@ -70,7 +69,6 @@ root.render(
                 <Route path="/team" element={<AboutPage />} />
                 <Route path="/database" element={<DatabasePage />} />
                 <Route path="/documentation" element={<DocumentationPage />} />
-                <Route path="/contact" element={<ContactPage />} />
               </Routes>
             </div>
           </IndexedDBProvider>
