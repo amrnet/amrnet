@@ -66,6 +66,21 @@ const useStyles = makeStyles((_theme) => ({
       backgroundColor: 'rgba(0,0,0,0.03)',
     },
   },
+  // The per-drug totals row at the foot of the serotype x resistance matrix.
+  // Sticky to the bottom of the scroll area, mirroring the sticky header, so
+  // the totals stay readable however far down the matrix you are.
+  totalRow: {
+    display: 'flex',
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderTop: '2px solid #999',
+    marginTop: '4px',
+    paddingTop: '3px',
+    position: 'sticky',
+    bottom: 0,
+    backgroundColor: '#fff',
+    zIndex: 1,
+  },
   cell: {
     flex: '1 1 0',
     minWidth: 0,
