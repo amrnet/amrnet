@@ -179,7 +179,11 @@ export const StratifiedResistanceGraph = ({ mode = 'source' }) => {
     const finalRows = mode === 'lin' ? allRows.slice(0, topN) : allRows;
 
     return { rows: finalRows, totalRecords: rawData.length, recordsWithField: withField };
-  }, [rawData, field, drug, minN, topN, mode]);
+    // `organism` belongs in the deps: both isResistant and the shige label
+    // lookup branch on it. rawData usually changes with it, so the stale
+    // window was narrow, but switching organisms is routine now that this
+    // plot is a tab in AMR Insights.
+  }, [rawData, field, drug, minN, topN, mode, organism, isShige]);
 
   if (!canGetData) return null;
 
