@@ -1,0 +1,271 @@
+Ingestion engine (design)
+=========================
+
+.. note::
+
+   This is a design, not a description. Nothing here is built yet. It records
+   what was agreed so the work can be reviewed before it starts, and so that
+   the decisions still open are visible rather than assumed.
+
+   The layout it feeds has been mocked up at ``#/curation-preview`` and agreed.
+
+Why
+---
+
+AMRnet's databases are refreshed by hand. A curator downloads from
+Pathogenwatch or Enterobase with local scripts, cleans the metadata, and
+uploads a CSV through the admin page. The scripts live outside the repository,
+the cleaning rules live in a curator's head and on a Miro board, and the admin
+page is a diff editor that cannot say what an upload will change.
+
+The engine automates the download and the cleaning, and gives the curator a
+page that answers three questions before they commit to anything:
+
+* Is there new data for my organism?
+* How much of it survives cleaning?
+* If I publish it and it is wrong, how do I get back?
+
+The curator's loop
+------------------
+
+#. A scheduled job counts what is available upstream for each organism, and
+   stores the count. Monthly, by default.
+#. The curator opens the curation page and sees, per organism in their remit:
+   what is live, what is upstream, and the difference, split into rows that
+   pass harmonisation and rows that do not.
+#. The curator reviews the update: where the new genomes come from, the
+   exclusions grouped by rule, and what moves in the published figures.
+#. The curator publishes. The new data becomes the live version; the previous
+   version stays restorable.
+
+Nothing in this loop requires the curator to wait for a download. The counting
+step is cheap and already done by the time they arrive. The expensive work
+happens between review and publish.
+
+Stages
+------
+
+These are the stages from the ``Data lake new macro version`` frame of the
+Data_flow_AMRnet Miro board, which this design follows.
+
+**1. Ingest.** Pull from the upstream API into an unmodified artifact.
+Pathogenwatch for *S*. Typhi, K. pneumoniae and N. gonorrhoeae; Enterobase for
+the Salmonella and E. coli / Shigella databases. Nothing is interpreted at this
+stage, so that a cleaning bug never requires re-downloading.
+
+**2. Store raw.** The artifact goes to object storage, keyed by organism and
+run timestamp. This is the audit trail: any published version can be traced to
+the bytes it came from.
+
+**3. Transform.** Organism-specific harmonisation — see `Harmonisation rules`_.
+This stage is pure: raw artifact in, cleaned table plus an exclusion report
+out. Because it is pure it can be run as a **dry run**, which is what produces
+the "604 ready, 55 excluded" split on the curation page.
+
+**4. Catalogue.** The cleaned table is split into AMRnet's published
+collections. The split is not one-to-one with the upstream databases:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Upstream
+     - Filter
+     - AMRnet collection
+   * - Enterobase E. coli / Shigella
+     - by pathovar
+     - ``ecoli``
+   * - Enterobase E. coli / Shigella
+     - by pathovar, Decoli classifications
+     - ``decoli``
+   * - Enterobase E. coli / Shigella
+     - Shigella, by HC400
+     - ``shige``
+   * - Enterobase Salmonella
+     - remove *S*. Typhi and all Paratyphi
+     - ``senterica``
+   * - Enterobase Salmonella
+     - Typhimurium + Enteritidis only, by HC150
+     - ``sentericaints``
+   * - Pathogenwatch
+     - per organism
+     - ``styphi``, ``kpneumo``, ``ngono``
+
+**5. Publish.** The catalogued collections replace the live ones, as a new
+version. See `Rollback`_.
+
+Harmonisation rules
+-------------------
+
+The rules are recorded on the ``Data ingestion - Enterobase`` Miro board and
+repeated for Pathogenwatch on ``Data_flow_AMRnet``. They are summarised here;
+the board remains the source of truth until they are implemented in code, at
+which point the code becomes the source of truth and this section should point
+at it.
+
+Applied to every organism:
+
+* **Duplicates.** Sample accessions collide. Flag duplicates in a new field;
+  flagged rows are excluded from the dashboard view rather than deleted.
+* **Country.** Harmonise names. Reject blanks and non-countries:
+  ``Unknow``, ``unresolved``, ``South america``, ``Antiles``,
+  ``South-east Asia``, ``Western Asia``, ``North Africa``, ``West Africa``,
+  ``Yugoslavia``, ``Jugoslavia``, ``Poland/Hungary``, ``India/Nepal``,
+  ``India/Burma``, ``Korea``, ``Middle East``. France means Metropolitan
+  France. Guadeloupe, Réunion, Martinique and Mayotte have no geometry in the
+  World Atlas TopoJSON and cannot be drawn on the map.
+* **Dates.** Reject invalid values (``-2205``, ``0``, ``1``, ``235``, ``1200``,
+  ``1545``, ``201906``). Split into year, month and day.
+* **MLST.** Reject blank or ``-ve`` ``MLST_Achtman``.
+* **Source.** Source values are mixed into the accession column and must be
+  separated out.
+* **HC columns.** The ``d`` prefix becomes ``HC``: ``d0``…``d2850`` →
+  ``HC0``…``HC2850``.
+
+Salmonella additionally rejects invalid ``SISTR1 Serovar`` values (``-ve``,
+``NA``, ``ND``, ``-:-:-``, and the ``IIIb <n>:r:z`` patterns).
+
+Columns the engine adds: ``amrnet_id``, ``year``, ``month``, ``day``,
+``collection`` (lab contact + year), ``unique_sample``, and
+``amrnet_dashboard_view`` — ``Exclude`` when a required field (country, year,
+MLST/genotype, serotype) is blank or invalid, ``Include`` otherwise.
+
+For ``sentericaints``, HC150 maps to lineage:
+
+.. list-table::
+   :header-rows: 1
+
+   * - HC150
+     - Lineage
+   * - 305
+     - iTYM ST19-L1
+   * - 1547
+     - iTYM ST19-L3
+   * - 48
+     - iTYM ST19-L4
+   * - 9882
+     - iTYM ST313-L1
+   * - 728
+     - iTYM ST313-L2
+   * - 12675
+     - iENT CEAC
+   * - 2452
+     - iENT WAC
+
+Sources: Feasey 2016 (Enteritidis), van Puyvelde 2023 (Typhimurium).
+
+Download filters
+----------------
+
+K. pneumoniae from Pathogenwatch: projects **Always-on** *and* QC **Passed**.
+Failed QC is excluded.
+
+.. warning::
+
+   ``process_alwayson.py`` in ``pf-webspyder`` filters on ``folderId == 1``
+   (Always-on) but applies no QC filter, so it currently includes genomes that
+   failed QC. ``report_parser.py`` does record a ``QC`` column, so the
+   information is available; the filter is simply missing.
+
+Rollback
+--------
+
+A published version is immutable. Publishing writes the new data to a
+versioned collection and then switches the live pointer; rolling back switches
+it back. Nothing is overwritten in place, so a rollback cannot fail halfway
+and leave a half-published database.
+
+Two previous versions are kept, as agreed. Older raw artifacts stay in object
+storage, so a version beyond the retained two can be rebuilt by re-running the
+transform rather than re-downloading.
+
+The curation page shows the retained versions with their genome counts and a
+Restore button, so that publishing reads as a reversible act.
+
+State the engine must keep
+--------------------------
+
+The mock-up at ``#/curation-preview`` is backed by
+``client/src/components/Admin/CurationPreview/mockData.js``, which documents
+field by field what the page needs. In summary, in ``amrnet_admin``:
+
+``upstream_checks``
+    One document per organism per check: ``organism``, ``checkedAt``,
+    ``upstreamCount``, ``liveCount``, and the source checked. Written by the
+    scheduled job; read by the card's "Upstream" figure.
+
+``dry_runs``
+    The result of a transform dry run: counts of rows ready and excluded,
+    exclusions grouped by rule, country and year breakdowns, and the projected
+    change to published figures. Read by the review screen.
+
+``releases``
+    One document per published version: ``organism``, ``version``,
+    ``publishedAt``, ``publishedBy``, ``genomes``, the raw artifact key, and
+    whether it is live. Read by the version strip; written by publish and
+    rollback.
+
+What already exists
+-------------------
+
+``pf-webspyder`` (not in this repository) has most of stage 1 working:
+
+* ``orchestrator.py`` runs six steps and is scheduled on EventBridge every 15
+  days, stopping its own EC2 instance afterwards.
+* Steps 1–3 download from Pathogenwatch and Enterobase in parallel and do a
+  simple merge.
+* ``enterobase/`` has working Pathovar, Enterobase, SISTR1/SeqSero2 and AMR
+  modules.
+
+What is missing:
+
+* **Step 4** is a stub: ``# TODO: add load_mongodb equivalent for PW data once
+  schema is finalised``. What exists, ``enterobase/load_mongodb.py``, writes to
+  ``enterobase.senterica``, not to an ``amrnetdb_*`` collection.
+* **Step 5** is a stub: ``# TODO: implement API push once endpoint + auth
+  confirmed``.
+* **Harmonisation.** The ``Harmonize/`` directory is empty. Every rule in
+  `Harmonisation rules`_ is unimplemented.
+* **The QC filter** for K. pneumoniae, above.
+* **Counting without downloading.** The scheduled check needs a cheap count.
+  Pathogenwatch exposes a ``stats`` endpoint; Enterobase can answer a count
+  query. Neither currently has a code path that stops at the count.
+
+Before reusing this code
+------------------------
+
+.. warning::
+
+   ``config.py`` line 9 hardcodes a Pathogenwatch API key in plaintext. It must
+   be moved to an environment variable and the key rotated before any of
+   ``pf-webspyder`` is committed anywhere, and certainly before it is made
+   public. ``enterobase/enterobase_config.py`` already does this correctly
+   (``ENTEROBASE_API_TOKEN`` from the environment or a ``.env``) and is the
+   pattern to follow.
+
+   This repository's own convention is the same: ``AMRNET_JWT_SECRET`` and
+   ``AMRNET_ADMIN_KEY`` are read from the environment with no default, and the
+   application fails closed when they are unset.
+
+Open decisions
+--------------
+
+These need an answer before implementation, and are not assumed here.
+
+**Where the worker runs.** Today ``pf-webspyder`` runs on its own EC2 instance
+and stops itself when finished. The alternative is to run it on the AMRnet
+host. Its own instance keeps a long download from competing with the dashboard
+for memory, which matters for the large Enterobase collections, and it is
+already built that way.
+
+**How production gets the data.** Either production re-runs ingestion
+independently, or a version approved on dev is promoted to production as an
+artifact. Promotion is preferable: it means production publishes exactly the
+bytes that were reviewed, and ``deploy/promote-to-production.sh`` already moves
+code but no data, so there is a gap to fill rather than a mechanism to replace.
+
+**Whether ``amrnet_admin`` is shared between dev and production.** It currently
+lives on whichever mongod the application points at, so dev and production
+cannot see each other's curator accounts or approval records, and the two can
+drift. If a version is approved on dev and promoted, the approval record has to
+be visible to production, which argues for sharing — but that puts a
+credential store on a network path it does not have today.
