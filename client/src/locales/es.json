@@ -523,10 +523,5 @@
       "barplot": "Gráfico de barras",
       "barplotNoData": "No hay datos disponibles para este organismo."
     }
-  },
-  "vaccineCoverage": {
-    "title": "Vacuna y RAM",
-    "subtitleSP": "Qué serotipos neumocócicos circulantes cubriría cada vacuna conjugada, y si los tipos cubiertos son los resistentes.",
-    "subtitleKP": "Qué serogrupos O de Klebsiella circulantes cubrirían los candidatos a vacuna de antígeno O, y si los genomas cubiertos son los resistentes."
   }
 }
