@@ -122,8 +122,11 @@ export const defaultDrugsForDrugResistanceGraphSA = [
 // S. pneumoniae drug list
 export const drugsSP = drugRulesSP.map(x => x.key);
 
-// Per review, the S. pneumoniae AMR trends plot opens on Erythromycin.
-export const defaultDrugsForDrugResistanceGraphSP = drugsSP;
+// Per review, the S. pneumoniae AMR trends plot opens on Erythromycin. Keep
+// this a single drug: `drugsSP` includes Pansusceptible, which DrugResistanceGraph
+// plots as its own series, so defaulting to the whole list opens the plot on
+// seven drugs plus a susceptibility line. Dashboard.js carries the same note.
+export const defaultDrugsForDrugResistanceGraphSP = ['Erythromycin'];
 
 export const drugAcronyms = {
   'Ampicillin/Amoxicillin': 'AMP/AMX',

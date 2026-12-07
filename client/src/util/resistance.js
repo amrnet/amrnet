@@ -163,10 +163,8 @@ export function getResistantDrugs(genome, organism, { includeNested = false } = 
         return false;
       };
 
-const isResistant = drug.every ? drug.rules.every(matchRule) : drug.rules.some(matchRule);
-
-
-if (isResistant) resistant.add(drug.name);
+      const isResistant = drug.every ? drug.rules.every(matchRule) : drug.rules.some(matchRule);
+      if (isResistant) resistant.add(drug.name);
     });
   } else if (organism === 'saureus') {
     drugRulesSA.forEach(rule => {
