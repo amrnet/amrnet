@@ -20,6 +20,7 @@
 import express from 'express';
 import { CURATABLE_ORGANISMS, CURATOR_DB } from '../../config/curators.js';
 import connectDB from '../../config/db.js';
+import { describePipeline } from '../../engine/describe.js';
 import { ORGANISM_SOURCE } from '../../engine/harmonise/columns.js';
 import { listReleases, rollback } from '../../engine/publish/index.js';
 import { requireCurator, requireOrganismCurator } from '../../middleware/curatorAuth.js';
@@ -117,6 +118,10 @@ router.get('/overview', requireCurator, async (req, res) => {
               }
             : null,
           pending: pending ? { ready: pending.included, excluded: pending.excluded, createdAt: pending.createdAt } : null,
+          // What the engine does to this organism, read from the engine
+          // itself: which columns harmonisation reads and adds, which rules
+          // can exclude a genome, and how the catalogue stage sorts it.
+          pipeline: describePipeline(organism),
           versions: releases.map(entry => ({
             version: entry.version,
             publishedAt: entry.publishedAt,

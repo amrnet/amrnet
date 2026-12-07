@@ -1,4 +1,8 @@
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
   Alert,
   Box,
   Button,
@@ -170,6 +174,91 @@ const Versions = ({ card, classes, onRestore, busy }) => {
   );
 };
 
+/**
+ * What the engine does to this organism: harmonisation, then classification.
+ *
+ * Both halves are generated from the engine's own modules, so the page cannot
+ * describe rules the pipeline does not actually apply.
+ */
+const Pipeline = ({ card, classes }) => {
+  const p = card.pipeline;
+  if (!p) return null;
+
+  return (
+    <Accordion className={classes.pipeline} disableGutters elevation={0}>
+      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+        <Typography className={classes.statLabel}>What the engine does to this dataset</Typography>
+      </AccordionSummary>
+      <AccordionDetails>
+        <Box className={classes.pipelineGrid}>
+          <Box className={classes.pipelineCol}>
+            <Typography variant="subtitle2" gutterBottom>
+              1 · Harmonised on ingestion
+            </Typography>
+            <Typography className={classes.statMeta} gutterBottom>
+              Reads {p.harmonise.columnsRead.length} columns from{' '}
+              {p.source === 'enterobase' ? 'Enterobase' : 'Pathogenwatch'} and adds {p.harmonise.derived.length} of its
+              own.
+            </Typography>
+            <Box component="ul" className={classes.pipelineList}>
+              {p.harmonise.derived.map(d => (
+                <li key={d.name}>
+                  <code>{d.name}</code> — {d.description}
+                </li>
+              ))}
+            </Box>
+            <Typography variant="subtitle2" sx={{ marginTop: '12px' }} gutterBottom>
+              Excluded when
+            </Typography>
+            <Box className={classes.ruleChips}>
+              {p.harmonise.exclusions.map(rule => (
+                <Chip key={rule.id} size="small" variant="outlined" label={rule.label} />
+              ))}
+            </Box>
+            <Typography className={classes.statMeta} sx={{ marginTop: '8px' }}>
+              Excluded genomes are kept and flagged, not dropped, so an exclusion can be reviewed and reversed.
+            </Typography>
+          </Box>
+
+          <Box className={classes.pipelineCol}>
+            <Typography variant="subtitle2" gutterBottom>
+              2 · Classified after ingestion
+            </Typography>
+            {p.classify ? (
+              <>
+                <Typography className={classes.statMeta} gutterBottom>
+                  Cut from the <b>{p.classify.database}</b> download, which is harmonised once and then split.
+                </Typography>
+                <Typography variant="body2" gutterBottom>
+                  <b>In this collection:</b> {p.classify.describes}
+                </Typography>
+                <Typography variant="body2" gutterBottom>
+                  <b>Lineage:</b> {p.classify.lineageDescription}
+                </Typography>
+                {p.classify.siblings.length > 0 ? (
+                  <Typography className={classes.statMeta}>
+                    Same download also yields {p.classify.siblings.join(' and ')}.
+                  </Typography>
+                ) : null}
+                {p.classify.overlaps.length > 0 ? (
+                  <Alert severity="warning" sx={{ marginTop: '10px' }}>
+                    {p.classify.overlaps.join(' and ')} overlap: EIEC belongs to both. The collections are not a
+                    partition, so their totals do not add up to the download.
+                  </Alert>
+                ) : null}
+              </>
+            ) : (
+              <Typography className={classes.statMeta}>
+                No split. One Pathogenwatch download is already one AMRnet collection.
+              </Typography>
+            )}
+          </Box>
+        </Box>
+      </AccordionDetails>
+    </Accordion>
+  );
+};
+
 const OrganismCard = ({ card, classes, onRestore, busy }) => (
   <Card className={classes.card}>
     <CardContent sx={{ padding: '28px !important' }}>
@@ -212,6 +301,8 @@ const OrganismCard = ({ card, classes, onRestore, busy }) => (
       </Box>
 
       <Versions card={card} classes={classes} onRestore={v => onRestore(card, v)} busy={busy} />
+
+      <Pipeline card={card} classes={classes} />
     </CardContent>
   </Card>
 );
@@ -352,6 +443,7 @@ export const CurationDashboard = () => {
 const cardShape = PropTypes.object;
 Stat.propTypes = { label: PropTypes.string, value: PropTypes.node, meta: PropTypes.node, classes: PropTypes.object };
 UpdateBox.propTypes = { card: cardShape, classes: PropTypes.object };
+Pipeline.propTypes = { card: cardShape, classes: PropTypes.object };
 Versions.propTypes = { card: cardShape, classes: PropTypes.object, onRestore: PropTypes.func, busy: PropTypes.bool };
 OrganismCard.propTypes = {
   card: cardShape,

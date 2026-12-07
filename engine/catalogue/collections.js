@@ -101,6 +101,8 @@ const stOf = (row, columns) => str(row[columns.mlst]);
 export const ENTEROBASE_COLLECTIONS = {
   ecoli: {
     database: 'ecoli',
+    describes: 'Every genome in the download that is not Shigella.',
+    lineageDescription: 'Labelled by 7-locus sequence type (ST).',
     // The E. coli dashboard is E. coli; Shigella has its own collection.
     belongs: (row, columns) => !isShigella(row, columns),
     // "Lineages are labeled by 7-locus sequence type (ST)." — docs/ecoli.rst
@@ -112,6 +114,8 @@ export const ENTEROBASE_COLLECTIONS = {
 
   decoli: {
     database: 'ecoli',
+    describes: `Genomes carrying a diarrhoeagenic pathotype (${DECOLI_PATHOTYPES.join(', ')}).`,
+    lineageDescription: 'Labelled by the pathovar followed by the 7-locus ST.',
     belongs: (row, columns) => pathotypesOf(row, columns).length > 0,
     // "labeled by the pathovar followed by the (7-locus) ST" — docs/decoli.rst
     lineage: (row, columns) => {
@@ -124,6 +128,9 @@ export const ENTEROBASE_COLLECTIONS = {
 
   shige: {
     database: 'ecoli',
+    describes: 'Shigella genomes, plus EIEC — which is also in Diarrhoeagenic E. coli, so the two overlap.',
+    lineageDescription:
+      "S. sonnei is monophyletic and labelled 'S. sonnei'. Other Shigella are labelled by species and HC400 cluster. EIEC is labelled by ST.",
     belongs: (row, columns) => isShigella(row, columns) || pathotypesOf(row, columns).includes('EIEC'),
     // "S. sonnei are monophyletic and labelled as lineage 'S. sonnei'. For
     //  other Shigella, lineages are labeled by the species followed by the
@@ -143,6 +150,9 @@ export const ENTEROBASE_COLLECTIONS = {
 
   senterica: {
     database: 'senterica',
+    describes:
+      `S. enterica subsp. enterica (HC2850=${SUBSP_ENTERICA_HC2850}), excluding the typhoidal serovars (${TYPHOIDAL_SEROVARS.join(', ')}).`,
+    lineageDescription: 'Labelled by 7-locus sequence type (ST).',
     // "all genomes classified as S. enterica subsp. enterica (HC2850=2), and
     //  excluding all genomes with predicted serotype Typhi or Paratyphi
     //  A/B/C" — docs/senterica.rst
@@ -160,6 +170,9 @@ export const ENTEROBASE_COLLECTIONS = {
 
   sentericaints: {
     database: 'senterica',
+    describes: `Invasive non-typhoidal serotypes (${INTS_SEROVARS.join(', ')}).`,
+    lineageDescription:
+      'Named from HC150, and for ST313-L2 from HC150 and HC50 together. HC levels name the lineage; they do not decide membership.',
     // "currently includes all genomes identified as serotype Typhimurium or
     //  Enteritidis" — docs/sentericaints.rst. HC150 names the lineage; it does
     //  not decide membership.
