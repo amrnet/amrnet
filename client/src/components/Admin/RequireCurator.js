@@ -2,7 +2,6 @@ import { Box, CircularProgress } from '@mui/material';
 import axios from 'axios';
 import PropTypes from 'prop-types';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { API_ENDPOINT } from '../../constants';
 import { clearCuratorSession, curatorAuthConfig, getCuratorProfile, getCuratorToken } from '../../services/curatorAuth';
 import { CuratorLogin } from './CuratorLogin';
 
@@ -51,7 +50,7 @@ export const RequireCurator = ({ children }) => {
     }
 
     axios
-      .get(`${API_ENDPOINT}admin/auth/me`, curatorAuthConfig())
+      .get('/api/admin/auth/me', curatorAuthConfig())
       .then(res => {
         if (cancelled) return;
         setCurator(res.data?.curator || getCuratorProfile());
@@ -78,7 +77,7 @@ export const RequireCurator = ({ children }) => {
     setStatus('signed-out');
     // Best effort: clears the cookie on same-origin deployments. The token is
     // stateless, so discarding our copy above is what ends the session.
-    axios.post(`${API_ENDPOINT}admin/auth/logout`, {}, config).catch(() => {});
+    axios.post('/api/admin/auth/logout', {}, config).catch(() => {});
   }, []);
 
   const handleSignedIn = useCallback(profile => {

@@ -1,7 +1,6 @@
 import { MainLayout } from '../Layout';
 import { useStyles } from './ContactMUI';
 import TextField from '@mui/material/TextField';
-import { API_ENDPOINT } from '../../constants';
 import { Card, CardContent } from '@mui/material';
 // import { Footer } from '../Elements/Footer'; // Unused import
 import LoadingButton from '@mui/lab/LoadingButton/LoadingButton';
@@ -25,7 +24,7 @@ export const ContactPage = () => {
   const [formValues, setFormValues] = useState(defaultValues);
   const [formErrors, setFormErrors] = useState({});
 
-  const handleChange = (e) => {
+  const handleChange = e => {
     const value = e.target.value;
     const name = e.target.name;
 
@@ -36,7 +35,7 @@ export const ContactPage = () => {
     const errors = {};
     const required = 'This field is required.';
 
-    requiredValues.forEach((key) => {
+    requiredValues.forEach(key => {
       if (!formValues[key]) {
         errors[key] = required;
       }
@@ -52,7 +51,7 @@ export const ContactPage = () => {
       try {
         setLoading(true);
 
-        await axios.post(`${API_ENDPOINT}email`, formValues);
+        await axios.post('/api/email', formValues);
         setFormValues(defaultValues);
         window.alert('Message successfully sent!');
       } catch (error) {

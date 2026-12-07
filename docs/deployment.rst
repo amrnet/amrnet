@@ -51,7 +51,10 @@ Development Environment
         AMRNET_JWT_SECRET=
 
         # Development settings
-        REACT_APP_API_URL=http://localhost:8080/api/
+        # The client calls the API at a relative ``/api`` path, so no API URL is
+        # configured here. In development the CRA dev server proxies ``/api`` to
+        # the Express port via the ``proxy`` field in ``client/package.json``;
+        # in production the client is served from the same origin as the API.
         ENABLE_DEBUG_LOGS=true
 
     See ``.env.example`` for the full list, including ``AMRNET_ADMIN_KEY``.

@@ -42,7 +42,6 @@ import LZString from 'lz-string';
 import PropTypes from 'prop-types';
 import React, { useEffect, useState } from 'react';
 import { Circles } from 'react-loader-spinner';
-import { API_ENDPOINT } from '../../constants';
 import { curatorAuthConfig, isAuthError } from '../../services/curatorAuth';
 import './index.css';
 import { useCurator } from './RequireCurator';
@@ -258,7 +257,7 @@ export const AdminPage = () => {
   // Delete chosen change
   async function deleteChange() {
     axios
-      .post(`${API_ENDPOINT}mongo/deleteChange`, { id: currentChange - 1 }, curatorAuthConfig())
+      .post('/api/mongo/deleteChange', { id: currentChange - 1 }, curatorAuthConfig())
       .then(res => {
         getChangeData(res.data);
         setCurrentData(0);
@@ -276,7 +275,7 @@ export const AdminPage = () => {
     setStartProgress(true);
     setLoading(true);
     return await axios
-      .get(`${API_ENDPOINT}mongo/checkForChanges`, curatorAuthConfig())
+      .get('/api/mongo/checkForChanges', curatorAuthConfig())
       .then(async res => {
         if (res.data.Status === 'Changes') {
           await resetChanges();
@@ -438,7 +437,7 @@ export const AdminPage = () => {
       }
       axios
         .post(
-          `${API_ENDPOINT}mongo/upload/admin`,
+          '/api/mongo/upload/admin',
           {
             data: LZString.compress(JSON.stringify(parts[parts.length - 1])),
             parts: times,
@@ -449,7 +448,7 @@ export const AdminPage = () => {
         .then(res => {
           if (res.data !== '' && res.data.Status === 'Uploaded') {
             axios
-              .get(`${API_ENDPOINT}mongo/download`)
+              .get('/api/mongo/download')
               .then(async () => {
                 await checkChanges();
                 setResultMessage('Upload and download completed!');
@@ -491,7 +490,7 @@ export const AdminPage = () => {
   // Main function to get data for all the admin page
   async function getData() {
     await axios
-      .get(`${API_ENDPOINT}file/databaseLog`, curatorAuthConfig())
+      .get('/api/file/databaseLog', curatorAuthConfig())
       .then(res => {
         const data = res.data;
 

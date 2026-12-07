@@ -2,7 +2,6 @@ import { Alert, Box, Button, CircularProgress, Paper, TextField, Typography } fr
 import axios from 'axios';
 import PropTypes from 'prop-types';
 import React, { useEffect, useState } from 'react';
-import { API_ENDPOINT } from '../../constants';
 import { setCuratorSession } from '../../services/curatorAuth';
 
 /**
@@ -30,7 +29,7 @@ export const CuratorLogin = ({ onSignedIn }) => {
     let cancelled = false;
 
     axios
-      .get(`${API_ENDPOINT}admin/auth/status`)
+      .get('/api/admin/auth/status')
       .then(res => {
         if (!cancelled) {
           setConfigured(res.data?.configured !== false);
@@ -58,7 +57,7 @@ export const CuratorLogin = ({ onSignedIn }) => {
     setSubmitting(true);
 
     try {
-      const res = await axios.post(`${API_ENDPOINT}admin/auth/login`, {
+      const res = await axios.post('/api/admin/auth/login', {
         username: username.trim(),
         password,
       });
