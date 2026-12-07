@@ -7,7 +7,7 @@ import reportWebVitals from './reportWebVitals';
 import { createTheme, ThemeProvider } from '@mui/material';
 import { Provider } from 'react-redux';
 import { AdminPage, RequireCurator } from './components/Admin';
-import { CurationPreview } from './components/Admin/CurationPreview';
+import { CurationDashboard } from './components/Admin/CurationDashboard';
 import { DashboardPage } from './components/Dashboard';
 import { AboutPage } from './components/About';
 import { DatabasePage } from './components/Database';
@@ -54,25 +54,26 @@ root.render(
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/dashboard" element={<DashboardPage />} />
-                {/* The admin dashboard can rewrite the databases, so it is behind a
+                {/* The admin pages can rewrite the databases, so they are behind a
                     curator sign-in. The server gates the endpoints themselves;
-                    this keeps the page from loading for visitors who cannot use it. */}
+                    this keeps the pages from loading for visitors who cannot use them.
+
+                    /admin is the curation dashboard, which is what a curator comes
+                    here for; the per-record CSV editor sits behind it at
+                    /admin/records, reached from the dashboard's "Edit records". */}
                 <Route
                   path="/admin"
                   element={
                     <RequireCurator>
-                      <AdminPage />
+                      <CurationDashboard />
                     </RequireCurator>
                   }
                 />
-                {/* Layout mock-up for the curation dashboard, behind the same
-                    sign-in as /admin. Mock data only; remove once the real
-                    page replaces it. */}
                 <Route
-                  path="/curation-preview"
+                  path="/admin/records"
                   element={
                     <RequireCurator>
-                      <CurationPreview />
+                      <AdminPage />
                     </RequireCurator>
                   }
                 />

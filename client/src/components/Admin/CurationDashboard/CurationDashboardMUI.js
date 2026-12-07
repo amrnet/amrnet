@@ -12,10 +12,9 @@ const useStyles = makeStyles(theme => ({
     alignItems: 'flex-end',
     justifyContent: 'space-between',
     gap: '16px',
-    marginBottom: '8px',
+    marginBottom: '20px',
   },
-  scheduleNote: {
-    color: theme.palette.text.secondary,
+  statusNote: {
     marginBottom: '28px',
   },
   card: {
@@ -62,7 +61,9 @@ const useStyles = makeStyles(theme => ({
     border: `2px solid ${theme.palette.primary.main}`,
     padding: '16px 20px',
   },
-  deltaUpToDate: {
+  // The same box when there is no figure to show: a quieter border, so an
+  // unchecked organism does not read as an alert.
+  deltaUnknown: {
     flex: '1 1 260px',
     borderRadius: '12px',
     border: '2px solid #e0e0e0',
@@ -94,32 +95,20 @@ const useStyles = makeStyles(theme => ({
     display: 'flex',
     flexWrap: 'wrap',
     gap: '12px',
-    marginTop: '20px',
+    marginTop: '12px',
   },
-  versionChipBox: {
+  versionBox: {
     border: '1px solid #e0e0e0',
     borderRadius: '10px',
     padding: '10px 14px',
-    minWidth: '170px',
+    minWidth: '180px',
   },
-  versionChipBoxLive: {
+  versionBoxLive: {
     border: `1px solid ${theme.palette.primary.main}`,
     background: 'rgba(31, 187, 211, 0.08)',
     borderRadius: '10px',
     padding: '10px 14px',
-    minWidth: '170px',
-  },
-  reviewGrid: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '24px',
-    marginTop: '8px',
-  },
-  reviewPanel: {
-    flex: '1 1 300px',
-  },
-  mockBanner: {
-    marginBottom: '24px',
+    minWidth: '180px',
   },
 }));
 

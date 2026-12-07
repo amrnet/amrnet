@@ -42,6 +42,7 @@ import LZString from 'lz-string';
 import PropTypes from 'prop-types';
 import React, { useEffect, useState } from 'react';
 import { Circles } from 'react-loader-spinner';
+import { Link } from 'react-router-dom';
 import { curatorAuthConfig, isAuthError } from '../../services/curatorAuth';
 import './index.css';
 import { useCurator } from './RequireCurator';
@@ -794,7 +795,12 @@ export const AdminPage = () => {
       <div className="mainDiv-padding">
         <div className="titleActions">
           <div className="titleButtonRow">
-            <h2 className="title">MongoDB Admin Page</h2>
+            {/* This page is reached from the curation dashboard, so it needs a
+                way back: without it the only route out is editing the URL. */}
+            <Button component={Link} to="/admin" variant="text" size="small" startIcon={<KeyboardArrowLeft />}>
+              Curation
+            </Button>
+            <h2 className="title">Record editor</h2>
           </div>
           <div className="tooltipSubmitRow">
             {curator && (

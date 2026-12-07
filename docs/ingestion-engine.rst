@@ -3,11 +3,14 @@ Ingestion engine (design)
 
 .. note::
 
-   This is a design, not a description. Nothing here is built yet. It records
-   what was agreed so the work can be reviewed before it starts, and so that
-   the decisions still open are visible rather than assumed.
+   This is a design, and it is partly built. Stages 3 to 5 — harmonise,
+   catalogue, publish and rollback — exist under ``engine/`` with tests.
+   Stages 1 and 2, the download and the raw artifact, do not.
 
-   The layout it feeds has been mocked up at ``#/curation-preview`` and agreed.
+   The curation page at ``#/admin`` is wired to what exists: live genome
+   counts, the version history and Restore are real. The parts that need the
+   download stage say so on the card rather than showing a figure. The
+   record editor it replaced moved to ``#/admin/records``.
 
 Why
 ---
@@ -238,9 +241,8 @@ Restore button, so that publishing reads as a reversible act.
 State the engine must keep
 --------------------------
 
-The mock-up at ``#/curation-preview`` is backed by
-``client/src/components/Admin/CurationPreview/mockData.js``, which documents
-field by field what the page needs. In summary, in ``amrnet_admin``:
+``routes/api/curation.js`` serves the page from three collections in
+``amrnet_admin``. Only ``releases`` has a writer so far:
 
 ``upstream_checks``
     One document per organism per check: ``organism``, ``checkedAt``,
