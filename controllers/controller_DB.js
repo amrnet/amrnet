@@ -6,6 +6,7 @@ import LZString from 'lz-string';
 import path, { dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { promisify } from 'util';
+import { requireCurator, requireOrganismCurator } from '../middleware/curatorAuth.js';
 import CombinedModel from '../models/combined.js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const URI = process.env.MONGODB_URI;
@@ -13,8 +14,11 @@ const URI = process.env.MONGODB_URI;
 const execFile = promisify(execFileCallback);
 const router = express.Router();
 
-// Upload data from admin page to MongoDB
-router.post('/upload/admin', (req, res) => {
+// Upload data from admin page to MongoDB.
+// This drops the combined collection and rewrites it from the request body, so
+// it is gated on a curator session rather than reachable by anyone who knows
+// the URL.
+router.post('/upload/admin', requireCurator, (req, res) => {
   const path = './assets/database/lastClean.txt';
 
   if (req.body.current === 1) {
@@ -49,7 +53,7 @@ router.post('/upload/admin', (req, res) => {
 });
 
 // Check if there were any changes made directly in the MongoDB and update current data from the admin page
-router.get('/checkForChanges', async (req, res) => {
+router.get('/checkForChanges', requireCurator, async (req, res) => {
   let response = [];
 
   response = await CombinedModel.find().then(async comb => {
@@ -111,7 +115,7 @@ router.get('/checkForChanges', async (req, res) => {
 });
 
 // Get last date that the MongoDB was updated
-router.get('/lastUpdated', (req, res) => {
+router.get('/lastUpdated', requireCurator, (req, res) => {
   const path = './assets/database/previousDatabases.txt';
 
   const text = fs.readFileSync(path, 'utf-8');
@@ -120,7 +124,7 @@ router.get('/lastUpdated', (req, res) => {
 });
 
 // Delete specific change from the admin page
-router.post('/deleteChange', (req, res) => {
+router.post('/deleteChange', requireCurator, (req, res) => {
   const path = './assets/database/previousDatabases.txt';
   const id = req.body.id;
 
@@ -171,7 +175,10 @@ const importOrganismJsonFiles = async (organism, folderPath) => {
 };
 
 Object.entries(importRouteConfig).forEach(([organism, folderPath]) => {
-  router.get(`/import/${organism}`, async (req, res) => {
+  // Scoped to the curator responsible for this organism, not to any signed-in
+  // curator: these routes rewrite one organism's collections, and the roster
+  // assigns each dataset to a named person.
+  router.get(`/import/${organism}`, requireOrganismCurator(organism), async (req, res) => {
     try {
       await importOrganismJsonFiles(organism, folderPath);
       console.log('All data imported successfully');

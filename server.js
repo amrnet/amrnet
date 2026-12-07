@@ -14,7 +14,9 @@ import combine_files from './routes/api/combine_files.js';
 import generateFile from './routes/api/generateDataAPIsFile.js';
 import generateFileClean from './routes/api/generateDataClean.js';
 import optimized from './routes/api/optimized.js';
+import adminAuth from './routes/api/adminAuth.js';
 import apiRegistration from './routes/api/apiRegistration.js';
+import curation from './routes/api/curation.js';
 import publicApi from './routes/api/publicApi.js';
 import swaggerDocs from './routes/api/swagger.js';
 
@@ -161,6 +163,13 @@ app.get('/api/gho/:indicator', async (req, res) => {
     res.status(502).json({ error: 'Failed to fetch from WHO GHO API' });
   }
 });
+
+// Curator sign-in for the admin dashboard. There is no self-service
+// registration here: accounts are created with scripts/seed-curator.js.
+app.use('/api/admin/auth', adminAuth);
+// The curation dashboard. Every route inside is behind a curator sign-in, and
+// the per-organism ones behind that curator's remit.
+app.use('/api/admin/curation', curation);
 
 // Public API with Swagger docs and self-service registration
 app.use('/api-register', apiRegistration);
