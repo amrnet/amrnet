@@ -1,125 +1,42 @@
+import { Button, Card, CardContent, Link, Typography } from '@mui/material';
 import { MainLayout } from '../Layout';
 import { useStyles } from './ContactMUI';
-import TextField from '@mui/material/TextField';
-import { Card, CardContent } from '@mui/material';
-// import { Footer } from '../Elements/Footer'; // Unused import
-import LoadingButton from '@mui/lab/LoadingButton/LoadingButton';
-import { useState } from 'react';
-import axios from 'axios';
 
-const defaultValues = {
-  firstName: '',
-  lastName: '',
-  email: '',
-  message: '',
-};
-
-const requiredValues = ['firstName', 'lastName', 'email'];
-
-const email = new RegExp('^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$');
+// This page used to host a form that posted to /api/email. No such route has
+// ever existed on the server, so every message submitted through it was lost
+// while the page reported success. The form is removed until there is a route
+// to receive it; the main menu's "Contact" item already opens a mail client at
+// the address below, so nothing in the UI links here any more.
+const CONTACT_EMAIL = 'amrnetdashboard@gmail.com';
+const REPO_ISSUES_URL = 'https://github.com/amrnet/amrnet/issues';
 
 export const ContactPage = () => {
   const classes = useStyles();
-  const [loading, setLoading] = useState(false);
-  const [formValues, setFormValues] = useState(defaultValues);
-  const [formErrors, setFormErrors] = useState({});
-
-  const handleChange = e => {
-    const value = e.target.value;
-    const name = e.target.name;
-
-    setFormValues({ ...formValues, [name]: value });
-  };
-
-  const sendEmail = async () => {
-    const errors = {};
-    const required = 'This field is required.';
-
-    requiredValues.forEach(key => {
-      if (!formValues[key]) {
-        errors[key] = required;
-      }
-    });
-
-    if (!!formValues.email && !email.test(formValues.email)) {
-      errors.email = 'This field is invalid.';
-    }
-
-    setFormErrors(errors);
-
-    if (Object.keys(errors).length === 0) {
-      try {
-        setLoading(true);
-
-        await axios.post('/api/email', formValues);
-        setFormValues(defaultValues);
-        window.alert('Message successfully sent!');
-      } catch (error) {
-        window.alert('Error while sending message. Please try again.');
-      } finally {
-        setLoading(false);
-      }
-    }
-  };
 
   return (
     <MainLayout>
       <Card className={classes.card}>
         <CardContent className={classes.cardContent}>
-          <div className={classes.row}>
-            <TextField
-              required
-              id="firstName"
-              name="firstName"
-              label="First name"
-              fullWidth
-              variant="standard"
-              value={formValues.firstName}
-              error={!!formErrors.firstName}
-              helperText={formErrors.firstName}
-              onChange={handleChange}
-            />
-            <TextField
-              required
-              id="lastName"
-              name="lastName"
-              label="Last name"
-              fullWidth
-              variant="standard"
-              value={formValues.lastName}
-              error={!!formErrors.lastName}
-              helperText={formErrors.lastName}
-              onChange={handleChange}
-            />
-          </div>
-          <TextField
-            required
-            id="email"
-            name="email"
-            label="Email address"
-            fullWidth
-            type="email"
-            variant="standard"
-            value={formValues.email}
-            error={!!formErrors.email}
-            helperText={formErrors.email}
-            onChange={handleChange}
-          />
-          <TextField
-            id="message"
-            name="message"
-            label="Add a message"
-            fullWidth
-            variant="standard"
-            value={formValues.message}
-            onChange={handleChange}
-          />
-          <LoadingButton className={classes.submitButton} variant="contained" loading={loading} onClick={sendEmail}>
-            Submit
-          </LoadingButton>
+          <Typography variant="h5" component="h1">
+            Contact us
+          </Typography>
+          <Typography variant="body1">
+            Please email the AMRnet team at <Link href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</Link>. We are glad
+            to hear from you about the data, about working with us to curate a new organism, or about anything else on
+            the dashboard.
+          </Typography>
+          <Typography variant="body1">
+            To report a problem with the dashboard itself, please{' '}
+            <Link href={REPO_ISSUES_URL} target="_blank" rel="noopener noreferrer">
+              open an issue on GitHub
+            </Link>
+            .
+          </Typography>
+          <Button className={classes.submitButton} variant="contained" href={`mailto:${CONTACT_EMAIL}`} component="a">
+            Email the AMRnet team
+          </Button>
         </CardContent>
       </Card>
-      {/* <Footer /> */}
     </MainLayout>
   );
 };

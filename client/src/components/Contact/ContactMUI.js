@@ -1,6 +1,6 @@
 import { makeStyles } from '@mui/styles';
 
-const useStyles = makeStyles((_theme) => ({
+const useStyles = makeStyles(_theme => ({
   card: {
     '&.MuiCard-root': {
       borderRadius: '16px',
@@ -17,15 +17,6 @@ const useStyles = makeStyles((_theme) => ({
 
     '@media (max-width: 500px)': {
       padding: '24px !important',
-    },
-  },
-  row: {
-    display: 'flex',
-    justifyContent: 'center',
-    gap: '24px',
-
-    '@media (max-width: 600px)': {
-      flexDirection: 'column',
     },
   },
   submitButton: {
