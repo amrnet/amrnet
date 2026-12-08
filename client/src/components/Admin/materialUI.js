@@ -186,7 +186,7 @@ const useStyles = makeStyles({
 });
 
 // Load button from the changes table
-const ColorButton = withStyles(theme => ({
+const ColorButton = withStyles(() => ({
   root: {
     backgroundColor: 'grey',
     color: 'white',
@@ -199,7 +199,7 @@ const ColorButton = withStyles(theme => ({
 }))(Button);
 
 // 'Reset changes' and 'Add new entry' buttons
-const ColorButton3 = withStyles(theme => ({
+const ColorButton3 = withStyles(() => ({
   root: {
     backgroundColor: 'white',
     color: '#1FBBD3',
@@ -212,7 +212,7 @@ const ColorButton3 = withStyles(theme => ({
 }))(Button);
 
 // Submit changes button
-const ColorButton4 = withStyles(theme => ({
+const ColorButton4 = withStyles(() => ({
   root: {
     backgroundColor: '#1FBBD3',
     color: 'white',
@@ -224,7 +224,7 @@ const ColorButton4 = withStyles(theme => ({
 }))(Button);
 
 // Refresh button
-const ColorButton5 = withStyles(theme => ({
+const ColorButton5 = withStyles(() => ({
   root: {
     color: 'black',
     borderColor: 'black',
@@ -248,14 +248,14 @@ const StyledHeaderCell = withStyles(theme => ({
 }))(TableCell);
 
 // Wrapper for data table
-const CustomTableContainer = withStyles(theme => ({
+const CustomTableContainer = withStyles(() => ({
   root: {
     maxHeight: '600px',
   },
 }))(TableContainer);
 
 // Label for header cells from the data table with order buttons
-const CustomTableSortLabel = withStyles(theme => ({
+const CustomTableSortLabel = withStyles(() => ({
   root: {
     color: 'white',
     '&:hover': {
