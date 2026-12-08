@@ -254,7 +254,9 @@
       "qrdrPathway": "Mutaciones QRDR",
       "pmenClones": "Clones PMEN",
       "cooccurrence": "Co-ocurrencia de RAM",
-      "atbCorrelation": "Uso de AM vs Resistencia"
+      "atbCorrelation": "Uso de AM vs Resistencia",
+      "linCode": "Linajes LIN code",
+      "linGenotype": "LINcode × Genotipo"
     },
     "gvp": {
       "compareTooltip": "Compara las predicciones de resistencia derivadas del genoma de AMRnet con los datos de vigilancia fenotípica. Cada punto = un país. Puntos en la diagonal = concordancia perfecta. Barras de error = IC Wilson 95% sobre la estimación genómica.",
@@ -288,6 +290,36 @@
       "bubbleSize": "Tamaño de la burbuja ∝ número de genomas AMRnet.",
       "bubbleSizeLabel": "Tamaño de la burbuja",
       "percentagePoints": "pp"
+    },
+    "linGenotype": {
+      "linField": "Campo del LIN code",
+      "xField": "Campo de genotipo",
+      "topNLineages": "Principales linajes",
+      "topNGenotypes": "Principales genotipos",
+      "empty": "Ningún registro con LINcode y genotipo completos. Elija otro campo o compruebe que los datos se hayan cargado.",
+      "footer": "{{n}} aislados con ambos campos completos. Filas y columnas ordenadas por número de aislados."
+    },
+    "stratified": {
+      "drugLabel": "Antibiótico",
+      "stratifyByLabel": "Estratificar por",
+      "minNLabel": "N mínimo",
+      "topNLabel": "Top N",
+      "fields": {
+        "source_niche": "source_niche (amplio: Humano / Animal / Ambiente / …)",
+        "source_type": "source_type (específico: Bovino / Aviar / …)",
+        "LINcode_3": "LINcode_3 (grupos amplios)",
+        "LINcode_5": "LINcode_5 (medio)",
+        "LINcode_7": "LINcode_7 (fino)",
+        "LINcode_9": "LINcode_9 (alta resolución)",
+        "LINcode_11": "LINcode_11 (máxima resolución)"
+      },
+      "empty": "Ningún estrato de {{field}} tiene ≥{{minN}} registros. Reduzca el umbral de N mínimo o elija un estrato más amplio.",
+      "coverageLabel": "Cobertura:",
+      "coverage": "{{withField}} de {{total}} genomas ({{pct}}%) tienen un valor de {{field}}. Los registros sin metadatos quedan fuera del gráfico.",
+      "suppressLabel": "Supresión:",
+      "suppress": "Los estratos con N<{{minN}} se ocultan para que las estimaciones de prevalencia sigan siendo significativas.",
+      "typingSchemeLabel": "Esquemas de tipificación:",
+      "typingSchemeShige": "S. flexneri — FlexIt (Hawkey et al., en prensa) · S. sonnei — genotipos de Hawkey 2021 · S. dysenteriae / S. boydii — serotipo (anotación de Enterobase). Pase el cursor sobre una etiqueta para más detalles."
     }
   },
   "continentGraphs": {

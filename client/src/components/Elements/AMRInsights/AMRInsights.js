@@ -22,6 +22,8 @@ import { ATBCorrelationGraph } from '../Graphs/ATBCorrelationGraph';
 import { DataAvailabilityGraph } from '../Graphs/DataAvailabilityGraph';
 import { GeneMapGraph } from '../Graphs/GeneMapGraph';
 import { GenomicVsPhenotypicGraph } from '../Graphs/GenomicVsPhenotypicGraph';
+import { LINcodeGenotypeGraph } from '../Graphs/LINcodeGenotypeGraph';
+import { StratifiedResistanceGraph } from '../Graphs/StratifiedResistanceGraph';
 import { useStyles } from './AMRInsightsMUI';
 
 // NOTE: AMR Co-occurrence was moved to the Summary Plots section (it is a
@@ -33,6 +35,10 @@ import { useStyles } from './AMRInsightsMUI';
 // same country in the same year, and for most organisms and most countries
 // they do not. Opening on the gap states that up front, so a reader meets the
 // comparisons already knowing what they rest on.
+// Organisms EnteroBase assigns LIN codes for; the LINcode_* fields exist only
+// for these (see routes/api/api.js).
+const LINCODE_ORGANISMS = ['ecoli', 'decoli', 'shige'];
+
 const TABS = [
   {
     labelKey: 'amrInsights.tabs.dataAvailability',
@@ -60,6 +66,27 @@ const TABS = [
     value: 'GMP',
     component: <GeneMapGraph />,
     onlyFor: [],
+    hasFilter: false,
+  },
+  // The two LIN code plots. EnteroBase only assigns LIN codes for ecoli,
+  // decoli and shige, so they are hidden elsewhere — the LINcode_* fields are
+  // absent for every other organism and both plots would render empty.
+  //
+  // hasFilter is false because neither reads the shared plotting-options
+  // panel: each carries its own selectors in the card. They do follow the
+  // Global Filters, which is what rawOrganismData holds.
+  {
+    labelKey: 'amrInsights.tabs.linCode',
+    value: 'LIN',
+    component: <StratifiedResistanceGraph mode="lin" />,
+    onlyFor: LINCODE_ORGANISMS,
+    hasFilter: false,
+  },
+  {
+    labelKey: 'amrInsights.tabs.linGenotype',
+    value: 'LGT',
+    component: <LINcodeGenotypeGraph />,
+    onlyFor: LINCODE_ORGANISMS,
     hasFilter: false,
   },
 ];
@@ -133,6 +160,32 @@ export const AMRInsights = () => {
       }
       case 'GMP': // Gene map — export raw kpneumo data with gene fields
         return Array.isArray(rawOrganismData) ? rawOrganismData.slice(0, 5000) : []; // Cap at 5k rows for CSV
+      case 'LIN': // LIN code lineages — the LINcode levels the bars are grouped by
+        return Array.isArray(rawOrganismData)
+          ? rawOrganismData.map(row => ({
+              COUNTRY_ONLY: row.COUNTRY_ONLY,
+              DATE: row.DATE,
+              LINcode_3: row.LINcode_3,
+              LINcode_5: row.LINcode_5,
+              LINcode_7: row.LINcode_7,
+              LINcode_9: row.LINcode_9,
+              LINcode_11: row.LINcode_11,
+            }))
+          : [];
+      case 'LGT': // LINcode x Genotype — the two axes of the heatmap
+        return Array.isArray(rawOrganismData)
+          ? rawOrganismData.map(row => ({
+              COUNTRY_ONLY: row.COUNTRY_ONLY,
+              DATE: row.DATE,
+              LINcode_3: row.LINcode_3,
+              LINcode_5: row.LINcode_5,
+              LINcode_7: row.LINcode_7,
+              LINcode_9: row.LINcode_9,
+              LINcode_11: row.LINcode_11,
+              GENOTYPE: row.GENOTYPE,
+              Pathovar: row.Pathovar,
+            }))
+          : [];
       default:
         return [];
     }
