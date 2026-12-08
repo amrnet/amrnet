@@ -10,8 +10,15 @@
  * tests and by scripts that only want to know what is configured.
  */
 
-/** Pathogenwatch API root. */
-export const PATHOGENWATCH_URL = 'https://next.pathogen.watch';
+/**
+ * Pathogenwatch API root.
+ *
+ * next.pathogen.watch answers every request with a 307 to pathogen.watch. A
+ * download of a hundred thousand genomes makes two requests each, so going to
+ * the host that serves them saves a quarter of a million redirects and the
+ * risk that one of them drops a header on the way.
+ */
+export const PATHOGENWATCH_URL = 'https://pathogen.watch';
 
 /** Enterobase API root, version included. */
 export const ENTEROBASE_URL = 'https://enterobase.warwick.ac.uk/api/v2.0';
@@ -36,6 +43,21 @@ export const PATHOGENWATCH_ORGANISM_IDS = {
  * K. pneumoniae is curated into folders upstream: 1 is "Always-on", 2 is
  * "Archive". AMRnet publishes Always-on only. The other organisms have no
  * folder split, and downloading every genome is correct for them.
+ *
+ * .. danger::
+ *
+ *    The search API ignores this. Measured on 8 December 2026: organism 573
+ *    answers 148,535 genomes with no filter, with ``folders: [1]``, with
+ *    ``folderId: 1`` and with ``folder: [1]`` alike, while the live kpneumo
+ *    collection holds 41,926. The genome documents carry no folder field
+ *    either, so nothing downloaded can be filtered by folder afterwards, and
+ *    no folders endpoint was found by probing.
+ *
+ *    The filter is still sent, in case the API grows support for it, but it
+ *    selects nothing today. Until the Always-on membership can be read from
+ *    somewhere, a kpneumo publish would put three and a half times the
+ *    intended genomes on the dashboard. This has to be settled with the
+ *    Pathogenwatch team before kpneumo is published.
  */
 export const PATHOGENWATCH_FOLDERS = {
   kpneumo: [1],

@@ -120,7 +120,10 @@ describe('pathogenwatch', () => {
     assert.match(impl.calls[0].url, /limit=1/);
   });
 
-  it('restricts K. pneumoniae to the Always-on folder', async () => {
+  // Note: this checks only that the filter is sent. The live API ignores it —
+  // see the danger note on PATHOGENWATCH_FOLDERS — so a passing test here is
+  // not evidence that the download is restricted.
+  it('sends the Always-on folder filter for K. pneumoniae', async () => {
     const impl = fakeFetch([{ match: /search\/genomes/, reply: { meta: { count: 1 }, genomes: [] } }]);
     await countGenomes('kpneumo', { fetchImpl: impl, env: ENV });
     assert.deepEqual(JSON.parse(impl.calls[0].body), { organismId: '573', folders: [1] });
