@@ -259,7 +259,7 @@ const Pipeline = ({ card, classes }) => {
   );
 };
 
-const OrganismCard = ({ card, classes, onRestore, busy }) => (
+const OrganismCard = ({ card, classes, onRestore, onPublish, busy }) => (
   <Card className={classes.card}>
     <CardContent sx={{ padding: '28px !important' }}>
       <Box className={classes.cardHeader}>
@@ -292,8 +292,18 @@ const OrganismCard = ({ card, classes, onRestore, busy }) => (
       </Box>
 
       <Box className={classes.actions}>
-        <Button variant="contained" className={classes.primaryButton} disabled title="Needs the harmonisation dry run">
-          Review update
+        <Button
+          variant="contained"
+          className={classes.primaryButton}
+          disabled={!card.pending || busy}
+          title={
+            card.pending
+              ? `From run ${card.pending.runId}`
+              : 'No candidate release has been synced for this organism yet'
+          }
+          onClick={() => onPublish(card)}
+        >
+          {card.pending ? `Publish ${n(card.pending.ready)} genomes` : 'Nothing to publish'}
         </Button>
         <Button variant="outlined" sx={{ minHeight: '46px' }} component={Link} to="/admin/records">
           Edit records
@@ -314,6 +324,7 @@ export const CurationDashboard = () => {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(null);
   const [confirming, setConfirming] = useState(null);
+  const [publishing, setPublishing] = useState(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -362,6 +373,36 @@ export const CurationDashboard = () => {
     }
   };
 
+  // The run id goes back with the request, so the server can refuse to publish
+  // something other than what this page was showing when the button was
+  // pressed. The sync runs nightly and a tab can be open for a long time.
+  const publishUpdate = async () => {
+    const card = publishing;
+    setBusy(true);
+    try {
+      const res = await axios.post(
+        `/api/admin/curation/${card.organism}/publish`,
+        { runId: card.pending.runId },
+        curatorAuthConfig(),
+      );
+      setNotice({
+        severity: 'success',
+        text: `${card.label} is now on v${res.data.published.version} (${n(res.data.published.genomes)} genomes).`,
+      });
+      setPublishing(null);
+      await load();
+    } catch (err) {
+      if (isAuthError(err)) {
+        signOut();
+        return;
+      }
+      setNotice({ severity: 'error', text: err.response?.data?.error || 'The publish failed.' });
+      setPublishing(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (cards === null) {
     return (
       <Box className={classes.page} sx={{ textAlign: 'center', paddingTop: '80px' }}>
@@ -398,10 +439,10 @@ export const CurationDashboard = () => {
       ) : null}
 
       <Alert severity="info" className={classes.statusNote}>
-        Live genome counts, the version history and Restore are live. Upstream counts come from the scheduled check and
-        appear once it has run with upstream credentials configured. Reviewing and publishing an update still needs the
-        harmonisation dry run, so &ldquo;Review update&rdquo; is disabled — each card says what it knows rather than
-        showing a figure it does not.
+        Live genome counts, the version history, Restore and Publish are live. Publish takes the candidate release the
+        ingestion pipeline left behind, checks every file against the digest in its manifest, and replaces the live
+        collection in one step. Upstream counts come from the scheduled check and appear once it has run with upstream
+        credentials configured. A card with nothing to publish has had no candidate synced to this server yet.
       </Alert>
 
       {cards.length === 0 && !error ? (
@@ -415,8 +456,40 @@ export const CurationDashboard = () => {
           classes={classes}
           busy={busy}
           onRestore={(c, version) => setConfirming({ card: c, version })}
+          onPublish={c => setPublishing(c)}
         />
       ))}
+
+      <Dialog open={Boolean(publishing)} onClose={() => (busy ? null : setPublishing(null))}>
+        <DialogTitle>Publish this update?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {publishing
+              ? `This replaces what is live on the ${publishing.label} dashboard with ${n(publishing.pending.ready)} genomes from run ${publishing.pending.runId}, harmonised ${when(publishing.pending.createdAt)}. The version it replaces is archived first, so this can be undone.`
+              : ''}
+          </DialogContentText>
+          {publishing?.pending?.exclusions?.length ? (
+            <Box sx={{ marginTop: '16px' }}>
+              <Typography className={classes.statLabel}>
+                Held back ({n(publishing.pending.excluded)} genomes)
+              </Typography>
+              {publishing.pending.exclusions.map(rule => (
+                <Typography key={rule.id} className={classes.statMeta}>
+                  {rule.label}: {n(rule.count)}
+                </Typography>
+              ))}
+            </Box>
+          ) : null}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setPublishing(null)} disabled={busy}>
+            Cancel
+          </Button>
+          <Button onClick={publishUpdate} variant="contained" disabled={busy} className={classes.primaryButton}>
+            {busy ? 'Publishing…' : 'Publish'}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Dialog open={Boolean(confirming)} onClose={() => (busy ? null : setConfirming(null))}>
         <DialogTitle>Restore an earlier version?</DialogTitle>
@@ -449,6 +522,7 @@ OrganismCard.propTypes = {
   card: cardShape,
   classes: PropTypes.object,
   onRestore: PropTypes.func,
+  onPublish: PropTypes.func,
   busy: PropTypes.bool,
 };
 

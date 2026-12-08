@@ -1,0 +1,426 @@
+AWSTemplateFormatVersion: "2010-09-09"
+
+Description: >-
+  AMRnet ingestion pipeline. Stages 1 to 4 of the engine run nightly as a Step
+  Functions state machine that fans out over the seven upstream sources, one
+  ECS Fargate task each, and leaves a versioned release artifact in S3. Stage 5
+  (publish) is deliberately not here: it writes to MongoDB, so it runs beside
+  the database and behind the curator sign-in.
+
+Parameters:
+  ImageUri:
+    Type: String
+    Description: >-
+      Image built from infra/aws-etl/Dockerfile, with its tag. Use a digest or
+      an immutable tag; :latest makes a release impossible to reproduce.
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: VPC the task runs in.
+  Subnets:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: >-
+      Subnets for the task. They need a route to the internet, because the
+      download stage talks to Pathogenwatch and Enterobase.
+  AssignPublicIp:
+    Type: String
+    Default: ENABLED
+    AllowedValues: [ENABLED, DISABLED]
+    Description: >-
+      ENABLED for public subnets. DISABLED only if the subnets have a NAT
+      gateway, otherwise the download stage cannot reach upstream.
+  PathogenwatchSecretArn:
+    Type: String
+    Description: >-
+      Secrets Manager ARN holding the Pathogenwatch API key. Create the secrets
+      yourself so the tokens never pass through a template or a parameter.
+  EnterobaseSecretArn:
+    Type: String
+    Description: Secrets Manager ARN holding the Enterobase Salmonella token.
+  EnterobaseEcoliSecretArn:
+    Type: String
+    Description: Secrets Manager ARN holding the Enterobase E. coli token.
+  NotifyEmail:
+    Type: String
+    Description: >-
+      Address told when a run fails. Today a failed ingestion tells nobody,
+      which is the gap this closes.
+  ScheduleExpression:
+    Type: String
+    Default: cron(0 16 * * ? *)
+    Description: 16:00 UTC, which is early morning in Melbourne.
+  Sources:
+    Type: CommaDelimitedList
+    Default: ecoli,kpneumo,ngono,saureus,senterica,strepneumo,styphi
+    Description: >-
+      The sources to run. Must match `node scripts/etl-run.js --list`; seven
+      sources cover all ten AMRnet collections.
+  MaxConcurrency:
+    Type: Number
+    Default: 3
+    Description: >-
+      How many downloads run at once. Kept low on purpose: these are other
+      people's research databases, not a service we are entitled to saturate.
+  TaskCpu:
+    Type: String
+    Default: "2048"
+    Description: Fargate CPU units. The pipeline holds a whole download in memory.
+  TaskMemory:
+    Type: String
+    Default: "8192"
+    Description: >-
+      Fargate memory in MiB. The largest source (senterica) is around half a
+      million rows, held as objects while harmonisation runs.
+  LogRetentionDays:
+    Type: Number
+    Default: 90
+
+Resources:
+  ArtifactBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      VersioningConfiguration:
+        Status: Enabled
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: tidy-up
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 7
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 90
+
+  BucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ArtifactBucket
+      PolicyDocument:
+        Statement:
+          - Sid: DenyPlaintextTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource:
+              - !GetAtt ArtifactBucket.Arn
+              - !Sub "${ArtifactBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: false
+
+  TaskSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: AMRnet ETL task. Outbound only; nothing connects to it.
+      VpcId: !Ref VpcId
+      SecurityGroupEgress:
+        - IpProtocol: -1
+          CidrIp: 0.0.0.0/0
+          Description: Upstream APIs, S3, ECR and CloudWatch Logs.
+
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/ecs/${AWS::StackName}"
+      RetentionInDays: !Ref LogRetentionDays
+
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: !Sub "${AWS::StackName}"
+
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: read-upstream-secrets
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource:
+                  - !Ref PathogenwatchSecretArn
+                  - !Ref EnterobaseSecretArn
+                  - !Ref EnterobaseEcoliSecretArn
+
+  TaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: write-artifacts
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                Resource: !Sub "${ArtifactBucket.Arn}/releases/*"
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt ArtifactBucket.Arn
+                Condition:
+                  StringLike:
+                    s3:prefix: releases/*
+
+  TaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub "${AWS::StackName}-etl"
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: !Ref TaskCpu
+      Memory: !Ref TaskMemory
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      TaskRoleArn: !GetAtt TaskRole.Arn
+      RuntimePlatform:
+        CpuArchitecture: X86_64
+        OperatingSystemFamily: LINUX
+      ContainerDefinitions:
+        - Name: etl
+          Image: !Ref ImageUri
+          Essential: true
+          Environment:
+            - Name: ETL_BUCKET
+              Value: !Ref ArtifactBucket
+          Secrets:
+            - Name: PATHOGENWATCH_API_KEY
+              ValueFrom: !Ref PathogenwatchSecretArn
+            - Name: ENTEROBASE_API_TOKEN
+              ValueFrom: !Ref EnterobaseSecretArn
+            - Name: ENTEROBASE_ECOLI_API_TOKEN
+              ValueFrom: !Ref EnterobaseEcoliSecretArn
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref LogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: etl
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: AMRnet ingestion
+
+  AlertSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref AlertTopic
+      Protocol: email
+      Endpoint: !Ref NotifyEmail
+
+  StateMachineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: states.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: run-etl-tasks
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ecs:RunTask
+                  - ecs:StopTask
+                  - ecs:DescribeTasks
+                Resource: "*"
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource:
+                  - !GetAtt ExecutionRole.Arn
+                  - !GetAtt TaskRole.Arn
+              # runTask.sync waits on a managed EventBridge rule, which Step
+              # Functions creates on first use.
+              - Effect: Allow
+                Action:
+                  - events:PutTargets
+                  - events:PutRule
+                  - events:DescribeRule
+                Resource: !Sub "arn:${AWS::Partition}:events:${AWS::Region}:${AWS::AccountId}:rule/StepFunctionsGetEventsForECSTaskRule"
+              - Effect: Allow
+                Action: sns:Publish
+                Resource: !Ref AlertTopic
+
+  StateMachine:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub "${AWS::StackName}-ingestion"
+      RoleArn: !GetAtt StateMachineRole.Arn
+      DefinitionSubstitutions:
+        ClusterArn: !GetAtt Cluster.Arn
+        TaskDefinitionArn: !Ref TaskDefinition
+        SubnetList: !Join ['","', !Ref Subnets]
+        SecurityGroup: !GetAtt TaskSecurityGroup.GroupId
+        AssignPublicIp: !Ref AssignPublicIp
+        MaxConcurrency: !Ref MaxConcurrency
+        TopicArn: !Ref AlertTopic
+      DefinitionString: |
+        {
+          "Comment": "AMRnet ingestion, stages 1 to 4. One task per upstream source; the publish stage runs elsewhere.",
+          "StartAt": "RunSources",
+          "States": {
+            "RunSources": {
+              "Type": "Map",
+              "ItemsPath": "$.sources",
+              "MaxConcurrency": ${MaxConcurrency},
+              "ItemSelector": {
+                "source.$": "$$.Map.Item.Value",
+                "runId.$": "$$.Execution.Name"
+              },
+              "ItemProcessor": {
+                "ProcessorConfig": { "Mode": "INLINE" },
+                "StartAt": "RunSource",
+                "States": {
+                  "RunSource": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::ecs:runTask.sync",
+                    "Parameters": {
+                      "LaunchType": "FARGATE",
+                      "Cluster": "${ClusterArn}",
+                      "TaskDefinition": "${TaskDefinitionArn}",
+                      "PropagateTags": "TASK_DEFINITION",
+                      "NetworkConfiguration": {
+                        "AwsvpcConfiguration": {
+                          "Subnets": ["${SubnetList}"],
+                          "SecurityGroups": ["${SecurityGroup}"],
+                          "AssignPublicIp": "${AssignPublicIp}"
+                        }
+                      },
+                      "Overrides": {
+                        "ContainerOverrides": [
+                          {
+                            "Name": "etl",
+                            "Command.$": "States.Array($.source)",
+                            "Environment": [
+                              { "Name": "ETL_RUN_ID", "Value.$": "$.runId" }
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "Retry": [
+                      {
+                        "ErrorEquals": ["States.TaskFailed", "ECS.AmazonECSException", "States.Timeout"],
+                        "IntervalSeconds": 300,
+                        "MaxAttempts": 2,
+                        "BackoffRate": 2
+                      }
+                    ],
+                    "End": true
+                  }
+                }
+              },
+              "ResultPath": "$.results",
+              "Catch": [
+                {
+                  "ErrorEquals": ["States.ALL"],
+                  "ResultPath": "$.error",
+                  "Next": "ReportFailure"
+                }
+              ],
+              "Next": "Done"
+            },
+            "ReportFailure": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::sns:publish",
+              "Parameters": {
+                "TopicArn": "${TopicArn}",
+                "Subject": "AMRnet ingestion failed",
+                "Message.$": "States.Format('Ingestion run {} failed.\n\nSources requested: {}\n\nError: {}\n\nLogs: the ECS task log group for this stack.', $$.Execution.Name, States.JsonToString($.sources), States.JsonToString($.error))"
+              },
+              "Next": "Failed"
+            },
+            "Failed": {
+              "Type": "Fail",
+              "Error": "IngestionFailed",
+              "Cause": "At least one source did not produce an artifact. See the SNS alert."
+            },
+            "Done": {
+              "Type": "Succeed"
+            }
+          }
+        }
+
+  ScheduleRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      Policies:
+        - PolicyName: start-ingestion
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: states:StartExecution
+                Resource: !Ref StateMachine
+
+  Schedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub "${AWS::StackName}-nightly"
+      Description: Nightly AMRnet ingestion.
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      ScheduleExpression: !Ref ScheduleExpression
+      ScheduleExpressionTimezone: UTC
+      Target:
+        Arn: !Ref StateMachine
+        RoleArn: !GetAtt ScheduleRole.Arn
+        Input: !Sub
+          - '{"sources": ["${SourceList}"]}'
+          - SourceList: !Join ['","', !Ref Sources]
+
+Outputs:
+  BucketName:
+    Description: Artifact bucket. Stage 5 reads releases/<source>/latest/manifest.json from here.
+    Value: !Ref ArtifactBucket
+  StateMachineArn:
+    Description: Start a run by hand with `aws stepfunctions start-execution`.
+    Value: !Ref StateMachine
+  ClusterName:
+    Description: ECS cluster running the tasks.
+    Value: !Ref Cluster
+  AlertTopicArn:
+    Description: Confirm the email subscription before trusting the alarm.
+    Value: !Ref AlertTopic
