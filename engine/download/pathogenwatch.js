@@ -15,7 +15,7 @@
  */
 
 import {
-  PATHOGENWATCH_FOLDERS,
+  projectFilter,
   PATHOGENWATCH_ORGANISM_IDS,
   PATHOGENWATCH_PAGE_SIZE,
   PATHOGENWATCH_URL,
@@ -53,10 +53,10 @@ function searchBody(organism) {
   if (!organismId) {
     throw new Error(`pathogenwatch: '${organism}' is not downloaded from Pathogenwatch`);
   }
-  const body = { organismId };
-  const folders = PATHOGENWATCH_FOLDERS[organism];
-  if (folders) body.folders = folders;
-  return body;
+  // No project filter is sent: the API ignores one, and a request parameter
+  // that looks like it restricts the search but does not is worse than none.
+  // The filter is applied to the rows instead, in fetchGenomeSummaries.
+  return { organismId };
 }
 
 /**
@@ -92,7 +92,12 @@ export async function countGenomes(organism, options = {}) {
   if (typeof count !== 'number') {
     throw new Error(`pathogenwatch: ${organism} search returned no meta.count`);
   }
-  return { count, filtered: Boolean(body.folders) };
+  // The count covers every project the search returns. Where an organism
+  // publishes only some of them the publishable figure is lower, and the
+  // caller is told which filter will cut it down rather than left to assume
+  // this number is what would reach the dashboard.
+  const filter = projectFilter(organism);
+  return { count, filtered: false, projects: filter?.label ?? null };
 }
 
 /**
@@ -102,15 +107,19 @@ export async function countGenomes(organism, options = {}) {
  * @param {object} [options] Options.
  * @param {Function} [options.fetchImpl] Fetch to use.
  * @param {object} [options.env] Environment holding the API key.
- * @param {Function} [options.onProgress] Called with (fetched, total).
- * @returns {Promise<string[]>} Genome uuids.
+ * @param {Function} [options.onProgress] Called with (kept, total).
+ * @returns {Promise<{summaries: object[], report: object}>} Every search row
+ *   for the organism, and a tally of the projects they came from.
  */
-export async function fetchGenomeIds(organism, options = {}) {
+export async function fetchGenomeSummaries(organism, options = {}) {
   const { fetchImpl, env, onProgress } = options;
   const body = searchBody(organism);
   const requestHeaders = headers(body.organismId, env);
+  const filter = projectFilter(organism);
 
-  const uuids = [];
+  const summaries = [];
+  const projects = new Map();
+  let listed = 0;
   let cursor = null;
   let total = Infinity;
   // Same guard as the Enterobase client: a cursor that stops advancing would
@@ -120,7 +129,9 @@ export async function fetchGenomeIds(organism, options = {}) {
   do {
     if (cursor !== null) {
       if (seen.has(cursor)) {
-        throw new Error(`pathogenwatch: ${organism} search repeated cursor ${cursor} after ${uuids.length} genomes`);
+        throw new Error(
+          `pathogenwatch: ${organism} search repeated cursor ${cursor} after ${summaries.length} genomes`,
+        );
       }
       seen.add(cursor);
     }
@@ -139,16 +150,43 @@ export async function fetchGenomeIds(organism, options = {}) {
     if (genomes.length === 0) break;
 
     for (const genome of genomes) {
-      if (genome?.uuid) uuids.push(genome.uuid);
+      if (!genome?.uuid) continue;
+      listed += 1;
+      // Nothing is filtered here. The project decides what gets published,
+      // not what gets downloaded: the genomes AMRnet does not publish yet are
+      // exactly the ones a curator needs to see counted as new.
+      const project = `${genome.projectId}:${genome.project}`;
+      projects.set(project, (projects.get(project) || 0) + 1);
+      summaries.push(genome);
     }
     if (typeof data?.meta?.count === 'number') total = data.meta.count;
     cursor = data?.meta?.endCursor ?? null;
-    onProgress?.(uuids.length, total);
+    onProgress?.(summaries.length, total);
     // A cursor that does not move would otherwise spin forever on an API that
     // keeps returning its last page.
-  } while (cursor && uuids.length < total);
+  } while (cursor && listed < total);
 
-  return uuids;
+  return {
+    summaries,
+    report: {
+      organism,
+      listed,
+      projects: Object.fromEntries([...projects].sort((a, b) => b[1] - a[1])),
+      publishes: filter?.label ?? null,
+    },
+  };
+}
+
+/**
+ * An organism's genome uuids, restricted to the projects AMRnet publishes.
+ *
+ * @param {string} organism AMRnet collection key.
+ * @param {object} [options] Options, as fetchGenomeSummaries.
+ * @returns {Promise<string[]>} Genome uuids.
+ */
+export async function fetchGenomeIds(organism, options = {}) {
+  const { summaries } = await fetchGenomeSummaries(organism, options);
+  return summaries.map(genome => genome.uuid);
 }
 
 /**
@@ -219,6 +257,10 @@ export function passedQc(genome) {
  * @param {number} [options.concurrency] Parallel genome fetches.
  * @param {Function} [options.onProgress] Called with (fetched, total).
  * @param {string[]} [options.uuids] Skip the search and fetch these.
+ * @param {object[]} [options.summaries] Search rows to fetch, used in place of
+ *   `uuids` so each genome keeps the project it came from. The genome details
+ *   endpoint does not report the project, and without it a later stage cannot
+ *   tell an Archive genome from an Always-on one.
  * @param {boolean} [options.withReport] Fetch each genome's AST report too.
  *   Off by default: it is rendered markup the engine does not read, and it is
  *   ninety-eight per cent of the bytes.
@@ -230,18 +272,41 @@ export function passedQc(genome) {
  * @returns {Promise<{genomes: object[], report: object}>} Genomes and a run report.
  */
 export async function fetchGenomes(organism, options = {}) {
-  const { fetchImpl, env, concurrency = 10, onProgress, uuids: given, onBatch, withReport = false } = options;
+  const {
+    fetchImpl,
+    env,
+    concurrency = 10,
+    onProgress,
+    uuids: given,
+    summaries: givenSummaries,
+    onBatch,
+    withReport = false,
+  } = options;
   const body = searchBody(organism);
   const requestHeaders = headers(body.organismId, env);
 
-  const uuids = given ?? (await fetchGenomeIds(organism, { fetchImpl, env }));
+  const summaries = givenSummaries ?? null;
+  const uuids = summaries
+    ? summaries.map(summary => summary.uuid)
+    : (given ?? (await fetchGenomeIds(organism, { fetchImpl, env })));
+  const projectByUuid = new Map(
+    (summaries ?? []).map(summary => [
+      summary.uuid,
+      { project: summary.project ?? null, projectId: summary.projectId ?? null },
+    ]),
+  );
   const streaming = typeof onBatch === 'function';
   const genomes = [];
   let fetchedCount = 0;
 
   for (let i = 0; i < uuids.length; i += concurrency) {
     const batch = uuids.slice(i, i + concurrency);
-    const fetched = await Promise.all(batch.map(uuid => fetchGenome(uuid, requestHeaders, fetchImpl, withReport)));
+    const fetched = await Promise.all(
+      batch.map(async uuid => ({
+        ...(await fetchGenome(uuid, requestHeaders, fetchImpl, withReport)),
+        ...(projectByUuid.get(uuid) ?? {}),
+      })),
+    );
     fetchedCount += fetched.length;
     if (streaming) {
       await onBatch(fetched, { fetched: fetchedCount, total: uuids.length });
@@ -257,7 +322,7 @@ export async function fetchGenomes(organism, options = {}) {
       organism,
       source: 'pathogenwatch',
       organismId: body.organismId,
-      folders: body.folders ?? null,
+      publishes: projectFilter(organism)?.label ?? null,
       listed: uuids.length,
       fetched: fetchedCount,
     },

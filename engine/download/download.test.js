@@ -15,7 +15,7 @@ import { countStrains, fetchStrainData } from './enterobase.js';
 import { enterobaseToken, pathogenwatchKey, required } from './config.js';
 import { fetchJson } from './http.js';
 import { countUpstream, databaseFor, download } from './index.js';
-import { countGenomes, fetchGenomeIds, fetchGenomes, passedQc } from './pathogenwatch.js';
+import { countGenomes, fetchGenomeIds, fetchGenomeSummaries, fetchGenomes, passedQc } from './pathogenwatch.js';
 
 const ENV = {
   PATHOGENWATCH_API_KEY: 'test-key',
@@ -120,13 +120,13 @@ describe('pathogenwatch', () => {
     assert.match(impl.calls[0].url, /limit=1/);
   });
 
-  // Note: this checks only that the filter is sent. The live API ignores it —
-  // see the danger note on PATHOGENWATCH_FOLDERS — so a passing test here is
-  // not evidence that the download is restricted.
-  it('sends the Always-on folder filter for K. pneumoniae', async () => {
+  it('sends no project filter, because the API ignores one', async () => {
+    // folders: [2], projectId: 2 and project: "Archive" all came back with the
+    // same 148,535 rows for organism 573, so a filter in the body would only
+    // tell the next reader something untrue.
     const impl = fakeFetch([{ match: /search\/genomes/, reply: { meta: { count: 1 }, genomes: [] } }]);
     await countGenomes('kpneumo', { fetchImpl: impl, env: ENV });
-    assert.deepEqual(JSON.parse(impl.calls[0].body), { organismId: '573', folders: [1] });
+    assert.deepEqual(JSON.parse(impl.calls[0].body), { organismId: '573' });
   });
 
   it('sends no folder filter for an organism that has no folder split', async () => {
@@ -343,7 +343,7 @@ describe('download', () => {
     const { rows, report } = await download('kpneumo', { fetchImpl: impl, env: ENV });
     assert.equal(rows.length, 2);
     assert.equal(report.failedQc, 1);
-    assert.deepEqual(report.filters, ['folder: Always-on', 'QC: Passed']);
+    assert.deepEqual(report.filters, ['project: Always-on', 'QC: Passed']);
   });
 
   it('keeps every genome for an organism with no QC rule', async () => {
@@ -491,5 +491,123 @@ describe('downloading at the scale the live APIs actually serve', () => {
     assert.deepEqual(seen, [['a', 'b'], ['c']]);
     assert.equal(genomes.length, 0, 'streaming must not also accumulate');
     assert.equal(report.fetched, 3);
+  });
+});
+
+describe('which Pathogenwatch project AMRnet publishes', () => {
+  // Measured on 8 December 2026 by comparing every search row with the live
+  // collections. Always-on is what AMRnet publishes, and the curators' totals
+  // after QC are 95,595 kpneumo, 98,988 saureus and 81,196 strepneumo. The
+  // live collections match Archive instead — exactly for saureus and
+  // strepneumo, to within one genome for kpneumo — because Archive is the
+  // snapshot they were last built from.
+
+  it('tallies the projects a search spans and filters none of them', async () => {
+    // Downloading keeps every project: the genomes AMRnet does not publish yet
+    // are exactly the ones a curator needs counted as new.
+    const impl = fakeFetch([
+      {
+        match: /search\/genomes/,
+        reply: {
+          meta: { count: 3, endCursor: null },
+          genomes: [
+            { uuid: 'alwayson', projectId: 1, project: 'Always-on' },
+            { uuid: 'archive', projectId: 2, project: 'Archive' },
+            { uuid: 'other', projectId: 6521, project: 'Unnamed project' },
+          ],
+        },
+      },
+    ]);
+    const { summaries, report } = await fetchGenomeSummaries('kpneumo', { fetchImpl: impl, env: ENV });
+    assert.equal(summaries.length, 3);
+    assert.equal(report.listed, 3);
+    assert.deepEqual(report.projects, { '1:Always-on': 1, '2:Archive': 1, '6521:Unnamed project': 1 });
+    assert.equal(report.publishes, 'project: Always-on');
+  });
+
+  it("carries each genome's project through the download", async () => {
+    // The details endpoint does not report the project, so without this a
+    // later stage cannot tell an Always-on genome from an Archive one.
+    const impl = fakeFetch([{ match: /genomes\/details/, reply: { qc: true } }]);
+    const { genomes } = await fetchGenomes('kpneumo', {
+      fetchImpl: impl,
+      env: ENV,
+      summaries: [{ uuid: 'a', projectId: 1, project: 'Always-on' }],
+    });
+    assert.equal(genomes[0].projectId, 1);
+    assert.equal(genomes[0].project, 'Always-on');
+  });
+
+  it('publishes only Always-on, counting what it leaves out', async () => {
+    const impl = fakeFetch([{ match: /genomes\/details/, reply: { qc: true } }]);
+    const { rows, report } = await download('saureus', {
+      fetchImpl: impl,
+      env: ENV,
+      summaries: [
+        { uuid: 'alwayson', projectId: 1, project: 'Always-on' },
+        { uuid: 'archive', projectId: 2, project: 'Archive' },
+      ],
+    });
+    assert.deepEqual(
+      rows.map(row => row.uuid),
+      ['alwayson'],
+    );
+    assert.equal(report.otherProject, 1);
+    assert.deepEqual(report.filters, ['project: Always-on', 'QC: Passed']);
+  });
+
+  it('drops failed QC for saureus and strepneumo too, not only kpneumo', async () => {
+    // The curators' expected totals are figures after QC, two to five per cent
+    // below the Always-on counts. Only kpneumo used to be filtered.
+    for (const organism of ['saureus', 'strepneumo']) {
+      const impl = fakeFetch([
+        { match: /genomes\/details\?id=good/, reply: { qc: true } },
+        { match: /genomes\/details\?id=bad/, reply: { qc: false } },
+      ]);
+      const { rows, report } = await download(organism, {
+        fetchImpl: impl,
+        env: ENV,
+        summaries: [
+          { uuid: 'good', projectId: 1, project: 'Always-on' },
+          { uuid: 'bad', projectId: 1, project: 'Always-on' },
+        ],
+      });
+      assert.deepEqual(
+        rows.map(row => row.uuid),
+        ['good'],
+        organism,
+      );
+      assert.equal(report.failedQc, 1, organism);
+    }
+  });
+
+  it('keeps a genome whose project is missing rather than dropping it silently', async () => {
+    // A row with no projectId means the search changed shape. Dropping it
+    // would take genomes off the dashboard with nothing to explain it.
+    const impl = fakeFetch([{ match: /genomes\/details/, reply: { qc: true } }]);
+    const { rows, report } = await download('kpneumo', {
+      fetchImpl: impl,
+      env: ENV,
+      summaries: [{ uuid: 'shapeless' }],
+    });
+    assert.deepEqual(
+      rows.map(row => row.uuid),
+      ['shapeless'],
+    );
+    assert.equal(report.otherProject, 0);
+  });
+
+  it('filters no project for an organism that has none configured', async () => {
+    const impl = fakeFetch([{ match: /genomes\/details/, reply: { qc: false } }]);
+    const { rows, report } = await download('styphi', {
+      fetchImpl: impl,
+      env: ENV,
+      summaries: [
+        { uuid: 'a', projectId: 1, project: 'Always-on' },
+        { uuid: 'b', projectId: 2, project: 'Archive' },
+      ],
+    });
+    assert.equal(rows.length, 2, 'styphi publishes every project, and its QC is not filtered');
+    assert.deepEqual(report.filters, []);
   });
 });

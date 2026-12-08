@@ -14,7 +14,7 @@
 
 import { ENTEROBASE_DATABASES, ORGANISM_SOURCE } from '../harmonise/columns.js';
 import { countStrains, fetchStrainData } from './enterobase.js';
-import { DROPS_FAILED_QC } from './config.js';
+import { DROPS_FAILED_QC, projectFilter } from './config.js';
 import { countGenomes, fetchGenomes, passedQc } from './pathogenwatch.js';
 
 /**
@@ -69,7 +69,7 @@ export async function countUpstream(organism, options = {}) {
       note: DROPS_FAILED_QC[organism]
         ? 'Counted before the failed-QC filter, so the publishable total will be lower.'
         : filtered
-          ? 'Counted within the folders AMRnet publishes.'
+          ? 'Counted within the projects AMRnet publishes.'
           : null,
     };
   }
@@ -116,22 +116,41 @@ export async function download(organism, options = {}) {
   }
 
   const { genomes, report } = await fetchGenomes(organism, options);
+  const filters = [];
+
+  // Project first. Measured on 8 December 2026, every genome in the live
+  // kpneumo, saureus and strepneumo collections sits in Pathogenwatch's
+  // Archive project, and Always-on holds between fifty-two and seventy
+  // thousand names apiece that AMRnet has never published. Downloading keeps
+  // all of them, because that is what tells a curator how many are new; this
+  // is where the ones AMRnet publishes are selected.
+  const filter = projectFilter(organism);
+  let rows = genomes;
+  let otherProject = 0;
+  if (filter) {
+    const kept = rows.filter(genome => typeof genome.projectId !== 'number' || filter.ids.includes(genome.projectId));
+    otherProject = rows.length - kept.length;
+    rows = kept;
+    filters.push(filter.label);
+  }
 
   if (!DROPS_FAILED_QC[organism]) {
-    return { rows: genomes, report: { ...report, failedQc: 0 } };
+    return { rows, report: { ...report, failedQc: 0, otherProject, filters } };
   }
 
   // The filter pf-webspyder never applied. Doing it here, on the downloaded
   // record, rather than in the search means the raw artifact still holds every
   // genome — the exclusion is a decision this stage records, not data thrown
   // away before anybody can audit it.
-  const kept = genomes.filter(passedQc);
+  const passed = rows.filter(passedQc);
+  filters.push('QC: Passed');
   return {
-    rows: kept,
+    rows: passed,
     report: {
       ...report,
-      failedQc: genomes.length - kept.length,
-      filters: ['folder: Always-on', 'QC: Passed'],
+      otherProject,
+      failedQc: rows.length - passed.length,
+      filters,
     },
   };
 }

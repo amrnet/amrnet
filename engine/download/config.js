@@ -38,41 +38,84 @@ export const PATHOGENWATCH_ORGANISM_IDS = {
 };
 
 /**
- * Pathogenwatch folder ids, for the organisms where AMRnet downloads a subset.
+ * The Pathogenwatch projects an organism's published genomes come from.
  *
- * K. pneumoniae is curated into folders upstream: 1 is "Always-on", 2 is
- * "Archive". AMRnet publishes Always-on only. The other organisms have no
- * folder split, and downloading every genome is correct for them.
+ * Pathogenwatch calls these projects, not folders, and the search response
+ * carries `project` and `projectId` on every genome. Comparing every search
+ * row against the live collections on 8 December 2026:
  *
- * .. danger::
+ * ============  ======  ========  ==========  ================  ==============
+ * organism      live    Archive   Always-on   new in Always-on  expected, QC'd
+ * ============  ======  ========  ==========  ================  ==============
+ * kpneumo       48,158    48,159     100,061            52,342          95,595
+ * saureus       40,122    40,122     102,031            68,957          98,988
+ * strepneumo    35,603    35,603      83,436            69,591          81,196
+ * ============  ======  ========  ==========  ================  ==============
  *
- *    The search API ignores this. Measured on 8 December 2026: organism 573
- *    answers 148,535 genomes with no filter, with ``folders: [1]``, with
- *    ``folderId: 1`` and with ``folder: [1]`` alike, while the live kpneumo
- *    collection holds 41,926. The genome documents carry no folder field
- *    either, so nothing downloaded can be filtered by folder afterwards, and
- *    no folders endpoint was found by probing.
+ * Always-on is what AMRnet publishes, and the last column is the figure each
+ * collection should reach once failed-QC genomes are dropped — confirmed by
+ * the curators, and consistent with the QC pass rate in the downloaded data.
  *
- *    The filter is still sent, in case the API grows support for it, but it
- *    selects nothing today. Until the Always-on membership can be read from
- *    somewhere, a kpneumo publish would put three and a half times the
- *    intended genomes on the dashboard. This has to be settled with the
- *    Pathogenwatch team before kpneumo is published.
+ * The live collections match Archive, not Always-on: exactly for saureus and
+ * strepneumo, and to within one genome for kpneumo. Archive is the snapshot
+ * they were last built from and it has gained nothing since, which is why a
+ * release roughly triples all three.
+ *
+ * .. note::
+ *
+ *    The search API ignores a project filter in the request body: `folders:
+ *    [2]`, `projectId: 2` and `project: "Archive"` all come back with the same
+ *    148,535 rows for organism 573. The filter is applied to the rows instead,
+ *    which works because the project travels with each one.
  */
-export const PATHOGENWATCH_FOLDERS = {
-  kpneumo: [1],
+export const PATHOGENWATCH_PROJECTS = {
+  kpneumo: [{ id: 1, name: 'Always-on' }],
+  saureus: [{ id: 1, name: 'Always-on' }],
+  strepneumo: [{ id: 1, name: 'Always-on' }],
 };
+
+/**
+ * What each collection should hold once the download has been filtered.
+ *
+ * Given by the curators. A published figure that misses one of these is a
+ * reason to stop and find out why, not to publish and hope.
+ */
+export const EXPECTED_PUBLISHED = {
+  kpneumo: 95_595,
+  saureus: 98_988,
+  strepneumo: 81_196,
+};
+
+/**
+ * The project ids an organism is restricted to, and a label for reports.
+ *
+ * @param {string} organism AMRnet collection key.
+ * @returns {{ids: number[], label: string}|null} The filter, or null when the
+ *   organism publishes every project.
+ */
+export function projectFilter(organism) {
+  const projects = PATHOGENWATCH_PROJECTS[organism];
+  if (!projects?.length) return null;
+  return {
+    ids: projects.map(project => project.id),
+    label: `project: ${projects.map(project => project.name).join(', ')}`,
+  };
+}
 
 /**
  * Whether an organism's download drops genomes that failed upstream QC.
  *
- * Only K. pneumoniae has this rule, and it is the half of the agreed filter
+ * All three Pathogenwatch organisms do. This is the half of the agreed filter
  * that pf-webspyder never implemented: process_alwayson.py selects
  * `folderId == 1` and stops there, so failed-QC genomes reach the published
- * data today.
+ * data today. The curators' expected totals in EXPECTED_PUBLISHED are figures
+ * after QC, and they are two to five per cent below the Always-on counts,
+ * which is the size of what this drops.
  */
 export const DROPS_FAILED_QC = {
   kpneumo: true,
+  saureus: true,
+  strepneumo: true,
 };
 
 /**
