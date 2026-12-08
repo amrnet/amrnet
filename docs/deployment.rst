@@ -45,9 +45,19 @@ Development Environment
         # Database
         MONGODB_URI=mongodb://localhost:27017/amrnet
 
+        # Admin dashboard: signing key for curator sessions.
+        # At least 32 characters. Generate with: openssl rand -base64 48
+        # Unset means nobody can sign in and every admin endpoint answers 503.
+        AMRNET_JWT_SECRET=
+
         # Development settings
-        REACT_APP_API_URL=http://localhost:8080/api/
+        # The client calls the API at a relative ``/api`` path, so no API URL is
+        # configured here. In development the CRA dev server proxies ``/api`` to
+        # the Express port via the ``proxy`` field in ``client/package.json``;
+        # in production the client is served from the same origin as the API.
         ENABLE_DEBUG_LOGS=true
+
+    See ``.env.example`` for the full list, including ``AMRNET_ADMIN_KEY``.
 
     **Start Development Servers:**
 
@@ -74,6 +84,83 @@ Staging Environment
 
         # Start production server
         NODE_ENV=production npm start
+
+Curator Accounts for the Admin Dashboard
+----------------------------------------
+
+.. container:: justify-text
+
+    The admin dashboard at ``/#/admin`` lets database curators review changes and
+    replace the combined collection, so it is behind a sign-in. Both halves are
+    required: ``AMRNET_JWT_SECRET`` in the server environment, and at least one
+    curator account in MongoDB. With either missing, nobody can sign in — the
+    dashboard fails closed rather than running unprotected.
+
+    There is no self-service registration. Accounts are created on the server
+    with ``scripts/seed-curator.js``, which stores a bcrypt hash in
+    ``amrnet_admin.curators``:
+
+    .. code-block:: bash
+
+        # create an account with a generated password, printed once
+        node scripts/seed-curator.js add --username jbloggs --name "J Bloggs" \
+          --organisms kpneumo --generate
+
+        # create or change one, typing the password at a prompt
+        node scripts/seed-curator.js add --username jbloggs --name "J Bloggs" \
+          --organisms kpneumo
+
+        # who has access, what they curate, and when they last signed in
+        node scripts/seed-curator.js list
+
+        # revoke access without losing the record
+        node scripts/seed-curator.js deactivate --username jbloggs
+
+    Re-running ``add`` for an existing username replaces that curator's
+    password, which is how a forgotten or leaked one is reset. Re-running it
+    without ``--organisms`` keeps the remit they already had.
+
+Who curates what
+~~~~~~~~~~~~~~~~
+
+.. container:: justify-text
+
+    Each curator is responsible for named organisms, and the per-organism admin
+    endpoints enforce it: the person who curates *N. gonorrhoeae* cannot
+    re-import *K. pneumoniae* by calling its endpoint directly. An ``admin``
+    covers every organism, so Louise can step in for any dataset without being
+    named against each one.
+
+    Organism keys: ``styphi``, ``kpneumo``, ``ngono``, ``ecoli``, ``decoli``,
+    ``shige``, ``senterica``, ``sentericaints``, ``saureus``, ``strepneumo``.
+
+    .. code-block:: bash
+
+        node scripts/seed-curator.js add --username ncouto   --name "Natacha Couto" \
+          --organisms saureus,strepneumo --generate
+
+        node scripts/seed-curator.js add --username efnyarko --name "Ebenn Foster-Nyarko" \
+          --organisms shige,ecoli,decoli --generate
+
+        node scripts/seed-curator.js add --username zdyson   --name "Zoe Dyson" \
+          --organisms styphi,senterica,sentericaints --generate
+
+        node scripts/seed-curator.js add --username kholt    --name "Kat Holt" \
+          --organisms kpneumo --generate
+
+        node scripts/seed-curator.js add --username mmaranga --name "Mary Maranga" \
+          --organisms ngono --generate
+
+        node scripts/seed-curator.js add --username lcerdeira --name "Louise Cerdeira" \
+          --role admin --generate
+
+    Each ``--generate`` prints a password once; send it to that curator over a
+    channel you trust. An account created before remits existed has none, so it
+    cannot act on any organism until it is re-added with ``--organisms``.
+
+    Sessions last eight hours and are held in the browser tab, so closing the
+    tab signs the curator out. Changing ``AMRNET_JWT_SECRET`` signs everyone out
+    immediately.
 
 Production Deployment
 ---------------------

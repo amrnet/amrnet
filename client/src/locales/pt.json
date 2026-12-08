@@ -256,7 +256,8 @@
       "cooccurrence": "Co-ocorrência de RAM",
       "atbCorrelation": "Uso de AM vs Resistência",
       "oneHealthSource": "Fontes One Health",
-      "linCode": "Linhagens LIN code"
+      "linCode": "Linhagens LIN code",
+      "linGenotype": "LINcode × Genótipo"
     },
     "gvp": {
       "compareTooltip": "Compara previsões de resistência derivadas do genoma do AMRnet com dados de vigilância fenotípica. Cada ponto = um país. Pontos na diagonal = concordância perfeita. Barras de erro = IC Wilson 95% na estimativa genômica.",
@@ -327,7 +328,17 @@
       "coverageLabel": "Cobertura:",
       "coverage": "{{withField}} de {{total}} genomas ({{pct}}%) têm um valor de {{field}} preenchido. Registos sem metadados são excluídos do gráfico.",
       "suppressLabel": "Supressão:",
-      "suppress": "Estratos com N<{{minN}} são ocultados para manter estimativas de prevalência estatisticamente significativas."
+      "suppress": "Estratos com N<{{minN}} são ocultados para manter estimativas de prevalência estatisticamente significativas.",
+      "typingSchemeLabel": "Esquemas de tipagem:",
+      "typingSchemeShige": "S. flexneri — FlexIt (Hawkey et al., no prelo) · S. sonnei — genótipos de Hawkey 2021 · S. dysenteriae / S. boydii — serotipo (anotação do Enterobase). Passe o cursor sobre um rótulo para mais detalhes."
+    },
+    "linGenotype": {
+      "linField": "Campo do LIN code",
+      "xField": "Campo de genótipo",
+      "topNLineages": "Principais linhagens",
+      "topNGenotypes": "Principais genótipos",
+      "empty": "Nenhum registo com LINcode e genótipo preenchidos. Escolha outro campo ou verifique se os dados carregaram.",
+      "footer": "{{n}} isolados com os dois campos preenchidos. Linhas e colunas ordenadas por número de isolados."
     }
   },
   "continentGraphs": {

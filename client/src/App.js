@@ -6,12 +6,12 @@ import registerServiceWorker from './registerServiceWorker';
 import reportWebVitals from './reportWebVitals';
 import { createTheme, ThemeProvider } from '@mui/material';
 import { Provider } from 'react-redux';
-import { AdminPage } from './components/Admin';
+import { AdminPage, RequireCurator } from './components/Admin';
+import { CurationDashboard } from './components/Admin/CurationDashboard';
 import { DashboardPage } from './components/Dashboard';
 import { AboutPage } from './components/About';
 import { DatabasePage } from './components/Database';
 import { DocumentationPage } from './components/Documentation';
-import { ContactPage } from './components/Contact';
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import { store } from './stores/store.js';
 import { IndexedDBProvider } from './context/IndexedDBContext';
@@ -54,20 +54,41 @@ root.render(
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/dashboard" element={<DashboardPage />} />
-                <Route path="/admin" element={<AdminPage />} />
+                {/* The admin pages can rewrite the databases, so they are behind a
+                    curator sign-in. The server gates the endpoints themselves;
+                    this keeps the pages from loading for visitors who cannot use them.
+
+                    /admin is the curation dashboard, which is what a curator comes
+                    here for; the per-record CSV editor sits behind it at
+                    /admin/records, reached from the dashboard's "Edit records". */}
+                <Route
+                  path="/admin"
+                  element={
+                    <RequireCurator>
+                      <CurationDashboard />
+                    </RequireCurator>
+                  }
+                />
+                <Route
+                  path="/admin/records"
+                  element={
+                    <RequireCurator>
+                      <AdminPage />
+                    </RequireCurator>
+                  }
+                />
                 <Route path="/about" element={<AboutPage />} />
                 {/* The /team route intentionally uses AboutPage as its element */}
                 <Route path="/team" element={<AboutPage />} />
                 <Route path="/database" element={<DatabasePage />} />
                 <Route path="/documentation" element={<DocumentationPage />} />
-                <Route path="/contact" element={<ContactPage />} />
               </Routes>
             </div>
           </IndexedDBProvider>
         </ThemeProvider>
       </Provider>
     </HashRouter>
-  </React.StrictMode>
+  </React.StrictMode>,
 );
 
 registerServiceWorker();

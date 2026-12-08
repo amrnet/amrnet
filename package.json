@@ -7,6 +7,7 @@
   "type": "module",
   "scripts": {
     "start": "if-env NODE_ENV=production && yarn start:prod || yarn start:dev",
+    "test": "node --test \"engine/**/*.test.js\"",
     "start:prod": "node server.js",
     "start:backend": "node server.js",
     "start:dev": "concurrently \"nodemon server.js --ignore 'client/*'\" \"yarn client\"",

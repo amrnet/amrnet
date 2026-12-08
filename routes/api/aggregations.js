@@ -21,24 +21,15 @@
 
 import express from 'express';
 import connectDB from '../../config/db.js';
+import { ORGANISM_COLLECTIONS } from '../../shared/organismCollections.js';
 
 const router = express.Router();
 
 // ---------------------------------------------------------------------------
 // Database configuration per organism
 // ---------------------------------------------------------------------------
-const DB_CONFIG = {
-  ecoli: { dbName: 'ecoli', collectionName: 'amrnetdb_ecoli' },
-  decoli: { dbName: 'decoli', collectionName: 'amrnetdb_decoli' },
-  shige: { dbName: 'shige', collectionName: 'amrnetdb_shige' },
-  senterica: { dbName: 'senterica', collectionName: 'amrnetdb_senterica' },
-  sentericaints: { dbName: 'sentericaints', collectionName: 'amrnetdb_ints' },
-  kpneumo: { dbName: 'kpneumo', collectionName: 'amrnetdb_kpneumo' },
-  styphi: { dbName: 'styphi', collectionName: 'amrnetdb_styphi' },
-  ngono: { dbName: 'ngono', collectionName: 'amrnetdb_ngono' },
-  saureus: { dbName: 'saureus', collectionName: 'amrnetdb_saureus' },
-  strepneumo: { dbName: 'strepneumo', collectionName: 'amrnetdb_spneumo' },
-};
+// Moved to shared/organismCollections.js; see the note there.
+const DB_CONFIG = ORGANISM_COLLECTIONS;
 
 // ---------------------------------------------------------------------------
 // Expression helpers

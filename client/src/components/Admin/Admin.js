@@ -42,8 +42,10 @@ import LZString from 'lz-string';
 import PropTypes from 'prop-types';
 import React, { useEffect, useState } from 'react';
 import { Circles } from 'react-loader-spinner';
-import { API_ENDPOINT } from '../../constants';
+import { Link } from 'react-router-dom';
+import { curatorAuthConfig, isAuthError } from '../../services/curatorAuth';
 import './index.css';
+import { useCurator } from './RequireCurator';
 import {
   ColorButton,
   ColorButton3,
@@ -62,6 +64,22 @@ function createData(id, date, changes) {
 
 export const AdminPage = () => {
   const classes = useStyles();
+  const { curator, signOut } = useCurator();
+
+  // Every admin endpoint is gated server-side, so a token that has expired or
+  // been revoked mid-session shows up as a 401 on an ordinary request. Drop
+  // the session when that happens, which sends the curator back to sign-in
+  // instead of leaving a dashboard whose every action fails.
+  const handleAuthFailure = React.useCallback(
+    error => {
+      if (isAuthError(error)) {
+        signOut();
+        return true;
+      }
+      return false;
+    },
+    [signOut],
+  );
 
   const [rows, setRows] = useState([]);
   const [data, setData] = useState([]);
@@ -240,10 +258,13 @@ export const AdminPage = () => {
   // Delete chosen change
   async function deleteChange() {
     axios
-      .post(`${API_ENDPOINT}mongo/deleteChange`, { id: currentChange - 1 })
+      .post('/api/mongo/deleteChange', { id: currentChange - 1 }, curatorAuthConfig())
       .then(res => {
         getChangeData(res.data);
         setCurrentData(0);
+      })
+      .catch(error => {
+        handleAuthFailure(error);
       })
       .finally(() => {
         setOpen8(false);
@@ -255,7 +276,7 @@ export const AdminPage = () => {
     setStartProgress(true);
     setLoading(true);
     return await axios
-      .get(`${API_ENDPOINT}mongo/checkForChanges`)
+      .get('/api/mongo/checkForChanges', curatorAuthConfig())
       .then(async res => {
         if (res.data.Status === 'Changes') {
           await resetChanges();
@@ -271,7 +292,10 @@ export const AdminPage = () => {
           return false;
         }
       })
-      .catch(_error => {
+      .catch(error => {
+        if (handleAuthFailure(error)) {
+          return false;
+        }
         if (showPopup) {
           handleCheckChanges('Could not check for changes. Try again later.');
         }
@@ -413,15 +437,19 @@ export const AdminPage = () => {
         parts.push([data.slice(index * 1500, index * 1500 + 1500)]);
       }
       axios
-        .post(`${API_ENDPOINT}mongo/upload/admin`, {
-          data: LZString.compress(JSON.stringify(parts[parts.length - 1])),
-          parts: times,
-          current: index + 1,
-        })
+        .post(
+          '/api/mongo/upload/admin',
+          {
+            data: LZString.compress(JSON.stringify(parts[parts.length - 1])),
+            parts: times,
+            current: index + 1,
+          },
+          curatorAuthConfig(),
+        )
         .then(res => {
           if (res.data !== '' && res.data.Status === 'Uploaded') {
             axios
-              .get(`${API_ENDPOINT}mongo/download`)
+              .get('/api/mongo/download')
               .then(async () => {
                 await checkChanges();
                 setResultMessage('Upload and download completed!');
@@ -437,10 +465,13 @@ export const AdminPage = () => {
               });
           }
         })
-        .catch(() => {
+        .catch(error => {
           setStartProgress(false);
           setLoading(false);
           setOpen4(false);
+          if (handleAuthFailure(error)) {
+            return;
+          }
           setResultMessage('Something went wrong with the upload, please try again later!');
           setOpen5(true);
         });
@@ -459,36 +490,45 @@ export const AdminPage = () => {
 
   // Main function to get data for all the admin page
   async function getData() {
-    await axios.get(`${API_ENDPOINT}file/databaseLog`).then(res => {
-      const data = res.data;
+    await axios
+      .get('/api/file/databaseLog', curatorAuthConfig())
+      .then(res => {
+        const data = res.data;
 
-      getChangeData(data);
+        getChangeData(data);
 
-      const aux2 = Object.values(data[data.length - 1].data);
-      const aux4 = {};
-      const aux5 = {};
+        const aux2 = Object.values(data[data.length - 1].data);
+        const aux4 = {};
+        const aux5 = {};
 
-      Object.keys(aux2[0]).forEach(key => {
-        if (!exceptions.includes(key)) {
-          aux4[key] = '';
-          aux5[key] = [];
-          const options = aux2.map(value => value[key]);
-          options.forEach(x => {
-            if (!aux5[key].includes(x)) {
-              aux5[key].push(x);
-            }
-          });
-          aux5[key].sort();
+        Object.keys(aux2[0]).forEach(key => {
+          if (!exceptions.includes(key)) {
+            aux4[key] = '';
+            aux5[key] = [];
+            const options = aux2.map(value => value[key]);
+            options.forEach(x => {
+              if (!aux5[key].includes(x)) {
+                aux5[key].push(x);
+              }
+            });
+            aux5[key].sort();
+          }
+        });
+
+        setData(aux2);
+        setFilters(aux4);
+        setFilterOptions(aux5);
+        setFilteredData(JSON.parse(JSON.stringify(aux2)));
+        setOriginalData(JSON.parse(JSON.stringify(aux2)));
+        setTableKeys(Object.keys(aux2[0]));
+      })
+      .catch(error => {
+        if (handleAuthFailure(error)) {
+          return;
         }
+        setResultMessage('Could not load the database log. Please try again later.');
+        setOpen5(true);
       });
-
-      setData(aux2);
-      setFilters(aux4);
-      setFilterOptions(aux5);
-      setFilteredData(JSON.parse(JSON.stringify(aux2)));
-      setOriginalData(JSON.parse(JSON.stringify(aux2)));
-      setTableKeys(Object.keys(aux2[0]));
-    });
   }
 
   // Check for changes when admin page is opened and get data
@@ -755,9 +795,24 @@ export const AdminPage = () => {
       <div className="mainDiv-padding">
         <div className="titleActions">
           <div className="titleButtonRow">
-            <h2 className="title">MongoDB Admin Page</h2>
+            {/* This page is reached from the curation dashboard, so it needs a
+                way back: without it the only route out is editing the URL. */}
+            <Button component={Link} to="/admin" variant="text" size="small" startIcon={<KeyboardArrowLeft />}>
+              Curation
+            </Button>
+            <h2 className="title">Record editor</h2>
           </div>
           <div className="tooltipSubmitRow">
+            {curator && (
+              <Tooltip title={curator.scope ? `Curates: ${curator.scope}` : ''} placement="bottom">
+                <Typography variant="body2" className={classes.curatorIdentity}>
+                  Signed in as <b>{curator.name || curator.username}</b>
+                </Typography>
+              </Tooltip>
+            )}
+            <Button onClick={signOut} variant="text" size="small" className={classes.signOutButton}>
+              Sign out
+            </Button>
             <ColorButton5
               onClick={() => {
                 setOpen7(true);
