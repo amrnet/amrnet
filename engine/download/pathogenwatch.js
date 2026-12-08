@@ -152,19 +152,32 @@ export async function fetchGenomeIds(organism, options = {}) {
 }
 
 /**
- * Fetch one genome's details and report.
+ * Fetch one genome's details, and its report if asked for.
+ *
+ * The report endpoint returns `{ name, reportAST }`, and reportAST is the
+ * rendered markup of the AST report page — a tree of `{ type: 'element',
+ * tagName, properties, children }`. Measured on 8 December 2026 it was 69,657
+ * of a genome's 70,908 bytes: ninety-eight per cent of the download is
+ * presentation that nothing in the engine reads. Over the three Pathogenwatch
+ * organisms that is some twenty gigabytes, and it doubles the number of
+ * requests made to somebody else's API.
+ *
+ * So it is not fetched unless a caller asks. QC still works: `details.qc` is
+ * a boolean on every genome measured, and passedQc reads it first.
  *
  * @param {string} uuid Genome uuid.
  * @param {object} requestHeaders Prepared headers.
  * @param {Function} [fetchImpl] Fetch to use.
- * @returns {Promise<{uuid: string, details: object, report: object}>} The genome.
+ * @param {boolean} [withReport] Fetch the report as well.
+ * @returns {Promise<{uuid: string, details: object, report: object|null}>} The genome.
  */
-async function fetchGenome(uuid, requestHeaders, fetchImpl) {
+async function fetchGenome(uuid, requestHeaders, fetchImpl, withReport) {
+  const detailsUrl = `${PATHOGENWATCH_URL}/api/genomes/details?id=${encodeURIComponent(uuid)}`;
+  if (!withReport) {
+    return { uuid, details: await fetchJson(detailsUrl, { headers: requestHeaders, fetchImpl }), report: null };
+  }
   const [details, report] = await Promise.all([
-    fetchJson(`${PATHOGENWATCH_URL}/api/genomes/details?id=${encodeURIComponent(uuid)}`, {
-      headers: requestHeaders,
-      fetchImpl,
-    }),
+    fetchJson(detailsUrl, { headers: requestHeaders, fetchImpl }),
     fetchJson(`${PATHOGENWATCH_URL}/api/genomes/report?id=${encodeURIComponent(uuid)}`, {
       headers: requestHeaders,
       fetchImpl,
@@ -206,6 +219,9 @@ export function passedQc(genome) {
  * @param {number} [options.concurrency] Parallel genome fetches.
  * @param {Function} [options.onProgress] Called with (fetched, total).
  * @param {string[]} [options.uuids] Skip the search and fetch these.
+ * @param {boolean} [options.withReport] Fetch each genome's AST report too.
+ *   Off by default: it is rendered markup the engine does not read, and it is
+ *   ninety-eight per cent of the bytes.
  * @param {Function} [options.onBatch] Called with each concurrent batch's
  *   genomes, awaited. When given, batches are handed over and discarded
  *   instead of accumulated, and `genomes` comes back empty: forty thousand
@@ -214,7 +230,7 @@ export function passedQc(genome) {
  * @returns {Promise<{genomes: object[], report: object}>} Genomes and a run report.
  */
 export async function fetchGenomes(organism, options = {}) {
-  const { fetchImpl, env, concurrency = 10, onProgress, uuids: given, onBatch } = options;
+  const { fetchImpl, env, concurrency = 10, onProgress, uuids: given, onBatch, withReport = false } = options;
   const body = searchBody(organism);
   const requestHeaders = headers(body.organismId, env);
 
@@ -225,7 +241,7 @@ export async function fetchGenomes(organism, options = {}) {
 
   for (let i = 0; i < uuids.length; i += concurrency) {
     const batch = uuids.slice(i, i + concurrency);
-    const fetched = await Promise.all(batch.map(uuid => fetchGenome(uuid, requestHeaders, fetchImpl)));
+    const fetched = await Promise.all(batch.map(uuid => fetchGenome(uuid, requestHeaders, fetchImpl, withReport)));
     fetchedCount += fetched.length;
     if (streaming) {
       await onBatch(fetched, { fetched: fetchedCount, total: uuids.length });

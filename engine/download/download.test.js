@@ -447,6 +447,34 @@ describe('downloading at the scale the live APIs actually serve', () => {
     assert.equal(rows[0]._barcode, 'SAL250001');
   });
 
+  it('leaves the AST report alone unless it is asked for', async () => {
+    // reportAST was 69,657 of a genome's 70,908 bytes, and it is the markup of
+    // the report page rather than data. Fetching it doubles the requests made
+    // to Pathogenwatch and would have filled the disk three times over.
+    const impl = fakeFetch([
+      { match: /genomes\/details/, reply: { qc: true } },
+      { match: /genomes\/report/, reply: () => assert.fail('the report was fetched without being asked for') },
+    ]);
+    const { genomes } = await fetchGenomes('saureus', { fetchImpl: impl, env: ENV, uuids: ['a'] });
+    assert.equal(genomes[0].report, null);
+    assert.equal(passedQc(genomes[0]), true, 'QC still reads from details');
+    assert.equal(impl.calls.length, 1);
+  });
+
+  it('fetches the AST report when a caller does ask', async () => {
+    const impl = fakeFetch([
+      { match: /genomes\/details/, reply: { qc: true } },
+      { match: /genomes\/report/, reply: { name: 'g1', reportAST: [] } },
+    ]);
+    const { genomes } = await fetchGenomes('saureus', {
+      fetchImpl: impl,
+      env: ENV,
+      uuids: ['a'],
+      withReport: true,
+    });
+    assert.equal(genomes[0].report.name, 'g1');
+  });
+
   it('hands Pathogenwatch genomes over in batches instead of holding them', async () => {
     const seen = [];
     const impl = fakeFetch([
