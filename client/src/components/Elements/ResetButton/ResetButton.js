@@ -174,7 +174,7 @@ export const ResetButton = () => {
   return (
     <div className={classes.resetButton}>
         
-      <Tooltip title="API documentation (api.amrnet.org)" placement="left">
+      <Tooltip title="APIs (api.amrnet.org)" placement="left">
         <span>
           <IconButton
             href="https://api.amrnet.org"
