@@ -22,6 +22,14 @@ export const CURATOR_COLLECTION = 'curators';
 export const BCRYPT_ROUNDS = 12;
 
 /**
+ * Shortest password either the seeding script or the dashboard will store.
+ *
+ * Defined here so the script that hands out accounts and the endpoint that
+ * replaces a password cannot disagree about what is acceptable.
+ */
+export const MIN_PASSWORD_LENGTH = 12;
+
+/**
  * The organism datasets a curator can be given responsibility for.
  *
  * The keys mirror `dbAndCollectionNames` in routes/api/api.js, which is what
