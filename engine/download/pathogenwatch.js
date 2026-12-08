@@ -21,6 +21,7 @@ import {
   PATHOGENWATCH_URL,
   pathogenwatchKey,
 } from './config.js';
+import { extractReport } from './report.js';
 import { fetchJson } from './http.js';
 
 /**
@@ -192,21 +193,23 @@ export async function fetchGenomeIds(organism, options = {}) {
 /**
  * Fetch one genome's details, and its report if asked for.
  *
- * The report endpoint returns `{ name, reportAST }`, and reportAST is the
- * rendered markup of the AST report page — a tree of `{ type: 'element',
- * tagName, properties, children }`. Measured on 8 December 2026 it was 69,657
- * of a genome's 70,908 bytes: ninety-eight per cent of the download is
- * presentation that nothing in the engine reads. Over the three Pathogenwatch
- * organisms that is some twenty gigabytes, and it doubles the number of
- * requests made to somebody else's API.
+ * The report is where most of the published data lives. The details endpoint
+ * returns typing summaries and nothing else — no LIN code, no Kleborate
+ * columns, no Kaptive loci, no per-class resistance — while the report's
+ * Typing section alone carries Sequence type, Sublineage, Clonal group, LIN
+ * code, Core genome sequence type, K locus and O locus, and its AMR section
+ * carries the resistance table.
  *
- * So it is not fetched unless a caller asks. QC still works: `details.qc` is
- * a boolean on every genome measured, and passedQc reads it first.
+ * It arrives as `{ name, reportAST }`, the report page rendered as a tree of
+ * element nodes, which is seventy kilobytes a genome. It is read into data
+ * here rather than stored: `extractReport` keeps the figures and drops the
+ * markup, which on a measured K. pneumoniae report is 2,458 bytes against
+ * 64,108 — under four per cent.
  *
  * @param {string} uuid Genome uuid.
  * @param {object} requestHeaders Prepared headers.
  * @param {Function} [fetchImpl] Fetch to use.
- * @param {boolean} [withReport] Fetch the report as well.
+ * @param {boolean} [withReport] Fetch and read the report as well.
  * @returns {Promise<{uuid: string, details: object, report: object|null}>} The genome.
  */
 async function fetchGenome(uuid, requestHeaders, fetchImpl, withReport) {
@@ -221,7 +224,7 @@ async function fetchGenome(uuid, requestHeaders, fetchImpl, withReport) {
       fetchImpl,
     }),
   ]);
-  return { uuid, details, report };
+  return { uuid, details, report: extractReport(report?.reportAST) };
 }
 
 /**
@@ -261,9 +264,9 @@ export function passedQc(genome) {
  *   `uuids` so each genome keeps the project it came from. The genome details
  *   endpoint does not report the project, and without it a later stage cannot
  *   tell an Archive genome from an Always-on one.
- * @param {boolean} [options.withReport] Fetch each genome's AST report too.
- *   Off by default: it is rendered markup the engine does not read, and it is
- *   ninety-eight per cent of the bytes.
+ * @param {boolean} [options.withReport] Fetch each genome's report too, read
+ *   into data. On by default: it carries the LIN code, the Kaptive loci and
+ *   the resistance table, none of which the details endpoint returns.
  * @param {Function} [options.onBatch] Called with each concurrent batch's
  *   genomes, awaited. When given, batches are handed over and discarded
  *   instead of accumulated, and `genomes` comes back empty: forty thousand
@@ -280,7 +283,7 @@ export async function fetchGenomes(organism, options = {}) {
     uuids: given,
     summaries: givenSummaries,
     onBatch,
-    withReport = false,
+    withReport = true,
   } = options;
   const body = searchBody(organism);
   const requestHeaders = headers(body.organismId, env);

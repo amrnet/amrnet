@@ -447,32 +447,59 @@ describe('downloading at the scale the live APIs actually serve', () => {
     assert.equal(rows[0]._barcode, 'SAL250001');
   });
 
-  it('leaves the AST report alone unless it is asked for', async () => {
-    // reportAST was 69,657 of a genome's 70,908 bytes, and it is the markup of
-    // the report page rather than data. Fetching it doubles the requests made
-    // to Pathogenwatch and would have filled the disk three times over.
+  it('reads the report into data rather than storing its markup', async () => {
+    // The details endpoint carries none of this. Measured on a real report,
+    // the markup is 64,108 bytes and what comes out of it is 2,458.
     const impl = fakeFetch([
       { match: /genomes\/details/, reply: { qc: true } },
-      { match: /genomes\/report/, reply: () => assert.fail('the report was fetched without being asked for') },
+      {
+        match: /genomes\/report/,
+        reply: {
+          name: 'g1',
+          reportAST: [
+            {
+              type: 'element',
+              tagName: 'section',
+              properties: { dataLabel: 'Typing' },
+              children: [
+                {
+                  type: 'element',
+                  tagName: 'dl',
+                  children: [
+                    {
+                      type: 'element',
+                      tagName: 'div',
+                      children: [
+                        { type: 'element', tagName: 'dt', children: [{ type: 'text', value: 'LIN code' }] },
+                        { type: 'element', tagName: 'dd', children: [{ type: 'text', value: '0_0_197_0' }] },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
     ]);
     const { genomes } = await fetchGenomes('saureus', { fetchImpl: impl, env: ENV, uuids: ['a'] });
-    assert.equal(genomes[0].report, null);
-    assert.equal(passedQc(genomes[0]), true, 'QC still reads from details');
-    assert.equal(impl.calls.length, 1);
+    assert.deepEqual(genomes[0].report, { Typing: { pairs: { 'LIN code': '0_0_197_0' } } });
+    assert.equal(impl.calls.length, 2, 'details and report');
   });
 
-  it('fetches the AST report when a caller does ask', async () => {
+  it('skips the report when a caller says not to', async () => {
     const impl = fakeFetch([
       { match: /genomes\/details/, reply: { qc: true } },
-      { match: /genomes\/report/, reply: { name: 'g1', reportAST: [] } },
+      { match: /genomes\/report/, reply: () => assert.fail('the report was fetched after being turned off') },
     ]);
     const { genomes } = await fetchGenomes('saureus', {
       fetchImpl: impl,
       env: ENV,
       uuids: ['a'],
-      withReport: true,
+      withReport: false,
     });
-    assert.equal(genomes[0].report.name, 'g1');
+    assert.equal(genomes[0].report, null);
+    assert.equal(passedQc(genomes[0]), true, 'QC reads from details either way');
   });
 
   it('hands Pathogenwatch genomes over in batches instead of holding them', async () => {
@@ -528,7 +555,10 @@ describe('which Pathogenwatch project AMRnet publishes', () => {
   it("carries each genome's project through the download", async () => {
     // The details endpoint does not report the project, so without this a
     // later stage cannot tell an Always-on genome from an Archive one.
-    const impl = fakeFetch([{ match: /genomes\/details/, reply: { qc: true } }]);
+    const impl = fakeFetch([
+      { match: /genomes\/details/, reply: { qc: true } },
+      { match: /genomes\/report/, reply: { reportAST: [] } },
+    ]);
     const { genomes } = await fetchGenomes('kpneumo', {
       fetchImpl: impl,
       env: ENV,
@@ -539,7 +569,10 @@ describe('which Pathogenwatch project AMRnet publishes', () => {
   });
 
   it('publishes only Always-on, counting what it leaves out', async () => {
-    const impl = fakeFetch([{ match: /genomes\/details/, reply: { qc: true } }]);
+    const impl = fakeFetch([
+      { match: /genomes\/details/, reply: { qc: true } },
+      { match: /genomes\/report/, reply: { reportAST: [] } },
+    ]);
     const { rows, report } = await download('saureus', {
       fetchImpl: impl,
       env: ENV,
@@ -563,6 +596,7 @@ describe('which Pathogenwatch project AMRnet publishes', () => {
       const impl = fakeFetch([
         { match: /genomes\/details\?id=good/, reply: { qc: true } },
         { match: /genomes\/details\?id=bad/, reply: { qc: false } },
+        { match: /genomes\/report/, reply: { reportAST: [] } },
       ]);
       const { rows, report } = await download(organism, {
         fetchImpl: impl,
@@ -584,7 +618,10 @@ describe('which Pathogenwatch project AMRnet publishes', () => {
   it('keeps a genome whose project is missing rather than dropping it silently', async () => {
     // A row with no projectId means the search changed shape. Dropping it
     // would take genomes off the dashboard with nothing to explain it.
-    const impl = fakeFetch([{ match: /genomes\/details/, reply: { qc: true } }]);
+    const impl = fakeFetch([
+      { match: /genomes\/details/, reply: { qc: true } },
+      { match: /genomes\/report/, reply: { reportAST: [] } },
+    ]);
     const { rows, report } = await download('kpneumo', {
       fetchImpl: impl,
       env: ENV,
@@ -598,7 +635,10 @@ describe('which Pathogenwatch project AMRnet publishes', () => {
   });
 
   it('filters no project for an organism that has none configured', async () => {
-    const impl = fakeFetch([{ match: /genomes\/details/, reply: { qc: false } }]);
+    const impl = fakeFetch([
+      { match: /genomes\/details/, reply: { qc: false } },
+      { match: /genomes\/report/, reply: { reportAST: [] } },
+    ]);
     const { rows, report } = await download('styphi', {
       fetchImpl: impl,
       env: ENV,
