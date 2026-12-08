@@ -449,7 +449,8 @@ describe('downloading at the scale the live APIs actually serve', () => {
 
   it('reads the report into data rather than storing its markup', async () => {
     // The details endpoint carries none of this. Measured on a real report,
-    // the markup is 64,108 bytes and what comes out of it is 2,458.
+    // the markup is 64,108 bytes and what comes out of it is 2,816 — keeping
+    // the subsections and the library versions, so no repeated key is lost.
     const impl = fakeFetch([
       { match: /genomes\/details/, reply: { qc: true } },
       {
@@ -483,7 +484,7 @@ describe('downloading at the scale the live APIs actually serve', () => {
       },
     ]);
     const { genomes } = await fetchGenomes('saureus', { fetchImpl: impl, env: ENV, uuids: ['a'] });
-    assert.deepEqual(genomes[0].report, { Typing: { pairs: { 'LIN code': '0_0_197_0' } } });
+    assert.deepEqual(genomes[0].report, { Typing: { pairs: [['LIN code', '0_0_197_0']] } });
     assert.equal(impl.calls.length, 2, 'details and report');
   });
 
