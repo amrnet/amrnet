@@ -13,12 +13,7 @@
  *    trusting a published figure.
  */
 
-import {
-  ENTEROBASE_DATABASE_CONFIG,
-  ENTEROBASE_PAGE_SIZE,
-  ENTEROBASE_URL,
-  enterobaseToken,
-} from './config.js';
+import { ENTEROBASE_DATABASE_CONFIG, ENTEROBASE_PAGE_SIZE, ENTEROBASE_URL, enterobaseToken } from './config.js';
 import { fetchJson } from './http.js';
 
 /**
@@ -53,24 +48,44 @@ function straindataUrl(database, limit) {
 }
 
 /**
+ * Force a paging link onto https.
+ *
+ * Enterobase builds its `next` links with an http scheme even when the request
+ * arrived over https. The server answers those with a 301 to https, and fetch
+ * drops the Authorization header when a redirect changes origin, so the
+ * redirected request arrives unauthenticated and comes back with no strains at
+ * all. That reads as "the database ended here", which is how a resumed
+ * download silently stops after one page.
+ *
+ * @param {string|null} url A link from the API.
+ * @returns {string|null} The same link over https.
+ */
+function secure(url) {
+  if (typeof url !== 'string') return null;
+  return url.startsWith('http://') ? `https://${url.slice('http://'.length)}` : url;
+}
+
+/**
  * How many strains Enterobase holds for a database.
  *
- * Enterobase has no documented count endpoint, and the straindata response
- * carries no total in any shape pf-webspyder reads. Rather than guess at a
- * field name or page through hundreds of thousands of records to arrive at a
- * number, this asks for one record and reports whatever total the response
- * offers — and says plainly when there is none.
+ * Enterobase has no count endpoint. Its straindata response carries
+ * `links.total____records` — four underscores — but that number counts the
+ * whole database and ignores the `assembly_status` filter the request sent:
+ * on 8 December 2026 Salmonella answered 3,383,844 while paging ran out of
+ * assembled strains between offsets 600,000 and 700,000. Reporting it as the
+ * upstream total would tell a curator there were two and a half million new
+ * genomes waiting, every time.
  *
- * A null count is not a failure. The curation page already distinguishes "not
- * checked" from a figure, so an unavailable count leaves the card saying it
- * has never been compared, which is true, instead of showing a number nobody
- * verified.
+ * So the count stays null and the database total is reported beside it, named
+ * for what it actually is. A null count is not a failure: the curation page
+ * distinguishes "not checked" from a figure, so the card says it has never
+ * been compared, which is true, instead of showing a number nobody verified.
  *
  * @param {string} database Enterobase database name.
  * @param {object} [options] Options.
  * @param {Function} [options.fetchImpl] Fetch to use.
  * @param {object} [options.env] Environment holding the token.
- * @returns {Promise<{count: number|null, reason: string|null}>} The total, when the API gives one.
+ * @returns {Promise<{count: number|null, reason: string|null, databaseTotal: number|null}>} The count, when there is one.
  */
 export async function countStrains(database, options = {}) {
   const { fetchImpl, env } = options;
@@ -79,16 +94,25 @@ export async function countStrains(database, options = {}) {
     fetchImpl,
   });
 
-  // Every field Enterobase has been seen to use for a total, in order. If none
-  // is present the caller is told why, rather than receiving a zero.
-  const total = data?.links?.paging?.total ?? data?.links?.total ?? data?.total_records ?? data?.total ?? null;
+  // Kept behind total____records in case a database or a later API version
+  // answers with a figure that does respect the filter; none does today.
+  const filteredTotal = data?.links?.paging?.total ?? data?.total_records ?? null;
+  const databaseTotal = data?.links?.total____records ?? data?.links?.total ?? null;
 
-  if (typeof total === 'number') {
-    return { count: total, reason: null };
+  if (typeof filteredTotal === 'number') {
+    return { count: filteredTotal, reason: null, databaseTotal };
+  }
+  if (typeof databaseTotal === 'number') {
+    return {
+      count: null,
+      reason: `Enterobase only reports ${databaseTotal.toLocaleString('en-GB')} strains for the whole ${database} database, which ignores the assembly_status filter. Counting the assembled strains would require paging them all.`,
+      databaseTotal,
+    };
   }
   return {
     count: null,
     reason: 'Enterobase straindata returned no total; counting would require paging the whole database.',
+    databaseTotal: null,
   };
 }
 
@@ -106,14 +130,25 @@ export async function countStrains(database, options = {}) {
  * @param {number} [options.pageSize] Records per page.
  * @param {number} [options.maxRecords] Stop after this many, for a smoke test.
  * @param {Function} [options.onProgress] Called with (fetched).
+ * @param {string} [options.startUrl] Resume from this paging URL instead of
+ *   the first page. The runner checkpoints the next link after every page, so
+ *   a download interrupted at strain 300,000 resumes there rather than at one.
+ * @param {Function} [options.onBatch] Called with each page's rows, awaited.
+ *   When given, pages are handed over and discarded instead of accumulated,
+ *   and `rows` comes back empty: a database of half a million strains does not
+ *   fit in memory alongside the rest of a run, and a caller that writes each
+ *   page to disk has no use for a second copy.
  * @returns {Promise<{rows: object[], report: object}>} Rows and a run report.
  */
 export async function fetchStrainData(database, options = {}) {
-  const { fetchImpl, env, pageSize = ENTEROBASE_PAGE_SIZE, maxRecords, onProgress } = options;
+  const { fetchImpl, env, pageSize = ENTEROBASE_PAGE_SIZE, maxRecords, onProgress, onBatch, startUrl } = options;
   const requestHeaders = headers(database, env);
 
+  // Pages are kept only when nobody is taking them as they arrive.
+  const streaming = typeof onBatch === 'function';
   const rows = [];
-  let url = straindataUrl(database, pageSize);
+  let fetched = 0;
+  let url = secure(startUrl) ?? straindataUrl(database, pageSize);
   let pages = 0;
   // A next link that points back at a page already fetched would otherwise
   // page forever, accumulating rows until the process runs out of memory.
@@ -123,7 +158,7 @@ export async function fetchStrainData(database, options = {}) {
 
   while (url) {
     if (seen.has(url)) {
-      throw new Error(`enterobase: ${database} paging repeated ${url} after ${rows.length} rows`);
+      throw new Error(`enterobase: ${database} paging repeated ${url} after ${fetched} rows`);
     }
     seen.add(url);
 
@@ -132,16 +167,25 @@ export async function fetchStrainData(database, options = {}) {
     const entries = Object.entries(batch);
     if (entries.length === 0) break;
 
-    for (const [barcode, record] of entries) {
-      rows.push({ ...record, _barcode: barcode });
-    }
+    const batchRows = entries.map(([barcode, record]) => ({ ...record, _barcode: barcode }));
+    fetched += batchRows.length;
     pages += 1;
-    onProgress?.(rows.length);
-
-    if (maxRecords && rows.length >= maxRecords) break;
 
     // The next link carries its own query string, so it is followed verbatim.
-    url = data?.links?.paging?.next ?? null;
+    const next = secure(data?.links?.paging?.next ?? null);
+
+    // The next link goes to onBatch so a caller can checkpoint it alongside
+    // the rows it has just written, leaving the two in step.
+    if (streaming) {
+      await onBatch(batchRows, { page: pages, fetched, next });
+    } else {
+      rows.push(...batchRows);
+    }
+    onProgress?.(fetched);
+
+    if (maxRecords && fetched >= maxRecords) break;
+
+    url = next;
   }
 
   return {
@@ -149,9 +193,9 @@ export async function fetchStrainData(database, options = {}) {
     report: {
       database,
       source: 'enterobase',
-      fetched: rows.length,
+      fetched,
       pages,
-      truncated: Boolean(maxRecords && rows.length >= maxRecords),
+      truncated: Boolean(maxRecords && fetched >= maxRecords),
     },
   };
 }

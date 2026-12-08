@@ -206,21 +206,33 @@ export function passedQc(genome) {
  * @param {number} [options.concurrency] Parallel genome fetches.
  * @param {Function} [options.onProgress] Called with (fetched, total).
  * @param {string[]} [options.uuids] Skip the search and fetch these.
+ * @param {Function} [options.onBatch] Called with each concurrent batch's
+ *   genomes, awaited. When given, batches are handed over and discarded
+ *   instead of accumulated, and `genomes` comes back empty: forty thousand
+ *   genome documents held at once is the difference between a download that
+ *   finishes overnight and one that dies of memory at three in the morning.
  * @returns {Promise<{genomes: object[], report: object}>} Genomes and a run report.
  */
 export async function fetchGenomes(organism, options = {}) {
-  const { fetchImpl, env, concurrency = 10, onProgress, uuids: given } = options;
+  const { fetchImpl, env, concurrency = 10, onProgress, uuids: given, onBatch } = options;
   const body = searchBody(organism);
   const requestHeaders = headers(body.organismId, env);
 
   const uuids = given ?? (await fetchGenomeIds(organism, { fetchImpl, env }));
+  const streaming = typeof onBatch === 'function';
   const genomes = [];
+  let fetchedCount = 0;
 
   for (let i = 0; i < uuids.length; i += concurrency) {
     const batch = uuids.slice(i, i + concurrency);
     const fetched = await Promise.all(batch.map(uuid => fetchGenome(uuid, requestHeaders, fetchImpl)));
-    genomes.push(...fetched);
-    onProgress?.(genomes.length, uuids.length);
+    fetchedCount += fetched.length;
+    if (streaming) {
+      await onBatch(fetched, { fetched: fetchedCount, total: uuids.length });
+    } else {
+      genomes.push(...fetched);
+    }
+    onProgress?.(fetchedCount, uuids.length);
   }
 
   return {
@@ -231,7 +243,7 @@ export async function fetchGenomes(organism, options = {}) {
       organismId: body.organismId,
       folders: body.folders ?? null,
       listed: uuids.length,
-      fetched: genomes.length,
+      fetched: fetchedCount,
     },
   };
 }
