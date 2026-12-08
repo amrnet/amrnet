@@ -3,6 +3,7 @@ import axios from 'axios';
 import PropTypes from 'prop-types';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { clearCuratorSession, curatorAuthConfig, getCuratorProfile, getCuratorToken } from '../../services/curatorAuth';
+import { ChangePassword } from './ChangePassword';
 import { CuratorLogin } from './CuratorLogin';
 
 /**
@@ -53,8 +54,9 @@ export const RequireCurator = ({ children }) => {
       .get('/api/admin/auth/me', curatorAuthConfig())
       .then(res => {
         if (cancelled) return;
-        setCurator(res.data?.curator || getCuratorProfile());
-        setStatus('signed-in');
+        const profile = res.data?.curator || getCuratorProfile();
+        setCurator(profile);
+        setStatus(profile?.mustChangePassword ? 'must-change-password' : 'signed-in');
       })
       .catch(() => {
         if (cancelled) return;
@@ -81,6 +83,16 @@ export const RequireCurator = ({ children }) => {
   }, []);
 
   const handleSignedIn = useCallback(profile => {
+    const next = profile || getCuratorProfile();
+    setCurator(next);
+    // An account still on a password someone else generated gets the
+    // change-password screen, not the dashboard. The server refuses every
+    // other endpoint for this session anyway, so showing the dashboard would
+    // only produce a page of failed requests.
+    setStatus(next?.mustChangePassword ? 'must-change-password' : 'signed-in');
+  }, []);
+
+  const handlePasswordChanged = useCallback(profile => {
     setCurator(profile || getCuratorProfile());
     setStatus('signed-in');
   }, []);
@@ -91,6 +103,10 @@ export const RequireCurator = ({ children }) => {
         <CircularProgress />
       </Box>
     );
+  }
+
+  if (status === 'must-change-password') {
+    return <ChangePassword curator={curator} onChanged={handlePasswordChanged} onSignOut={signOut} />;
   }
 
   if (status !== 'signed-in') {

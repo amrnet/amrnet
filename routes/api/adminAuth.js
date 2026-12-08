@@ -2,11 +2,18 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import express from 'express';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
-import { BCRYPT_ROUNDS, CURATABLE_ORGANISMS, CURATOR_COLLECTION, CURATOR_DB } from '../../config/curators.js';
+import {
+  BCRYPT_ROUNDS,
+  CURATABLE_ORGANISMS,
+  CURATOR_COLLECTION,
+  CURATOR_DB,
+  MIN_PASSWORD_LENGTH,
+} from '../../config/curators.js';
 import connectDB from '../../config/db.js';
 import {
   isCuratorAuthConfigured,
   requireCurator,
+  requireCuratorForPasswordChange,
   signCuratorToken,
   TOKEN_TTL_SECONDS,
 } from '../../middleware/curatorAuth.js';
@@ -129,6 +136,9 @@ router.post('/login', loginLimiter, async (req, res) => {
         role: curator.role || 'curator',
         organisms: Array.isArray(curator.organisms) ? curator.organisms : [],
         scope: describeScope(curator.role, curator.organisms),
+        // The client shows a change-password screen instead of the dashboard
+        // while this is set; the server refuses every other endpoint anyway.
+        mustChangePassword: Boolean(curator.must_change_password),
       },
     });
   } catch (error) {
@@ -148,6 +158,7 @@ router.get('/me', requireCurator, (req, res) => {
       role: req.curator.role,
       organisms: req.curator.organisms || [],
       scope: describeScope(req.curator.role, req.curator.organisms),
+      mustChangePassword: Boolean(req.curator.mustChangePassword),
     },
     expiresAt: new Date(req.curator.exp * 1000).toISOString(),
   });
@@ -161,6 +172,84 @@ router.get('/me', requireCurator, (req, res) => {
 router.post('/logout', (_req, res) => {
   res.clearCookie('amrnet_curator');
   res.json({ ok: true });
+});
+
+
+/**
+ * POST /api/admin/auth/change-password
+ *
+ * Replace the password on the signed-in account. This is the one endpoint a
+ * curator can reach while still on a password somebody else chose for them,
+ * which is how the first-login change is enforced: the token says the
+ * password must change, requireCurator refuses every other route, and this
+ * one clears the flag.
+ *
+ * The current password is required even though the session is already
+ * authenticated. A token left behind on a shared machine should not be enough
+ * to lock the real curator out of their own account.
+ */
+router.post('/change-password', loginLimiter, requireCuratorForPasswordChange, async (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({ error: 'Both the current and the new password are required.' });
+  }
+  if (String(newPassword).length < MIN_PASSWORD_LENGTH) {
+    return res.status(400).json({ error: `The new password must be at least ${MIN_PASSWORD_LENGTH} characters.` });
+  }
+  if (String(newPassword) === String(currentPassword)) {
+    return res.status(400).json({ error: 'The new password must be different from the current one.' });
+  }
+
+  try {
+    const curator = await findCurator(req.curator.sub);
+    const ok = curator && (await bcrypt.compare(String(currentPassword), curator.password_hash));
+    if (!ok) {
+      return res.status(401).json({ error: 'The current password is incorrect.' });
+    }
+
+    const client = await connectDB();
+    await client
+      .db(CURATOR_DB)
+      .collection(CURATOR_COLLECTION)
+      .updateOne(
+        { _id: curator._id },
+        {
+          $set: {
+            password_hash: await bcrypt.hash(String(newPassword), BCRYPT_ROUNDS),
+            must_change_password: false,
+            password_changed_at: new Date().toISOString(),
+          },
+        },
+      );
+
+    // A fresh token, because the old one still carries mustChangePassword and
+    // would keep the curator locked out of the dashboard they just unlocked.
+    const { token, expiresIn } = signCuratorToken({ ...curator, must_change_password: false });
+    res.cookie('amrnet_curator', token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: TOKEN_TTL_SECONDS * 1000,
+    });
+
+    console.warn(`[Curator auth] ${curator.username} changed their password`);
+    return res.json({
+      token,
+      expiresIn,
+      curator: {
+        username: curator.username,
+        name: curator.name || curator.username,
+        role: curator.role || 'curator',
+        organisms: Array.isArray(curator.organisms) ? curator.organisms : [],
+        scope: describeScope(curator.role, curator.organisms),
+        mustChangePassword: false,
+      },
+    });
+  } catch (error) {
+    console.error('[Curator auth] Password change failed:', error.message);
+    return res.status(500).json({ error: 'Could not change the password. Please try again.' });
+  }
 });
 
 export default router;

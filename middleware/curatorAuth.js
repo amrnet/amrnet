@@ -72,6 +72,10 @@ export function signCuratorToken(curator) {
       // changing someone's organisms takes effect when they next sign in,
       // and deactivating an account is what revokes access immediately.
       organisms: Array.isArray(curator.organisms) ? curator.organisms : [],
+      // Carried in the token so every protected endpoint can refuse a session
+      // that has not yet replaced a password somebody else chose, without a
+      // database round trip on each request.
+      mustChangePassword: Boolean(curator.must_change_password),
     },
     secret,
     {
@@ -146,6 +150,43 @@ export function requireCurator(req, res, next) {
     return res.status(503).json({
       error: 'Curator authentication is not configured on this server.',
     });
+  }
+
+  const payload = verifyCuratorToken(extractToken(req));
+  if (!payload) {
+    return res.status(401).json({ error: 'Sign in as a curator to use this endpoint.' });
+  }
+
+  // An account still on the password it was handed cannot do anything but
+  // replace it. The password travelled over Slack or email to reach the
+  // curator, so until they have chosen their own, the session is treated as
+  // belonging to whoever read that message.
+  if (payload.mustChangePassword) {
+    return res.status(403).json({
+      error: 'Set your own password before using the dashboard.',
+      mustChangePassword: true,
+    });
+  }
+
+  req.curator = payload;
+  return next();
+}
+
+/**
+ * Express middleware: accept a signed-in curator *including* one who still
+ * has to change their password.
+ *
+ * Only the change-password endpoint uses this. Everything else goes through
+ * requireCurator, which refuses such a session.
+ *
+ * @param {import('express').Request} req Request.
+ * @param {import('express').Response} res Response.
+ * @param {Function} next Next handler.
+ * @returns {void}
+ */
+export function requireCuratorForPasswordChange(req, res, next) {
+  if (!isCuratorAuthConfigured()) {
+    return res.status(503).json({ error: 'Curator authentication is not configured on this server.' });
   }
 
   const payload = verifyCuratorToken(extractToken(req));

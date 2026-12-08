@@ -48,13 +48,12 @@ import {
   CURATABLE_ORGANISMS,
   CURATOR_COLLECTION,
   CURATOR_DB,
+  MIN_PASSWORD_LENGTH,
   normaliseOrganisms,
 } from '../config/curators.js';
 
 dotenv.config();
 
-/** Shortest password we will store. Curators are few; make them long. */
-const MIN_PASSWORD_LENGTH = 12;
 
 /**
  * Parse `--flag value` and `--flag` style arguments.
@@ -241,6 +240,11 @@ async function addCurator(opts) {
           password_hash: passwordHash,
           active: true,
           updated_at: now,
+          // A generated password was read by whoever relayed it, so the
+          // account is useless until the curator replaces it: every endpoint
+          // but change-password refuses the session. A password the curator
+          // typed here is already theirs, so it is not forced.
+          must_change_password: generated,
         },
         $setOnInsert: { created_at: now, last_login_at: null },
       },
@@ -254,8 +258,8 @@ async function addCurator(opts) {
       console.log(`  Password: ${password}`);
       console.log('');
       console.log('  This is the only time it is shown. Send it to the curator over a');
-      console.log('  channel you trust, and ask them to change it by re-running this');
-      console.log('  script, or replace it if it leaks.');
+      console.log('  channel you trust. They must set their own password the first time');
+      console.log('  they sign in — until they do, the dashboard refuses the session.');
     }
   } finally {
     await client.close();
