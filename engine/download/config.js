@@ -129,6 +129,77 @@ export const ENTEROBASE_DATABASE_CONFIG = {
   ecoli: { tokenEnv: 'ENTEROBASE_ECOLI_API_TOKEN', assemblyStatus: 'Assembled' },
 };
 
+/**
+ * Pathogenwatch's bulk CSV downloads, by organism.
+ *
+ * The genome details endpoint returns typing summaries only — mlst, cgmlstSt,
+ * kleborateK, a QC flag — and none of the columns the dashboard actually
+ * shows: no YbST, no Bla_ESBL_acquired, no resistance_score, no K_locus, no
+ * lincode. Those come from these CSVs, one file per analysis, each keyed by
+ * `Genome ID`, which is the genome's uuid. Merging them on that key is the
+ * step pf-webspyder does with a four-way join.
+ *
+ * The call is::
+ *
+ *     POST https://pathogen.watch/api/downloads/<type>?job=<job>
+ *     X-API-Key: <key>
+ *     Content-Type: application/x-www-form-urlencoded
+ *
+ *     ids=<comma-separated genome uuids>
+ *
+ * .. important::
+ *
+ *    Every job id in pf-webspyder's config is stale — kaptive-3390273-2,
+ *    lincodes-3390273-1, mlst-1280-1 and mlst-1313-1 are all rejected now.
+ *    The ids below were read from the live API on 8 December 2026. When one
+ *    expires, send a deliberately wrong job: the 400 lists every valid id.
+ *
+ * .. warning::
+ *
+ *    How to ask for a whole organism at once is not settled. `ids=573`
+ *    redirects to a pre-signed S3 object that comes back as an empty gzip,
+ *    and a list of genome uuids answered 500 on the one job tried. There are
+ *    complete exports on disk under pf-webspyder/downloads, so the call does
+ *    work in some form; until it is pinned down this config records what to
+ *    ask for rather than a working request. Do not treat a published
+ *    collection as complete on the strength of the details endpoint alone.
+ */
+export const PATHOGENWATCH_BULK_JOBS = {
+  kpneumo: {
+    // Klebsiella's analyses are keyed on the genus-level 3390273, not 573.
+    kleborate: 'kleborate-3390273-3',
+    kaptive: 'kaptive-3390273-3',
+    lincodes: 'lincodes-3390273-3',
+    mlst: 'mlst-3390273-3',
+    cgmlst: 'cgmlst-573-2',
+    core: 'core-573-1',
+    amrfinder: 'amrfinder-573-2',
+  },
+  saureus: {
+    mlst: 'mlst-1280-4',
+    cgmlst: 'cgmlst-1280-2',
+    core: 'core-1280-1',
+    paarsnp: 'paarsnp-1280-1',
+    amrfinder: 'amrfinder-1280-4',
+  },
+  strepneumo: {
+    mlst: 'mlst-1313-3',
+    cgmlst: 'cgmlst-1313-1',
+    paarsnp: 'paarsnp-1313-2',
+    poppunk: 'poppunk-1313-3',
+    serotype: 'serotype-seroba-2',
+    'spn-pbp-amr': 'spn-pbp-amr-2',
+    amrfinder: 'amrfinder-1313-2',
+  },
+};
+
+/** Downloads every organism has, where no job id is organism-specific. */
+export const PATHOGENWATCH_COMMON_JOBS = {
+  metadata: null,
+  metrics: 'metrics-2',
+  speciator: 'speciator-2',
+};
+
 /** Page size for Pathogenwatch genome id searches. */
 export const PATHOGENWATCH_PAGE_SIZE = 100;
 
