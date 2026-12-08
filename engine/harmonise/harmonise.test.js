@@ -1,0 +1,251 @@
+/**
+ * Tests for the harmonisation transform.
+ *
+ * Run with: yarn test
+ *
+ * The invalid values exercised here are the ones recorded on the "Data
+ * ingestion - Enterobase" Miro board as actually present upstream, not
+ * invented edge cases.
+ */
+
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { amrnetId, harmonise } from './index.js';
+import { parseCollectionDate } from './rules.js';
+
+/** A row that passes every rule, for an Enterobase organism. */
+const goodRow = (overrides = {}) => ({
+  Sample_accessions: 'SAMN00000001',
+  Country: 'United Kingdom',
+  Collection_date: '2024-06-15',
+  MLST_Achtman: '313',
+  'SISTR1 Serovar': 'Typhimurium',
+  'Lab Contact': 'Example Lab',
+  ...overrides,
+});
+
+const run = (rows, organism = 'senterica') => harmonise(rows, { organism, maxYear: 2026 });
+
+describe('parseCollectionDate', () => {
+  it('accepts a full date, a year-month and a bare year', () => {
+    assert.deepEqual(parseCollectionDate('2024-06-15', 2026), { year: 2024, month: 6, day: 15 });
+    assert.deepEqual(parseCollectionDate('2024-06', 2026), { year: 2024, month: 6, day: null });
+    assert.deepEqual(parseCollectionDate('2024', 2026), { year: 2024, month: null, day: null });
+  });
+
+  it('rejects every invalid value recorded on the board', () => {
+    for (const value of ['-2205', '0', '1', '235', '1200', '1545', '201906']) {
+      assert.equal(parseCollectionDate(value, 2026).year, null, `expected ${value} to be rejected`);
+    }
+  });
+
+  it('rejects blanks and future years', () => {
+    assert.equal(parseCollectionDate('', 2026).year, null);
+    assert.equal(parseCollectionDate(null, 2026).year, null);
+    assert.equal(parseCollectionDate('2099', 2026).year, null);
+  });
+
+  it('drops an impossible month but keeps the year', () => {
+    assert.deepEqual(parseCollectionDate('2024-13', 2026), { year: 2024, month: null, day: null });
+  });
+});
+
+describe('country rules', () => {
+  it('keeps a row whose country maps onto the map', () => {
+    const { report } = run([goodRow()]);
+    assert.equal(report.included, 1);
+    assert.equal(report.excluded, 0);
+  });
+
+  it('maps an alias to the canonical name the dashboard uses', () => {
+    const { rows } = run([goodRow({ Country: 'USA' })]);
+    assert.equal(rows[0].COUNTRY_ONLY, 'United States of America');
+    assert.equal(rows[0].amrnet_dashboard_view, 'Include');
+  });
+
+  it('excludes a blank country under country-blank', () => {
+    const { report } = run([goodRow({ Country: '' })]);
+    assert.equal(report.excluded, 1);
+    assert.deepEqual(
+      report.exclusions.map(e => e.id),
+      ['country-blank'],
+    );
+  });
+
+  it('excludes regions and former states, and says which rule caught them', () => {
+    const rows = ['South america', 'Western Asia', 'Yugoslavia', 'India/Nepal', 'Middle East'].map(c =>
+      goodRow({ Country: c, Sample_accessions: `SAM-${c}` }),
+    );
+    const { report } = run(rows);
+    assert.equal(report.excluded, 5);
+    assert.deepEqual(
+      report.exclusions.map(e => e.id),
+      ['country-not-a-country'],
+    );
+  });
+
+  it('excludes a country with no feature on the map', () => {
+    const { report } = run([goodRow({ Country: 'Atlantis' })]);
+    assert.deepEqual(
+      report.exclusions.map(e => e.id),
+      ['country-unrecognised'],
+    );
+  });
+
+  it('does not double-count a blank country against three country rules', () => {
+    const { report } = run([goodRow({ Country: '' })]);
+    assert.equal(report.exclusions.length, 1);
+  });
+});
+
+describe('MLST and serovar rules', () => {
+  it('excludes a blank or -ve MLST', () => {
+    const { report } = run([
+      goodRow({ MLST_Achtman: '', Sample_accessions: 'A' }),
+      goodRow({ MLST_Achtman: '-ve', Sample_accessions: 'B' }),
+    ]);
+    assert.equal(report.excluded, 2);
+    assert.equal(report.exclusions.find(e => e.id === 'mlst-blank').count, 2);
+  });
+
+  it('excludes the SISTR1 values the board lists as unusable', () => {
+    const values = ['-ve', 'NA', 'ND', '-:-:-', 'IIIb 8:r:z', 'IIIb 38:r:z:[z57]'];
+    const rows = values.map((v, i) => goodRow({ 'SISTR1 Serovar': v, Sample_accessions: `S${i}` }));
+    const { report } = run(rows);
+    assert.equal(report.exclusions.find(e => e.id === 'serovar-invalid').count, values.length);
+  });
+
+  it('does not apply the serovar rule to a Pathogenwatch organism', () => {
+    const { report } = harmonise(
+      [
+        {
+          Sample_accessions: 'PW1',
+          Country: 'Kenya',
+          Collection_date: '2024',
+          MLST: '11',
+          'Genome Name': 'pw-1',
+        },
+      ],
+      { organism: 'kpneumo', maxYear: 2026 },
+    );
+    assert.equal(report.included, 1);
+    assert.ok(!report.exclusions.some(e => e.id === 'serovar-invalid'));
+  });
+});
+
+describe('duplicates', () => {
+  it('keeps the first occurrence and excludes the rest', () => {
+    const { rows, report } = run([
+      goodRow({ Sample_accessions: 'SAMN05172401' }),
+      goodRow({ Sample_accessions: 'SAMN05172401' }),
+      goodRow({ Sample_accessions: 'SAMN06309456' }),
+    ]);
+    assert.equal(report.included, 2);
+    assert.equal(report.exclusions.find(e => e.id === 'duplicate-accession').count, 1);
+    assert.deepEqual(
+      rows.map(r => r.unique_sample),
+      ['yes', 'no', 'yes'],
+    );
+  });
+
+  it('does not treat repeated blank accessions as duplicates of each other', () => {
+    const { report } = run([goodRow({ Sample_accessions: '' }), goodRow({ Sample_accessions: '' })]);
+    assert.ok(!report.exclusions.some(e => e.id === 'duplicate-accession'));
+  });
+});
+
+describe('normalisers and derived columns', () => {
+  it('renames the Enterobase d-prefixed clustering columns to HC', () => {
+    const { rows } = run([goodRow({ d0: '1', d150: '305', d2850: '7' })]);
+    assert.equal(rows[0].HC0, '1');
+    assert.equal(rows[0].HC150, '305');
+    assert.equal(rows[0].HC2850, '7');
+    assert.ok(!('d150' in rows[0]));
+  });
+
+  it('splits the collection date and fills the dashboard DATE field', () => {
+    const { rows } = run([goodRow({ Collection_date: '2024-06-15' })]);
+    assert.equal(rows[0].year, 2024);
+    assert.equal(rows[0].month, 6);
+    assert.equal(rows[0].day, 15);
+    assert.equal(rows[0].DATE, 2024);
+  });
+
+  it('builds collection from the lab contact and the year', () => {
+    const { rows } = run([goodRow({ 'Lab Contact': 'Example Lab', Collection_date: '2024' })]);
+    assert.equal(rows[0].collection, 'Example Lab 2024');
+  });
+
+  it('gives a genome the same id on every run', () => {
+    const first = run([goodRow()]).rows[0].amrnet_id;
+    const second = run([goodRow()]).rows[0].amrnet_id;
+    assert.equal(first, second);
+    assert.match(first, /^[0-9a-f]{24}$/);
+    assert.notEqual(amrnetId('senterica', 'X'), amrnetId('kpneumo', 'X'));
+  });
+
+  it('leaves the rows it was given untouched', () => {
+    const input = [goodRow()];
+    const snapshot = JSON.parse(JSON.stringify(input));
+    run(input);
+    assert.deepEqual(input, snapshot);
+  });
+});
+
+describe('the dry-run report', () => {
+  it('counts a mixed batch the way the review screen reads it', () => {
+    const { report } = run([
+      goodRow({ Sample_accessions: '1' }),
+      goodRow({ Sample_accessions: '2', Country: 'Brazil' }),
+      goodRow({ Sample_accessions: '3', Country: '' }),
+      goodRow({ Sample_accessions: '4', Collection_date: '201906' }),
+      goodRow({ Sample_accessions: '5', MLST_Achtman: '' }),
+      goodRow({ Sample_accessions: '5' }),
+    ]);
+
+    assert.equal(report.total, 6);
+    assert.equal(report.included, 2);
+    assert.equal(report.excluded, 4);
+    assert.equal(report.organism, 'senterica');
+    assert.equal(report.source, 'enterobase');
+
+    const byId = Object.fromEntries(report.exclusions.map(e => [e.id, e.count]));
+    assert.deepEqual(byId, {
+      'country-blank': 1,
+      'date-invalid': 1,
+      'mlst-blank': 1,
+      'duplicate-accession': 1,
+    });
+    for (const entry of report.exclusions) {
+      assert.ok(entry.label, `${entry.id} needs a label for the review screen`);
+    }
+  });
+
+  it('counts a row once per rule it breaks, not once in total', () => {
+    const { report } = run([goodRow({ Country: '', MLST_Achtman: '' })]);
+    assert.equal(report.excluded, 1);
+    assert.equal(report.exclusions.length, 2);
+  });
+
+  it('breaks the included rows down by country and by year', () => {
+    const { report } = run([
+      goodRow({ Sample_accessions: '1', Country: 'Brazil', Collection_date: '2024' }),
+      goodRow({ Sample_accessions: '2', Country: 'Brazil', Collection_date: '2023' }),
+      goodRow({ Sample_accessions: '3', Country: 'Kenya', Collection_date: '2024' }),
+      goodRow({ Sample_accessions: '4', Country: '', Collection_date: '2024' }),
+    ]);
+    assert.deepEqual(report.byCountry, [
+      { country: 'Brazil', count: 2 },
+      { country: 'Kenya', count: 1 },
+    ]);
+    assert.deepEqual(report.byYear, [
+      { year: 2023, count: 1 },
+      { year: 2024, count: 2 },
+    ]);
+  });
+
+  it('refuses an unknown organism rather than guessing a column map', () => {
+    assert.throws(() => harmonise([], { organism: 'nosuchbug' }), /unknown organism/);
+    assert.throws(() => harmonise([]), /organism is required/);
+  });
+});

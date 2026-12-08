@@ -1,0 +1,210 @@
+/**
+ * Harmonisation rules.
+ *
+ * Two kinds, run in this order:
+ *
+ *   normalisers  change a row in place (rename columns, split dates, map
+ *                country names). They never reject anything.
+ *   validators   decide whether a row may appear on the dashboard. They never
+ *                change it. Each returns null to pass, or a reason to exclude.
+ *
+ * Rejected rows are kept, not deleted — they are marked
+ * ``amrnet_dashboard_view: 'Exclude'`` so a curator can see what was dropped
+ * and why, which is the whole point of the review screen. The rule ids below
+ * are what the exclusions are grouped by there, so they are part of the
+ * interface: renaming one changes what a curator sees.
+ *
+ * Source: the "Data ingestion - Enterobase" Miro board, repeated for
+ * Pathogenwatch on "Data_flow_AMRnet".
+ */
+
+import countries from '../../shared/countries.js';
+import { getCountryDisplayName } from '../../shared/countryNames.js';
+
+const CANONICAL_COUNTRIES = new Set(countries);
+
+/**
+ * Country values that are not countries. Listed explicitly on the board, so
+ * they get their own exclusion reason rather than being lumped in with
+ * ordinary unrecognised spellings — a curator seeing 'South america' wants to
+ * know the upstream record is a region, not a typo.
+ */
+const NON_COUNTRY_VALUES = new Set(
+  [
+    'unknow',
+    'unknown',
+    'unresolved',
+    'south america',
+    'antiles',
+    'south-east asia',
+    'southeast asia',
+    'western asia',
+    'north africa',
+    'west africa',
+    'yugoslavia',
+    'jugoslavia',
+    'poland/hungary',
+    'india/nepal',
+    'india/burma',
+    'korea',
+    'middle east',
+  ].map(v => v.toLowerCase()),
+);
+
+/** SISTR1 serovar values that carry no serovar. */
+const INVALID_SEROVARS = new Set(['-ve', 'na', 'nd', '-:-:-', '']);
+
+/** Subspecies IIIb patterns the board lists as unusable, e.g. 'IIIb 8:r:z'. */
+const IIIB_SEROVAR = /^IIIb\s/i;
+
+/** Earliest collection year treated as plausible. */
+export const EARLIEST_YEAR = 1900;
+
+const str = value => (value == null ? '' : String(value).trim());
+
+/* ------------------------------------------------------------------ *
+ * Normalisers
+ * ------------------------------------------------------------------ */
+
+/**
+ * Rename hierarchical clustering columns: the Enterobase 'd' prefix becomes
+ * 'HC'. d0, d2, d5 ... d2850 -> HC0, HC2, HC5 ... HC2850.
+ *
+ * @param {object} row Row to rewrite.
+ * @returns {object} The same row.
+ */
+export function normaliseHcColumns(row) {
+  for (const key of Object.keys(row)) {
+    const match = /^d(\d+)$/.exec(key);
+    if (match) {
+      row[`HC${match[1]}`] = row[key];
+      delete row[key];
+    }
+  }
+  return row;
+}
+
+/**
+ * Parse a collection date into year, month and day.
+ *
+ * Accepts YYYY, YYYY-MM and YYYY-MM-DD. Anything else — including the values
+ * the board lists as seen in the wild (-2205, 0, 1, 235, 1200, 1545, 201906) —
+ * yields a null year, which the date validator then rejects.
+ *
+ * @param {string} value Raw collection date.
+ * @param {number} [maxYear] Latest plausible year; defaults to next year.
+ * @returns {{year: number|null, month: number|null, day: number|null}} Parts.
+ */
+export function parseCollectionDate(value, maxYear = new Date().getUTCFullYear() + 1) {
+  const text = str(value);
+  const empty = { year: null, month: null, day: null };
+  if (!text) return empty;
+
+  const match = /^(\d{4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/.exec(text);
+  if (!match) return empty;
+
+  const year = Number(match[1]);
+  if (year < EARLIEST_YEAR || year > maxYear) return empty;
+
+  const month = match[2] === undefined ? null : Number(match[2]);
+  const day = match[3] === undefined ? null : Number(match[3]);
+  if (month !== null && (month < 1 || month > 12)) return { year, month: null, day: null };
+  if (day !== null && (day < 1 || day > 31)) return { year, month, day: null };
+
+  return { year, month, day };
+}
+
+/* ------------------------------------------------------------------ *
+ * Validators
+ * ------------------------------------------------------------------ */
+
+/**
+ * Every validator: (row, context) => null | string.
+ *
+ * `id` groups the exclusions on the review screen. `label` is what a curator
+ * reads there. `appliesTo` is 'all' or a list of organism keys.
+ */
+export const VALIDATORS = [
+  {
+    id: 'country-blank',
+    label: 'Country blank',
+    appliesTo: 'all',
+    evaluate(row, { columns }) {
+      return str(row[columns.country]) === '' ? 'no country recorded' : null;
+    },
+  },
+  {
+    id: 'country-not-a-country',
+    label: 'Country is a region or a former state',
+    appliesTo: 'all',
+    evaluate(row, { columns }) {
+      const raw = str(row[columns.country]);
+      if (raw === '') return null; // country-blank owns this case
+      return NON_COUNTRY_VALUES.has(raw.toLowerCase()) ? `'${raw}' is not a country` : null;
+    },
+  },
+  {
+    id: 'country-unrecognised',
+    label: 'Country not in the map',
+    appliesTo: 'all',
+    evaluate(row, { columns }) {
+      const raw = str(row[columns.country]);
+      if (raw === '' || NON_COUNTRY_VALUES.has(raw.toLowerCase())) return null;
+      const mapped = getCountryDisplayName(raw);
+      return CANONICAL_COUNTRIES.has(mapped) ? null : `'${raw}' has no match in the map's country list`;
+    },
+  },
+  {
+    id: 'date-invalid',
+    label: 'Collection date blank or invalid',
+    appliesTo: 'all',
+    evaluate(row, { columns, maxYear }) {
+      const raw = str(row[columns.collectionDate]);
+      if (raw === '') return 'no collection date recorded';
+      const { year } = parseCollectionDate(raw, maxYear);
+      return year === null ? `'${raw}' is not a usable date` : null;
+    },
+  },
+  {
+    id: 'mlst-blank',
+    label: 'MLST blank',
+    appliesTo: 'all',
+    evaluate(row, { columns }) {
+      if (!columns.mlst) return null;
+      const raw = str(row[columns.mlst]);
+      return raw === '' || raw === '-ve' ? 'no MLST assigned' : null;
+    },
+  },
+  {
+    id: 'serovar-invalid',
+    label: 'SISTR1 serovar invalid',
+    appliesTo: ['senterica', 'sentericaints'],
+    evaluate(row, { columns }) {
+      if (!columns.serovar) return null;
+      const raw = str(row[columns.serovar]);
+      if (INVALID_SEROVARS.has(raw.toLowerCase())) return `serovar '${raw || '(blank)'}' carries no serovar`;
+      return IIIB_SEROVAR.test(raw) ? `serovar '${raw}' is an unusable subspecies IIIb call` : null;
+    },
+  },
+  {
+    id: 'duplicate-accession',
+    label: 'Duplicate sample accession',
+    appliesTo: 'all',
+    // Needs the whole dataset, so the transform resolves it up front and
+    // leaves the answer on the context.
+    evaluate(row, { duplicates, columns }) {
+      const accession = str(row[columns.accession]);
+      return duplicates.has(row) ? `sample accession '${accession}' appears more than once` : null;
+    },
+  },
+];
+
+/**
+ * Validators that apply to an organism, in declaration order.
+ *
+ * @param {string} organism AMRnet collection key.
+ * @returns {object[]} Applicable validators.
+ */
+export function validatorsFor(organism) {
+  return VALIDATORS.filter(rule => rule.appliesTo === 'all' || rule.appliesTo.includes(organism));
+}

@@ -1,0 +1,192 @@
+/**
+ * Tests for the catalogue stage.
+ *
+ * Run with: yarn test
+ *
+ * The expected behaviour here is taken from the published organism pages
+ * (docs/ecoli.rst, docs/decoli.rst, docs/shige.rst, docs/senterica.rst,
+ * docs/sentericaints.rst), which is what AMRnet tells the public each
+ * dashboard contains.
+ */
+
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { catalogue } from './index.js';
+import { intsLineage, INTS_LINEAGES } from '../harmonise/lineages.js';
+
+/** A harmonised Salmonella row. */
+const salmonella = (overrides = {}) => ({
+  'SISTR1 Serovar': 'Typhimurium',
+  MLST_Achtman: '19',
+  HC2850: '2',
+  amrnet_dashboard_view: 'Include',
+  ...overrides,
+});
+
+/** A harmonised E. coli / Shigella row. */
+const ecoli = (overrides = {}) => ({
+  Species: 'Escherichia coli',
+  Pathovar: '',
+  MLST_Achtman: '131',
+  amrnet_dashboard_view: 'Include',
+  ...overrides,
+});
+
+const names = result => Object.keys(result.collections).filter(k => result.collections[k].rows.length > 0);
+
+describe('Salmonella database', () => {
+  it('puts a non-typhoidal genome in senterica', () => {
+    const result = catalogue([salmonella({ 'SISTR1 Serovar': 'Newport' })], { database: 'senterica' });
+    assert.deepEqual(names(result), ['senterica']);
+    assert.equal(result.collections.senterica.rows[0].LINEAGE, 'ST19');
+  });
+
+  it('excludes Typhi and every Paratyphi from senterica', () => {
+    for (const serovar of ['Typhi', 'Paratyphi A', 'Paratyphi B', 'Paratyphi C']) {
+      const result = catalogue([salmonella({ 'SISTR1 Serovar': serovar })], { database: 'senterica' });
+      assert.equal(result.collections.senterica.rows.length, 0, `${serovar} should not be in senterica`);
+    }
+  });
+
+  it('does not mistake Typhimurium for Typhi', () => {
+    const result = catalogue([salmonella({ 'SISTR1 Serovar': 'Typhimurium' })], { database: 'senterica' });
+    assert.equal(result.collections.senterica.rows.length, 1);
+  });
+
+  it('requires HC2850=2 for senterica, the subspecies enterica gate', () => {
+    const outside = catalogue([salmonella({ 'SISTR1 Serovar': 'Newport', HC2850: '7' })], { database: 'senterica' });
+    assert.equal(outside.collections.senterica.rows.length, 0);
+  });
+
+  it('puts Typhimurium and Enteritidis in both senterica and the invasive collection', () => {
+    const result = catalogue([salmonella({ 'SISTR1 Serovar': 'Enteritidis' })], { database: 'senterica' });
+    assert.deepEqual(names(result).sort(), ['senterica', 'sentericaints']);
+  });
+
+  it('keeps an invasive genome whose HC150 names no lineage', () => {
+    const result = catalogue([salmonella({ HC150: '999999' })], { database: 'senterica' });
+    const ints = result.collections.sentericaints;
+    assert.equal(ints.rows.length, 1, 'HC150 names a lineage, it does not decide membership');
+    assert.equal(ints.rows[0].LINEAGE, null);
+  });
+});
+
+describe('invasive lineages', () => {
+  it('names every published lineage', () => {
+    assert.equal(intsLineage({ HC150: '305' }), 'iTYM ST19-L1');
+    assert.equal(intsLineage({ HC150: '1547' }), 'iTYM ST19-L3');
+    assert.equal(intsLineage({ HC150: '48' }), 'iTYM ST19-L4');
+    assert.equal(intsLineage({ HC150: '9882' }), 'iTYM ST313-L1');
+    assert.equal(intsLineage({ HC150: '12675' }), 'iENT CEAC');
+    assert.equal(intsLineage({ HC150: '2452' }), 'iENT WAC');
+    assert.equal(INTS_LINEAGES.length, 7);
+  });
+
+  it('needs HC50 as well as HC150 for ST313-L2', () => {
+    // docs/sentericaints.rst: "iTYM ST313-L2: HC150=728 and HC50=728".
+    assert.equal(intsLineage({ HC150: '728', HC50: '728' }), 'iTYM ST313-L2');
+    assert.equal(intsLineage({ HC150: '728', HC50: '14' }), null);
+    assert.equal(intsLineage({ HC150: '728' }), null);
+  });
+
+  it('returns null rather than guessing', () => {
+    assert.equal(intsLineage({ HC150: '' }), null);
+    assert.equal(intsLineage({}), null);
+    assert.equal(intsLineage({ HC150: 'not a number' }), null);
+  });
+});
+
+describe('E. coli / Shigella database', () => {
+  it('puts a plain E. coli in ecoli only, labelled by ST', () => {
+    const result = catalogue([ecoli()], { database: 'ecoli' });
+    assert.deepEqual(names(result), ['ecoli']);
+    assert.equal(result.collections.ecoli.rows[0].LINEAGE, 'ST131');
+  });
+
+  it('puts each diarrhoeagenic pathotype in decoli, labelled pathovar + ST', () => {
+    for (const code of ['STEC', 'EHEC', 'ETEC', 'EPEC']) {
+      const result = catalogue([ecoli({ Pathovar: code, MLST_Achtman: '11' })], { database: 'ecoli' });
+      assert.ok(names(result).includes('decoli'), `${code} belongs in decoli`);
+      assert.equal(result.collections.decoli.rows[0].LINEAGE, `${code} ST11`);
+    }
+  });
+
+  it('leaves pathotypes the dashboard does not list out of decoli', () => {
+    // docs/decoli.rst lists five; EAEC and DAEC are not among them.
+    for (const code of ['EAEC', 'DAEC']) {
+      const result = catalogue([ecoli({ Pathovar: code })], { database: 'ecoli' });
+      assert.ok(!names(result).includes('decoli'), `${code} is not on the decoli dashboard`);
+    }
+  });
+
+  it('puts EIEC in both decoli and shige', () => {
+    // The collections overlap by design: decoli lists EIEC among its
+    // pathotypes, and shige is "Shigella + EIEC".
+    const result = catalogue([ecoli({ Pathovar: 'EIEC', MLST_Achtman: '99' })], { database: 'ecoli' });
+    assert.ok(names(result).includes('decoli'));
+    assert.ok(names(result).includes('shige'));
+    assert.equal(result.collections.shige.rows[0].LINEAGE, 'EIEC ST99');
+  });
+
+  it('labels S. sonnei by name, other Shigella by species and HC400', () => {
+    const sonnei = catalogue([ecoli({ Species: 'Shigella sonnei' })], { database: 'ecoli' });
+    assert.equal(sonnei.collections.shige.rows[0].LINEAGE, 'S. sonnei');
+
+    const flexneri = catalogue([ecoli({ Species: 'Shigella flexneri', HC400: '288' })], { database: 'ecoli' });
+    assert.equal(flexneri.collections.shige.rows[0].LINEAGE, 'S. flexneri 288');
+  });
+
+  it('keeps Shigella out of the E. coli collection', () => {
+    const result = catalogue([ecoli({ Species: 'Shigella boydii' })], { database: 'ecoli' });
+    assert.deepEqual(names(result), ['shige']);
+  });
+});
+
+describe('Pathogenwatch', () => {
+  it('passes a download through as one collection', () => {
+    const rows = [{ amrnet_dashboard_view: 'Include' }, { amrnet_dashboard_view: 'Exclude' }];
+    const result = catalogue(rows, { database: 'kpneumo' });
+    assert.deepEqual(Object.keys(result.collections), ['kpneumo']);
+    assert.equal(result.collections.kpneumo.included, 1);
+    assert.equal(result.collections.kpneumo.excluded, 1);
+  });
+});
+
+describe('the catalogue report', () => {
+  it('counts included and excluded rows per collection', () => {
+    const result = catalogue(
+      [
+        salmonella({ 'SISTR1 Serovar': 'Newport' }),
+        salmonella({ 'SISTR1 Serovar': 'Newport', amrnet_dashboard_view: 'Exclude' }),
+        salmonella({ 'SISTR1 Serovar': 'Typhimurium', HC150: '305' }),
+      ],
+      { database: 'senterica' },
+    );
+    const byName = Object.fromEntries(result.report.collections.map(c => [c.collection, c]));
+    assert.equal(byName.senterica.total, 3);
+    assert.equal(byName.senterica.included, 2);
+    assert.equal(byName.senterica.excluded, 1);
+    assert.equal(byName.sentericaints.total, 1);
+  });
+
+  it('reports how many rows got a lineage', () => {
+    const result = catalogue([salmonella({ HC150: '305' }), salmonella({ HC150: '999999' })], {
+      database: 'senterica',
+    });
+    const ints = result.report.collections.find(c => c.collection === 'sentericaints');
+    assert.equal(ints.withLineage, 1);
+    assert.equal(ints.withoutLineage, 1);
+  });
+
+  it('catalogues excluded rows too, so a curator can see where they would land', () => {
+    const result = catalogue([ecoli({ Pathovar: 'ETEC', amrnet_dashboard_view: 'Exclude' })], { database: 'ecoli' });
+    assert.equal(result.collections.decoli.rows.length, 1);
+    assert.equal(result.collections.decoli.included, 0);
+    assert.equal(result.collections.decoli.excluded, 1);
+  });
+
+  it('refuses an unknown database rather than returning nothing', () => {
+    assert.throws(() => catalogue([], { database: 'nosuchdb' }), /unknown database/);
+    assert.throws(() => catalogue([]), /database is required/);
+  });
+});

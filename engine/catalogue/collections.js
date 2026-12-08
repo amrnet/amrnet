@@ -1,0 +1,193 @@
+/**
+ * What belongs in each AMRnet collection, and how its lineages are named.
+ *
+ * The definitions here come from the published organism pages — docs/ecoli.rst,
+ * docs/decoli.rst, docs/shige.rst, docs/senterica.rst, docs/sentericaints.rst —
+ * not from the Miro board. Where the two disagree the docs win: they are what
+ * AMRnet tells the public its dashboards contain, and they are more precise.
+ *
+ * Two places the board reads differently, worth knowing about:
+ *
+ *   * The board puts "filter by HC400" between Shigella and the shige
+ *     collection, and "filter by HC150" between the Salmonella serovars and
+ *     the INTS collection. In the docs both of those clusterings are how a
+ *     *lineage is named*, not how membership is decided. A Typhimurium genome
+ *     in no known HC150 cluster is still in the INTS collection; it just has
+ *     no lineage label.
+ *   * The board describes the collections as a series of filters, which reads
+ *     like a partition. It is not one: EIEC genomes belong to both `decoli`
+ *     (which lists EIEC among its pathotypes) and `shige` (which is
+ *     "Shigella + EIEC"). A genome may legitimately land in two collections.
+ *
+ * .. warning::
+ *
+ *    The *values* matched below — how Enterobase spells a pathotype, a
+ *    species, a Shigella call — were not available to check against a real
+ *    export. Matching is therefore deliberately loose (case-insensitive,
+ *    substring on the abbreviation) and must be confirmed against a real
+ *    download. The counts a curator sees depend on it.
+ */
+
+import { intsLineage } from '../harmonise/lineages.js';
+
+const str = value => (value == null ? '' : String(value).trim());
+const upper = value => str(value).toUpperCase();
+
+/** Pathotypes shown on the diarrhoeagenic E. coli dashboard (docs/decoli.rst). */
+export const DECOLI_PATHOTYPES = ['STEC', 'EHEC', 'ETEC', 'EPEC', 'EIEC'];
+
+/** Serotypes excluded from the non-typhoidal collection (docs/senterica.rst). */
+export const TYPHOIDAL_SEROVARS = ['typhi', 'paratyphi a', 'paratyphi b', 'paratyphi c'];
+
+/** Serotypes that make up the invasive collection (docs/sentericaints.rst). */
+export const INTS_SEROVARS = ['typhimurium', 'enteritidis'];
+
+/** S. enterica subsp. enterica, by hierarchical clustering (docs/senterica.rst). */
+export const SUBSP_ENTERICA_HC2850 = 2;
+
+/**
+ * Read a pathotype abbreviation off a row.
+ *
+ * Enterobase may give 'STEC', 'Shiga toxin-producing E. coli', or a combined
+ * call. Return every abbreviation mentioned.
+ *
+ * @param {object} row Harmonised row.
+ * @param {object} columns Column map.
+ * @returns {string[]} Abbreviations found, e.g. ['EIEC'].
+ */
+export function pathotypesOf(row, columns) {
+  const raw = upper(row[columns.pathovar]);
+  if (raw === '') return [];
+  return DECOLI_PATHOTYPES.filter(code => raw.includes(code));
+}
+
+/**
+ * Whether Enterobase classified this genome as Shigella.
+ *
+ * @param {object} row Harmonised row.
+ * @param {object} columns Column map.
+ * @returns {boolean} True for any Shigella species.
+ */
+export function isShigella(row, columns) {
+  const species = str(row[columns.species]).toLowerCase();
+  const pathovar = str(row[columns.pathovar]).toLowerCase();
+  return species.includes('shigella') || pathovar.includes('shigella');
+}
+
+/**
+ * The Shigella species name, for lineage labelling.
+ *
+ * @param {object} row Harmonised row.
+ * @param {object} columns Column map.
+ * @returns {string|null} e.g. 'S. sonnei', or null when not determinable.
+ */
+export function shigellaSpecies(row, columns) {
+  const text = `${str(row[columns.species])} ${str(row[columns.pathovar])}`.toLowerCase();
+  for (const species of ['sonnei', 'flexneri', 'boydii', 'dysenteriae']) {
+    if (text.includes(species)) return `S. ${species}`;
+  }
+  return null;
+}
+
+const serovarOf = (row, columns) => str(row[columns.serovar]).toLowerCase();
+const stOf = (row, columns) => str(row[columns.mlst]);
+
+/**
+ * The AMRnet collections built from an Enterobase database.
+ *
+ * `belongs` decides membership. `lineage` names the lineage, and may return
+ * null — a genome with no lineage is still in the collection.
+ */
+export const ENTEROBASE_COLLECTIONS = {
+  ecoli: {
+    database: 'ecoli',
+    describes: 'Every genome in the download that is not Shigella.',
+    lineageDescription: 'Labelled by 7-locus sequence type (ST).',
+    // The E. coli dashboard is E. coli; Shigella has its own collection.
+    belongs: (row, columns) => !isShigella(row, columns),
+    // "Lineages are labeled by 7-locus sequence type (ST)." — docs/ecoli.rst
+    lineage: (row, columns) => {
+      const st = stOf(row, columns);
+      return st === '' ? null : `ST${st}`;
+    },
+  },
+
+  decoli: {
+    database: 'ecoli',
+    describes: `Genomes carrying a diarrhoeagenic pathotype (${DECOLI_PATHOTYPES.join(', ')}).`,
+    lineageDescription: 'Labelled by the pathovar followed by the 7-locus ST.',
+    belongs: (row, columns) => pathotypesOf(row, columns).length > 0,
+    // "labeled by the pathovar followed by the (7-locus) ST" — docs/decoli.rst
+    lineage: (row, columns) => {
+      const [pathotype] = pathotypesOf(row, columns);
+      const st = stOf(row, columns);
+      if (!pathotype) return null;
+      return st === '' ? pathotype : `${pathotype} ST${st}`;
+    },
+  },
+
+  shige: {
+    database: 'ecoli',
+    describes: 'Shigella genomes, plus EIEC — which is also in Diarrhoeagenic E. coli, so the two overlap.',
+    lineageDescription:
+      "S. sonnei is monophyletic and labelled 'S. sonnei'. Other Shigella are labelled by species and HC400 cluster. EIEC is labelled by ST.",
+    belongs: (row, columns) => isShigella(row, columns) || pathotypesOf(row, columns).includes('EIEC'),
+    // "S. sonnei are monophyletic and labelled as lineage 'S. sonnei'. For
+    //  other Shigella, lineages are labeled by the species followed by the
+    //  HC400 cluster ID. EIEC lineages are labeled by ST." — docs/shige.rst
+    lineage: (row, columns) => {
+      if (isShigella(row, columns)) {
+        const species = shigellaSpecies(row, columns);
+        if (species === 'S. sonnei') return 'S. sonnei';
+        const hc400 = str(row.HC400);
+        if (!species) return null;
+        return hc400 === '' ? species : `${species} ${hc400}`;
+      }
+      const st = stOf(row, columns);
+      return st === '' ? 'EIEC' : `EIEC ST${st}`;
+    },
+  },
+
+  senterica: {
+    database: 'senterica',
+    describes:
+      `S. enterica subsp. enterica (HC2850=${SUBSP_ENTERICA_HC2850}), excluding the typhoidal serovars (${TYPHOIDAL_SEROVARS.join(', ')}).`,
+    lineageDescription: 'Labelled by 7-locus sequence type (ST).',
+    // "all genomes classified as S. enterica subsp. enterica (HC2850=2), and
+    //  excluding all genomes with predicted serotype Typhi or Paratyphi
+    //  A/B/C" — docs/senterica.rst
+    belongs: (row, columns) => {
+      if (Number(str(row.HC2850)) !== SUBSP_ENTERICA_HC2850) return false;
+      const serovar = serovarOf(row, columns);
+      return !TYPHOIDAL_SEROVARS.some(excluded => serovar === excluded || serovar.startsWith(`${excluded} `));
+    },
+    // "Lineages are labeled by 7-locus sequence type (ST)." — docs/senterica.rst
+    lineage: (row, columns) => {
+      const st = stOf(row, columns);
+      return st === '' ? null : `ST${st}`;
+    },
+  },
+
+  sentericaints: {
+    database: 'senterica',
+    describes: `Invasive non-typhoidal serotypes (${INTS_SEROVARS.join(', ')}).`,
+    lineageDescription:
+      'Named from HC150, and for ST313-L2 from HC150 and HC50 together. HC levels name the lineage; they do not decide membership.',
+    // "currently includes all genomes identified as serotype Typhimurium or
+    //  Enteritidis" — docs/sentericaints.rst. HC150 names the lineage; it does
+    //  not decide membership.
+    belongs: (row, columns) => {
+      const serovar = serovarOf(row, columns);
+      return INTS_SEROVARS.some(included => serovar === included || serovar.startsWith(`${included} `));
+    },
+    lineage: row => intsLineage(row),
+  },
+};
+
+/**
+ * Collections taken one-to-one from a Pathogenwatch organism.
+ *
+ * No split is needed: each Pathogenwatch download is already one AMRnet
+ * collection. Listed so the catalogue stage can be called uniformly.
+ */
+export const PATHOGENWATCH_COLLECTIONS = ['styphi', 'kpneumo', 'ngono', 'saureus', 'strepneumo'];
