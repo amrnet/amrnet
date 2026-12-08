@@ -19,6 +19,7 @@
 import { createHash } from 'node:crypto';
 import { AMRNET_FIELDS, ORGANISM_SOURCE, columnsFor } from './columns.js';
 import { normaliseHcColumns, parseCollectionDate, validatorsFor } from './rules.js';
+import { summarise } from './summarise.js';
 import { getCountryDisplayName } from '../../shared/countryNames.js';
 
 const str = value => (value == null ? '' : String(value).trim());
@@ -68,26 +69,6 @@ function findDuplicates(rows, columns) {
 }
 
 /**
- * Count values into a sorted [{ key, count }] list.
- *
- * @param {object[]} rows Rows to count.
- * @param {Function} pick Value accessor.
- * @param {string} keyName Name of the key field in the output.
- * @returns {object[]} Descending by count.
- */
-function tally(rows, pick, keyName) {
-  const counts = new Map();
-  for (const row of rows) {
-    const key = pick(row);
-    if (key === null || key === '') continue;
-    counts.set(key, (counts.get(key) || 0) + 1);
-  }
-  return [...counts.entries()]
-    .map(([key, count]) => ({ [keyName]: key, count }))
-    .sort((a, b) => b.count - a.count || String(a[keyName]).localeCompare(String(b[keyName])));
-}
-
-/**
  * Harmonise a set of raw upstream rows.
  *
  * Every input row comes back, in order. Rows that fail a rule are not dropped:
@@ -114,8 +95,6 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
   const duplicates = findDuplicates(rows, columns);
   const context = { columns, duplicates, maxYear: latestYear };
 
-  const exclusionCounts = new Map(validators.map(rule => [rule.id, 0]));
-
   for (const row of rows) {
     normaliseHcColumns(row);
 
@@ -127,7 +106,6 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
       const reason = rule.evaluate(row, context);
       if (reason) {
         failures.push({ id: rule.id, label: rule.label, reason });
-        exclusionCounts.set(rule.id, exclusionCounts.get(rule.id) + 1);
       }
     }
 
@@ -147,23 +125,12 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
     if (columns.name) row[AMRNET_FIELDS.name] = str(row[columns.name]);
   }
 
-  const included = rows.filter(row => row.amrnet_dashboard_view === 'Include');
-
   return {
     rows,
     report: {
       organism,
       source: ORGANISM_SOURCE[organism],
-      total: rows.length,
-      included: included.length,
-      excluded: rows.length - included.length,
-      // Grouped by rule, highest first — the shape the review screen renders.
-      exclusions: validators
-        .map(rule => ({ id: rule.id, label: rule.label, count: exclusionCounts.get(rule.id) }))
-        .filter(entry => entry.count > 0)
-        .sort((a, b) => b.count - a.count),
-      byCountry: tally(included, row => row[AMRNET_FIELDS.country], 'country'),
-      byYear: tally(included, row => row.year, 'year').sort((a, b) => a.year - b.year),
+      ...summarise(rows, validators),
     },
   };
 }

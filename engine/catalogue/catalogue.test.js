@@ -82,11 +82,18 @@ describe('invasive lineages', () => {
     assert.equal(INTS_LINEAGES.length, 7);
   });
 
-  it('needs HC50 as well as HC150 for ST313-L2', () => {
+  it('uses HC50 to settle ST313-L2 when the column is there', () => {
     // docs/sentericaints.rst: "iTYM ST313-L2: HC150=728 and HC50=728".
     assert.equal(intsLineage({ HC150: '728', HC50: '728' }), 'iTYM ST313-L2');
     assert.equal(intsLineage({ HC150: '728', HC50: '14' }), null);
-    assert.equal(intsLineage({ HC150: '728' }), null);
+  });
+
+  it('still labels ST313-L2 when no HC50 column arrived', () => {
+    // The published sentericaints collection has no HC50 column at all, and
+    // its 3,535 ST313-L2 genomes are HC150=728. Requiring HC50 unconditionally
+    // would label none of them, so HC150 alone decides when HC50 is absent.
+    assert.equal(intsLineage({ HC150: '728' }), 'iTYM ST313-L2');
+    assert.equal(intsLineage({ HC150: '728', HC50: '' }), 'iTYM ST313-L2');
   });
 
   it('returns null rather than guessing', () => {

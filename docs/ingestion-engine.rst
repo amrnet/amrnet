@@ -353,6 +353,61 @@ Before reusing this code
    ``AMRNET_ADMIN_KEY`` are read from the environment with no default, and the
    application fails closed when they are unset.
 
+Output field names
+------------------
+
+.. danger::
+
+   The names the engine writes are **not** the names the published collections
+   use, and publishing before this is reconciled would hide every genome it
+   wrote. Checked against the live collections on 2026-12-08:
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Engine writes
+        - Published collections hold
+      * - ``amrnet_dashboard_view: 'Include' | 'Exclude'``
+        - ``dashboard view: 'include' | 'exclude'`` — a space, and lower case
+      * - ``amrnet_id`` everywhere
+        - ``amrnet_id`` in the five Enterobase collections, ``Amrnet_id`` in
+          styphi, kpneumo, ngono and strepneumo, and **no id at all** in
+          saureus
+      * - ``NAME`` everywhere
+        - ``NAME`` in the Pathogenwatch collections, ``Name`` in the
+          Enterobase ones
+      * - ``LINEAGE``
+        - no such field; the lineage label lives in ``GENOTYPE``, and the
+          clustering columns are ``LINcode`` (E. coli, Shigella) or
+          ``lincode`` (kpneumo)
+      * - ``HC150``, ``HC2850`` (the ``d`` prefix rewritten)
+        - ``HC_d150``, ``HC_d200``, ``HC_d2850``, ``HC_d400`` — the ``d`` kept
+      * - ``year``, ``month``, ``day``, ``collection``, ``unique_sample``,
+          ``amrnet_exclusions``
+        - absent from every published collection
+
+   Every API query filters on ``{'dashboard view': 'include'}``
+   (``routes/api/optimized.js``, ``aggregations.js``, ``publicApi.js``), so a
+   published document without that exact field and value is invisible to the
+   dashboard.
+
+   ``COUNTRY_ONLY``, ``DATE`` and ``GENOTYPE`` do match, which is why those
+   three renames are the ones already documented.
+
+   The live data also carries its own versioning — ``amrnet_version``,
+   ``amrnetdb_version``, ``amrnetdb_date`` — which the ``releases`` collection
+   duplicates in a different place rather than reading.
+
+.. note::
+
+   ``sentericaints`` is where this was easiest to confirm. Its ``GENOTYPE``
+   holds exactly the seven published lineage names and nothing else, and
+   ``HC_d150`` maps to them one-to-one: 48 → iTYM ST19-L4 (28,976 genomes),
+   305 → ST19-L1 (12,022), 728 → ST313-L2 (3,535), 1547 → ST19-L3 (1,568),
+   2452 → iENT WAC (588), 12675 → iENT CEAC (530). There is no ``HC50``
+   column, so ``intsLineage`` applies the documented HC50 tiebreak only when
+   the column is present — see ``engine/harmonise/lineages.js``.
+
 Open decisions
 --------------
 
