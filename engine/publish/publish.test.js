@@ -99,6 +99,26 @@ describe('publish', () => {
     assert.equal((await liveDocs()).length, 2);
   });
 
+  it('stamps documents and the release with the same version', needsMongo(), async () => {
+    await wipe();
+    const release = await publish(client, {
+      organism: ORGANISM,
+      rows: [genome(1), genome(2)],
+      publishedBy: 'kat.hol',
+      dataVersion: '1.2.0',
+      date: new Date(Date.UTC(2026, 11, 8)),
+    });
+
+    // The point of the stamp is that a document leads back to its release.
+    assert.equal(release.dataVersion, '1.2.0');
+    assert.equal(release.amrnetdb_date, '08/12/2026');
+    for (const doc of await liveDocs()) {
+      assert.equal(doc.amrnet_version, '1.2.0');
+      assert.equal(doc.amrnetdb_version, '1.2.0');
+      assert.equal(doc.amrnetdb_date, '08/12/2026');
+    }
+  });
+
   it('publishes into the collection the API actually reads', needsMongo(), async () => {
     await wipe();
     await publish(client, { organism: ORGANISM, rows: [genome(1)], publishedBy: 'kat.hol' });

@@ -21,6 +21,7 @@ import { catalogue, LINEAGE_FIELD } from '../catalogue/index.js';
 import { collectionFor } from '../../shared/organismCollections.js';
 import { liveRelease } from '../publish/releases.js';
 import { ensureDryRunIndexes, recordDryRun } from './dryruns.js';
+import { CURRENT } from '../../config/dataVersion.js';
 
 /**
  * How many genomes are live for a collection.
@@ -71,6 +72,9 @@ export async function dryRun(client, { database, rows, requestedBy, artifact = n
   const validators = validatorsFor(database);
 
   const runId = randomUUID();
+  // The version this run would stamp, recorded now so the review names the
+  // same version the publish will write.
+  const dataVersion = CURRENT;
   const createdAt = now ?? new Date();
 
   const docs = await Promise.all(
@@ -91,6 +95,7 @@ export async function dryRun(client, { database, rows, requestedBy, artifact = n
         organism,
         database,
         createdAt,
+        dataVersion,
         requestedBy,
         artifact,
         ...counts,
@@ -122,6 +127,7 @@ export async function dryRun(client, { database, rows, requestedBy, artifact = n
     createdAt,
     requestedBy,
     artifact,
+    dataVersion,
     // The database-wide figures, for a run that spans several collections.
     download: { total: report.total, included: report.included, excluded: report.excluded },
     collections: docs.sort((a, b) => a.organism.localeCompare(b.organism)),
