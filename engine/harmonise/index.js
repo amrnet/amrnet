@@ -18,7 +18,7 @@
 
 import { createHash } from 'node:crypto';
 import { AMRNET_FIELDS, ORGANISM_SOURCE, columnsFor } from './columns.js';
-import { normaliseHcColumns, parseCollectionDate, validatorsFor } from './rules.js';
+import { normaliseHcColumns, parseCollectionDate, readColumn, validatorsFor } from './rules.js';
 import { summarise } from './summarise.js';
 import { getCountryDisplayName } from '../../shared/countryNames.js';
 
@@ -57,7 +57,7 @@ function findDuplicates(rows, columns) {
   const seen = new Set();
   const duplicates = new Set();
   for (const row of rows) {
-    const accession = str(row[columns.accession]);
+    const accession = str(readColumn(row, columns.accession));
     if (accession === '') continue; // a blank accession is not a duplicate
     if (seen.has(accession)) {
       duplicates.add(row);
@@ -98,8 +98,8 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
   for (const row of rows) {
     normaliseHcColumns(row);
 
-    const rawCountry = str(row[columns.country]);
-    const { year, month, day } = parseCollectionDate(row[columns.collectionDate], latestYear);
+    const rawCountry = str(readColumn(row, columns.country));
+    const { year, month, day } = parseCollectionDate(readColumn(row, columns.collectionDate), latestYear);
 
     const failures = [];
     for (const rule of validators) {
@@ -110,11 +110,11 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
     }
 
     // Derived columns, from the board's "to add" list.
-    row.amrnet_id = amrnetId(organism, str(row[columns.accession]));
+    row.amrnet_id = amrnetId(organism, str(readColumn(row, columns.accession)));
     row.year = year;
     row.month = month;
     row.day = day;
-    row.collection = [str(row[columns.labContact]), year].filter(Boolean).join(' ') || null;
+    row.collection = [str(readColumn(row, columns.labContact)), year].filter(Boolean).join(' ') || null;
     row.unique_sample = duplicates.has(row) ? 'no' : 'yes';
     row.amrnet_dashboard_view = failures.length === 0 ? 'Include' : 'Exclude';
     row.amrnet_exclusions = failures;
@@ -122,7 +122,7 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
     // Fields the dashboard reads.
     row[AMRNET_FIELDS.country] = rawCountry === '' ? '' : getCountryDisplayName(rawCountry);
     row[AMRNET_FIELDS.date] = year;
-    if (columns.name) row[AMRNET_FIELDS.name] = str(row[columns.name]);
+    if (columns.name) row[AMRNET_FIELDS.name] = str(readColumn(row, columns.name));
   }
 
   return {

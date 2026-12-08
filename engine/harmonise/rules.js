@@ -24,6 +24,28 @@ import { getCountryDisplayName } from '../../shared/countryNames.js';
 const CANONICAL_COUNTRIES = new Set(countries);
 
 /**
+ * Read a mapped column off a row.
+ *
+ * A column map entry may name one column or several. Pathogenwatch records a
+ * country in `Country` or in `Country Code` and never in both, so a single
+ * name would lose two rows in five; where a list is given the first non-empty
+ * one wins, in the order written.
+ *
+ * @param {object} row Upstream row.
+ * @param {string|string[]|null} spec Column name, names, or nothing.
+ * @returns {*} The value, or undefined.
+ */
+export function readColumn(row, spec) {
+  if (spec == null) return undefined;
+  if (!Array.isArray(spec)) return row[spec];
+  for (const name of spec) {
+    const value = row[name];
+    if (value !== undefined && value !== null && String(value).trim() !== '') return value;
+  }
+  return undefined;
+}
+
+/**
  * Country values that are not countries. Listed explicitly on the board, so
  * they get their own exclusion reason rather than being lumped in with
  * ordinary unrecognised spellings — a curator seeing 'South america' wants to
@@ -130,7 +152,7 @@ export const VALIDATORS = [
     label: 'Country blank',
     appliesTo: 'all',
     evaluate(row, { columns }) {
-      return str(row[columns.country]) === '' ? 'no country recorded' : null;
+      return str(readColumn(row, columns.country)) === '' ? 'no country recorded' : null;
     },
   },
   {
@@ -138,7 +160,7 @@ export const VALIDATORS = [
     label: 'Country is a region or a former state',
     appliesTo: 'all',
     evaluate(row, { columns }) {
-      const raw = str(row[columns.country]);
+      const raw = str(readColumn(row, columns.country));
       if (raw === '') return null; // country-blank owns this case
       return NON_COUNTRY_VALUES.has(raw.toLowerCase()) ? `'${raw}' is not a country` : null;
     },
@@ -148,7 +170,7 @@ export const VALIDATORS = [
     label: 'Country not in the map',
     appliesTo: 'all',
     evaluate(row, { columns }) {
-      const raw = str(row[columns.country]);
+      const raw = str(readColumn(row, columns.country));
       if (raw === '' || NON_COUNTRY_VALUES.has(raw.toLowerCase())) return null;
       const mapped = getCountryDisplayName(raw);
       return CANONICAL_COUNTRIES.has(mapped) ? null : `'${raw}' has no match in the map's country list`;
@@ -159,7 +181,7 @@ export const VALIDATORS = [
     label: 'Collection date blank or invalid',
     appliesTo: 'all',
     evaluate(row, { columns, maxYear }) {
-      const raw = str(row[columns.collectionDate]);
+      const raw = str(readColumn(row, columns.collectionDate));
       if (raw === '') return 'no collection date recorded';
       const { year } = parseCollectionDate(raw, maxYear);
       return year === null ? `'${raw}' is not a usable date` : null;
@@ -171,7 +193,7 @@ export const VALIDATORS = [
     appliesTo: 'all',
     evaluate(row, { columns }) {
       if (!columns.mlst) return null;
-      const raw = str(row[columns.mlst]);
+      const raw = str(readColumn(row, columns.mlst));
       return raw === '' || raw === '-ve' ? 'no MLST assigned' : null;
     },
   },
@@ -181,7 +203,7 @@ export const VALIDATORS = [
     appliesTo: ['senterica', 'sentericaints'],
     evaluate(row, { columns }) {
       if (!columns.serovar) return null;
-      const raw = str(row[columns.serovar]);
+      const raw = str(readColumn(row, columns.serovar));
       if (INVALID_SEROVARS.has(raw.toLowerCase())) return `serovar '${raw || '(blank)'}' carries no serovar`;
       return IIIB_SEROVAR.test(raw) ? `serovar '${raw}' is an unusable subspecies IIIb call` : null;
     },
@@ -193,7 +215,7 @@ export const VALIDATORS = [
     // Needs the whole dataset, so the transform resolves it up front and
     // leaves the answer on the context.
     evaluate(row, { duplicates, columns }) {
-      const accession = str(row[columns.accession]);
+      const accession = str(readColumn(row, columns.accession));
       return duplicates.has(row) ? `sample accession '${accession}' appears more than once` : null;
     },
   },

@@ -6,15 +6,36 @@
  * so the transform has to emit those regardless of what the upstream file
  * calls them.
  *
+ * The Enterobase names are taken from the "Data ingestion - Enterobase" Miro
+ * board, which names them explicitly. The Pathogenwatch names were a
+ * placeholder until 8 December 2026 and are now read off real exports: the
+ * CSVs under pf-webspyder/downloads, whose metadata.csv carries
+ *
+ *    Genome ID, Genome Name, Citation, Date, ENA Tax ID, Country Code,
+ *    Country, City/region, Collection date, Host, Host status, Isolation
+ *    source, Environmental sample, Experiment accession, Secondary sample
+ *    accession, Sample alias, Host sex, Collected by
+ *
  * .. warning::
  *
- *    The Enterobase names below are taken from the "Data ingestion -
- *    Enterobase" Miro board, which names them explicitly. The Pathogenwatch
- *    names are a placeholder: AMRnet already ingests Pathogenwatch data, but
- *    by hand, and no sample download was available when this was written.
- *    Confirm them against a real export before trusting a dry run, and change
- *    them here rather than in the rules.
+ *    Two of those are not what their names suggest. `Country` is blank on the
+ *    rows sampled while `Country Code` holds an ISO two-letter code, so
+ *    COUNTRY_ONLY has to come from the code and be expanded to a name — the
+ *    dashboard filters on names like "Nigeria", not "NG". And `Collection
+ *    date` is blank while `Date` holds a bare year.
  */
+
+/**
+ * The column every Pathogenwatch export is keyed by.
+ *
+ * `Genome ID` holds the genome's uuid — `hvfEFDhuCJMdgkTFxpARqQ`, the same
+ * value the search and details endpoints return — so it joins the per-genome
+ * details to metadata.csv, mlst.csv, kleborate.csv and the rest. It is the
+ * only identifier that is stable across all of them: `Genome Name` is a
+ * biosample accession in Always-on but an assembly accession or an internal
+ * lab name in older records.
+ */
+export const PATHOGENWATCH_KEY = 'Genome ID';
 
 /** Field names the dashboard reads. Do not rename without changing the client. */
 export const AMRNET_FIELDS = {
@@ -41,15 +62,19 @@ export const SOURCE_COLUMNS = {
     pathovar: 'Pathovar',
     species: 'Species',
   },
-  // Placeholder — see the warning above.
   pathogenwatch: {
-    accession: 'Sample_accessions',
-    country: 'Country',
-    collectionDate: 'Collection_date',
-    mlst: 'MLST',
+    accession: 'Secondary sample accession',
+    // Either column, whichever is filled: they are never both.
+    country: ['Country', 'Country Code'],
+    collectionDate: 'Date',
+    mlst: 'ST',
+    // serotype.csv does carry a Serotype for S. pneumoniae, but the serovar
+    // rule is Salmonella's — it reads SISTR1 Serovar to settle a serotype
+    // name. Pointing it at a pneumococcal serotype would apply Salmonella
+    // reasoning to a different thing entirely.
     serovar: null,
-    labContact: 'Lab Contact',
-    sourceNiche: 'Source',
+    labContact: 'Collected by',
+    sourceNiche: 'Isolation source',
     uberstrain: null,
     name: 'Genome Name',
     // A Pathogenwatch download is already one collection; nothing to split.

@@ -116,20 +116,78 @@ describe('MLST and serovar rules', () => {
   });
 
   it('does not apply the serovar rule to a Pathogenwatch organism', () => {
-    const { report } = harmonise(
-      [
-        {
-          Sample_accessions: 'PW1',
-          Country: 'Kenya',
-          Collection_date: '2024',
-          MLST: '11',
-          'Genome Name': 'pw-1',
-        },
-      ],
-      { organism: 'kpneumo', maxYear: 2026 },
-    );
+    const { report } = harmonise([pathogenwatchRow()], { organism: 'kpneumo', maxYear: 2026 });
     assert.equal(report.included, 1);
     assert.ok(!report.exclusions.some(e => e.id === 'serovar-invalid'));
+  });
+});
+
+/**
+ * A Pathogenwatch row, named as the real exports name their columns.
+ *
+ * @param {object} [overrides] Fields to change.
+ * @returns {object} The row.
+ */
+function pathogenwatchRow(overrides = {}) {
+  return {
+    'Secondary sample accession': 'PW1',
+    Country: 'Kenya',
+    Date: '2024',
+    ST: '11',
+    'Genome Name': 'SAMN00000001',
+    ...overrides,
+  };
+}
+
+describe('the country column Pathogenwatch actually fills', () => {
+  // metadata.csv records a country in one of two columns and never both: of
+  // 86,898 S. pneumoniae rows, 51,294 carry only `Country Code` and 33,753
+  // only `Country`. Reading one of them would lose two rows in five.
+
+  const run = row => harmonise([row], { organism: 'kpneumo', maxYear: 2026 });
+
+  it('takes the country from Country when that is the one filled', () => {
+    const { rows, report } = run(pathogenwatchRow({ Country: 'Kenya', 'Country Code': '' }));
+    assert.equal(report.included, 1);
+    assert.equal(rows[0].COUNTRY_ONLY, 'Kenya');
+  });
+
+  it('expands an ISO code when Country Code is the one filled', () => {
+    const { rows, report } = run(pathogenwatchRow({ Country: '', 'Country Code': 'KE' }));
+    assert.equal(report.included, 1, 'a two-letter code must not be read as an unrecognised country');
+    assert.equal(rows[0].COUNTRY_ONLY, 'Kenya');
+  });
+
+  it('canonicalises the spellings the code expansion produces', () => {
+    // Intl returns "Congo - Kinshasa" and "Trinidad & Tobago", neither of
+    // which is what the map's country list calls them.
+    for (const [code, expected] of [
+      ['CD', 'Dem. Rep. Congo'],
+      ['CG', 'Congo'],
+      ['HK', 'Hong Kong'],
+      ['PS', 'Palestine'],
+      ['TT', 'Trinidad and Tobago'],
+      ['US', 'United States of America'],
+    ]) {
+      const { rows, report } = run(pathogenwatchRow({ Country: '', 'Country Code': code }));
+      assert.equal(report.included, 1, code);
+      assert.equal(rows[0].COUNTRY_ONLY, expected, code);
+    }
+  });
+
+  it('excludes a row with neither column filled', () => {
+    const { report } = run(pathogenwatchRow({ Country: '', 'Country Code': '' }));
+    assert.equal(report.included, 0);
+    assert.ok(report.exclusions.some(e => e.id === 'country-blank'));
+  });
+
+  it('excludes a territory the map has no entry for, rather than guessing', () => {
+    // Guadeloupe and Martinique are French overseas departments with no entry
+    // in the country list. Folding them into France would move genomes on the
+    // map on nobody's authority.
+    const { report } = run(pathogenwatchRow({ Country: '', 'Country Code': 'GP' }));
+    assert.equal(report.included, 0);
+    assert.ok(report.exclusions.some(e => e.id === 'country-unrecognised'));
   });
 });
 

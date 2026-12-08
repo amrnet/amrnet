@@ -16,11 +16,57 @@
  * It is loaded by webpack for the client and by Node for the server.
  */
 
+/**
+ * English region names for ISO 3166-1 alpha-2 codes.
+ *
+ * Pathogenwatch's metadata.csv records a country in one of two columns and
+ * never both: of 86,898 S. pneumoniae rows, 51,294 carry only `Country Code`
+ * as a two-letter code and 33,753 carry only `Country` as a name. Expanding
+ * the codes here means both kinds reach the same canonical name.
+ *
+ * Intl is part of the language in both Node and the browser, so this keeps the
+ * module free of imports, as its header requires, and avoids a hand-written
+ * table of two hundred and forty-nine entries going stale.
+ */
+const REGION_NAMES = new Intl.DisplayNames(['en'], { type: 'region' });
+
+/** Two letters, nothing else: an alpha-2 code rather than a country name. */
+const ALPHA2 = /^[A-Za-z]{2}$/;
+
 export function getCountryDisplayName(country) {
   if (country == null) return '';
-  const trimmed = country.trim();
+  let trimmed = country.trim();
+
+  // A two-letter value is a code, not a name. No canonical country name is
+  // two letters long, so this cannot shadow one.
+  if (ALPHA2.test(trimmed)) {
+    try {
+      const expanded = REGION_NAMES.of(trimmed.toUpperCase());
+      // `of` echoes the input back when it knows no such region.
+      if (expanded && expanded.toUpperCase() !== trimmed.toUpperCase()) trimmed = expanded;
+    } catch {
+      // An invalid code falls through unchanged and is reported as
+      // unrecognised, which is what it is.
+    }
+  }
 
   switch (trimmed) {
+    // Spellings Intl.DisplayNames returns that the map's list does not use.
+    // Measured against all 126 codes in the Pathogenwatch exports: these four
+    // are the ones whose expansion needs a canonical name. Guadeloupe (GP) and
+    // Martinique (MQ) have no entry in the list at all, so they stay
+    // unrecognised rather than being quietly folded into France, which would
+    // move genomes on the map on nobody's authority.
+    case 'Congo - Kinshasa':
+      return 'Dem. Rep. Congo';
+    case 'Congo - Brazzaville':
+      return 'Congo';
+    case 'Hong Kong SAR China':
+      return 'Hong Kong';
+    case 'Palestinian Territories':
+      return 'Palestine';
+    case 'Trinidad & Tobago':
+      return 'Trinidad and Tobago';
     // The two Congos are different countries and must not be pooled. The
     // Democratic Republic of the Congo (ISO3 COD, Kinshasa) and the Republic
     // of the Congo (ISO3 COG, Brazzaville) each have their own entry in
