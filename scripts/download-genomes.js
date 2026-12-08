@@ -29,7 +29,7 @@ import path from 'node:path';
 
 import { ENTEROBASE_PAGE_SIZE } from '../engine/download/config.js';
 import { fetchStrainData } from '../engine/download/enterobase.js';
-import { fetchGenomeIds, fetchGenomes } from '../engine/download/pathogenwatch.js';
+import { fetchGenomeSummaries, fetchGenomes } from '../engine/download/pathogenwatch.js';
 import { CURRENT } from '../config/dataVersion.js';
 
 /**
@@ -273,7 +273,10 @@ async function downloadEnterobase(name, target, dir, options) {
  */
 async function downloadPathogenwatch(name, target, dir, options) {
   const rowsFile = path.join(dir, 'rows.jsonl');
-  const idsFile = path.join(dir, 'ids.json');
+  // The search rows, not just the uuids: they carry the project each genome
+  // belongs to, which the genome details endpoint does not report and which
+  // decides what gets published.
+  const searchFile = path.join(dir, 'search.json');
   const state = options.restart ? {} : await readState(dir);
 
   if (state.done) {
@@ -287,28 +290,30 @@ async function downloadPathogenwatch(name, target, dir, options) {
     await truncateToWholeLines(rowsFile);
   }
 
-  // The uuid list is cached: it is one search over the whole organism, and
+  // The search is cached: it is one pass over the whole organism, and
   // repeating it on every resume would be both slow and a different list.
-  let uuids;
+  let summaries;
   if (!options.restart) {
     try {
-      uuids = JSON.parse(await readFile(idsFile, 'utf8'));
-      log(`${name}: ${uuids.length} genome ids from the cached list.`);
+      summaries = JSON.parse(await readFile(searchFile, 'utf8'));
+      log(`${name}: ${summaries.length} genomes from the cached search.`);
     } catch {
-      uuids = null;
+      summaries = null;
     }
   }
-  if (!uuids) {
-    log(`${name}: listing genome ids...`);
-    uuids = await fetchGenomeIds(target.organism, {
-      onProgress: (got, total) => log(`${name}: listed ${got}/${total ?? '?'} ids`),
+  if (!summaries) {
+    log(`${name}: listing genomes...`);
+    const search = await fetchGenomeSummaries(target.organism, {
+      onProgress: (got, total) => log(`${name}: listed ${got}/${total ?? '?'}`),
     });
-    await writeFile(idsFile, `${JSON.stringify(uuids)}\n`);
-    log(`${name}: ${uuids.length} genome ids listed.`);
+    summaries = search.summaries;
+    await writeFile(searchFile, `${JSON.stringify(summaries)}\n`);
+    log(`${name}: ${summaries.length} genomes listed, projects ${JSON.stringify(search.report.projects)}`);
   }
 
+  const uuids = summaries;
   const alreadyHave = options.restart ? new Set() : await uuidsOnDisk(rowsFile);
-  let todo = uuids.filter(uuid => !alreadyHave.has(uuid));
+  let todo = summaries.filter(summary => !alreadyHave.has(summary.uuid));
   if (options.limit) todo = todo.slice(0, Math.max(0, options.limit - alreadyHave.size));
 
   if (alreadyHave.size) log(`${name}: ${alreadyHave.size} already downloaded, ${todo.length} to go.`);
@@ -318,7 +323,7 @@ async function downloadPathogenwatch(name, target, dir, options) {
 
   if (todo.length) {
     await fetchGenomes(target.organism, {
-      uuids: todo,
+      summaries: todo,
       concurrency: options.concurrency,
       onBatch: async genomes => {
         await appendFile(rowsFile, `${genomes.map(genome => JSON.stringify(genome)).join('\n')}\n`);
@@ -352,6 +357,44 @@ async function downloadPathogenwatch(name, target, dir, options) {
   return final;
 }
 
+/**
+ * How many times a target is attempted, and how long between attempts.
+ *
+ * The clients already retry a single request. This is for the other kind of
+ * failure: on 8 December 2026 all four running downloads died within seconds
+ * of each other, Enterobase and Pathogenwatch alike, because the machine lost
+ * its network for a few minutes. Five retried requests do not outlast that,
+ * and a resumable download that gives up on a blip is not resumable in any way
+ * that helps overnight. Each attempt restarts from the checkpoint, so a retry
+ * costs one page at most.
+ */
+const TARGET_ATTEMPTS = 8;
+const TARGET_RETRY_MS = 60_000;
+
+/**
+ * Run a target, retrying from its checkpoint when it fails.
+ *
+ * @param {string} name Target name, for the log.
+ * @param {Function} attempt Called with the attempt number.
+ * @returns {Promise<object>} The target's report, or one carrying `failed`.
+ */
+async function withRetries(name, attempt) {
+  let last = null;
+  for (let i = 1; i <= TARGET_ATTEMPTS; i += 1) {
+    try {
+      return await attempt(i);
+    } catch (error) {
+      last = error;
+      log(`${name}: ${error.message}`);
+      if (i < TARGET_ATTEMPTS) {
+        log(`${name}: waiting ${TARGET_RETRY_MS / 1000}s before attempt ${i + 1} of ${TARGET_ATTEMPTS}`);
+        await new Promise(resolve => setTimeout(resolve, TARGET_RETRY_MS));
+      }
+    }
+  }
+  return { failed: last?.message ?? 'unknown failure' };
+}
+
 /** Run the download. */
 async function main() {
   const options = parseArgs(process.argv.slice(2));
@@ -367,18 +410,20 @@ async function main() {
     const dir = path.join(outRoot, name);
     await mkdir(dir, { recursive: true });
     const started = Date.now();
-    try {
-      const report =
-        target.source === 'enterobase'
-          ? await downloadEnterobase(name, target, dir, options)
-          : await downloadPathogenwatch(name, target, dir, options);
-      reports.push({ ...report, seconds: Math.round((Date.now() - started) / 1000) });
-      log(`${name}: finished with ${report.fetched} records in ${Math.round((Date.now() - started) / 1000)}s`);
-    } catch (error) {
+    const report = await withRetries(name, attempt => {
+      if (attempt > 1) log(`${name}: attempt ${attempt}, resuming from the checkpoint`);
+      return target.source === 'enterobase'
+        ? downloadEnterobase(name, target, dir, { ...options, restart: options.restart && attempt === 1 })
+        : downloadPathogenwatch(name, target, dir, { ...options, restart: options.restart && attempt === 1 });
+    });
+    if (report.failed) {
       // One target's failure does not take the others down: a missing
       // Pathogenwatch key should not stop Enterobase downloading overnight.
-      log(`${name}: FAILED ${error.message}`);
-      reports.push({ target: name, source: target.source, failed: error.message });
+      log(`${name}: FAILED ${report.failed}`);
+      reports.push({ target: name, source: target.source, failed: report.failed });
+    } else {
+      reports.push({ ...report, seconds: Math.round((Date.now() - started) / 1000) });
+      log(`${name}: finished with ${report.fetched} records in ${Math.round((Date.now() - started) / 1000)}s`);
     }
   }
 
