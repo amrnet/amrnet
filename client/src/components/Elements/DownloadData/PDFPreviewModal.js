@@ -357,12 +357,25 @@ async function generatePDF(data, setLoading) {
     doc.setFontSize(9).setFont(undefined, 'normal').setTextColor(120);
     doc.text('AMRnet Report', pageWidth / 2, y, { align: 'center' });
     y += 18;
+    // Display both names on the same line, matching the preview
     doc.setFontSize(18).setFont(undefined, 'bold').setTextColor(0);
-    doc.text(firstName, pageWidth / 2, y, { align: 'center' });
-    y += 14;
+
+    const firstNameWidth = doc.getTextWidth(firstName);
+
     doc.setFontSize(14).setFont(undefined, 'italic');
-    doc.text(secondName, pageWidth / 2, y, { align: 'center' });
-    y += 14;
+    const secondNameWidth = doc.getTextWidth(secondName);
+
+    const gap = 6;
+    const totalWidth = firstNameWidth + gap + secondNameWidth;
+    const startX = (pageWidth - totalWidth) / 2;
+
+    doc.setFontSize(18).setFont(undefined, 'bold');
+    doc.text(firstName, startX, y);
+
+    doc.setFontSize(14).setFont(undefined, 'italic');
+    doc.text(secondName, startX + firstNameWidth + gap, y);
+
+    y += 18;
     doc.setFontSize(9).setFont(undefined, 'normal').setTextColor(120);
     doc.text(
       new Date().toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' }),
@@ -759,21 +772,50 @@ export function PDFPreviewModal({ open, onClose, data }) {
         {/* Cover */}
         <ReportCard>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+            <Box component="img" src={LogoImg} alt="AMRnet" sx={{ height: 48, opacity: 0.7 }} />
             <Box sx={{ flex: 1, textAlign: 'center' }}>
-              <Typography variant="overline" color="text.secondary" sx={{ letterSpacing: 2 }}>
+              {/* First line */}
+              <Typography
+                variant="overline"
+                color="text.secondary"
+                sx={{ letterSpacing: 2, display: 'block' }}
+              >
                 AMRnet Report
               </Typography>
-              <Typography variant="h4" fontWeight={800} lineHeight={1.1} sx={{ mt: 0.5 }}>
-                {firstName}
-              </Typography>
-              <Typography variant="h5" fontStyle="italic" color="text.secondary" lineHeight={1.2}>
-                {secondName}
-              </Typography>
-              <Typography variant="caption" color="text.disabled" sx={{ mt: 1, display: 'block' }}>
-                Generated {new Date().toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' })}
+
+              {/* Second line: both names */}
+              <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 1, mt: 0.5 }}>
+                <Typography
+                  variant="h4"
+                  fontWeight={800}
+                  lineHeight={1.1}
+                >
+                  {firstName}
+                </Typography>
+
+                <Typography
+                  variant="h5"
+                  fontStyle="italic"
+                  color="text.secondary"
+                  lineHeight={1.2}
+                >
+                  {secondName}
+                </Typography>
+              </Box>
+
+              {/* Third line */}
+              <Typography
+                variant="caption"
+                color="text.disabled"
+                sx={{ mt: 1, display: 'block' }}
+              >
+                Generated {new Date().toLocaleDateString('en-GB', {
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric'
+                })}
               </Typography>
             </Box>
-            <Box component="img" src={LogoImg} alt="AMRnet" sx={{ height: 48, opacity: 0.7 }} />
           </Box>
           <Divider sx={{ my: 2 }} />
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
