@@ -139,7 +139,10 @@ export const StratifiedResistanceGraph = ({ mode = 'source' }) => {
   const canGetData = useAppSelector(state => state.dashboard.canGetData);
 
   const [drug, setDrug] = useState('Ciprofloxacin');
-  const [field, setField] = useState(mode === 'lin' ? 'LINcode_3' : 'source_niche');
+  // LIN mode opens on LINcode_9, the level the lineage reference table is
+  // built at — at LINcode_3 not one prefix in the table matches, so every bar
+  // was labelled with a bare LIN code. See LINcodeGenotypeGraph for the counts.
+  const [field, setField] = useState(mode === 'lin' ? 'LINcode_9' : 'source_niche');
   const [minN, setMinN] = useState(mode === 'lin' ? 200 : 20);
   const [topN, setTopN] = useState(mode === 'lin' ? 12 : 30);
 
@@ -179,7 +182,11 @@ export const StratifiedResistanceGraph = ({ mode = 'source' }) => {
     const finalRows = mode === 'lin' ? allRows.slice(0, topN) : allRows;
 
     return { rows: finalRows, totalRecords: rawData.length, recordsWithField: withField };
-  }, [rawData, field, drug, minN, topN, mode]);
+    // `organism` belongs in the deps: both isResistant and the shige label
+    // lookup branch on it. rawData usually changes with it, so the stale
+    // window was narrow, but switching organisms is routine now that this
+    // plot is a tab in AMR Insights.
+  }, [rawData, field, drug, minN, topN, mode, organism, isShige]);
 
   if (!canGetData) return null;
 
