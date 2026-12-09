@@ -21,6 +21,7 @@
 import countries from '../../shared/countries.js';
 import { getCountryDisplayName } from '../../shared/countryNames.js';
 import { GENOTYPE_RULES, ST_PREFIX } from './columns.js';
+import { intsLineage } from './lineages.js';
 
 const CANONICAL_COUNTRIES = new Set(countries);
 
@@ -233,6 +234,20 @@ export const VALIDATORS = [
     evaluate(row, { columns }) {
       if (!columns.serovar) return null;
       const raw = str(readColumn(row, columns.serovar));
+
+      // A genome whose HC150 names one of the seven invasive lineages is
+      // already identified by that lineage: iTYM ST19-L4 *is* an invasive
+      // Typhimurium, whether or not SISTR managed a call. The serovar is
+      // what the senterica collection leans on — it is the only thing
+      // separating a genome from Typhi and Paratyphi — but it settles
+      // nothing the lineage has not already settled, so a missing call is
+      // not a reason to hide these.
+      //
+      // This recovers 16,203 iNTS genomes the rule was dropping, the
+      // single largest reason the collection came out smaller than the
+      // database it replaces.
+      if (intsLineage(row) !== null) return null;
+
       if (INVALID_SEROVARS.has(raw.toLowerCase())) return `serovar '${raw || '(blank)'}' carries no serovar`;
       return IIIB_SEROVAR.test(raw) ? `serovar '${raw}' is an unusable subspecies IIIb call` : null;
     },
