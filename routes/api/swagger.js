@@ -45,6 +45,22 @@ or as a query parameter:
 To try the endpoints below from this page, click the **Authorize** button (top right)
 and paste your key into either \`ApiKeyHeader\` or \`ApiKeyQuery\`.
 
+### Rate limits
+Budgets are per API key, so they follow your key rather than your network. A request
+that runs out gets \`429\` with a \`RateLimit-Reset\` header saying when the window
+turns over; the response body says which limit you reached.
+
+| Endpoint | Allowance |
+| --- | --- |
+| Everything under \`/api/v1\` | 300 requests per 15 minutes |
+| \`/organisms/{organism}/resistance\` | 30 per 15 minutes — each call reads up to 100,000 genomes |
+| \`/organisms/{organism}/download\` | 3 per hour — each call returns a whole organism |
+
+The download limit is the tight one on purpose: one call can return several hundred
+megabytes. If you need a dataset repeatedly, please cache it your end rather than
+re-fetching, and if your work needs more than these allowances, get in touch — the
+limits are configuration, not policy.
+
 ### Data Sources
 Genomic data sourced from Enterobase, Pathogenwatch, PubMLST, NCBI and WHO GLASS.
 
