@@ -48,7 +48,21 @@ say "free disk on $(dirname "${DEV_DBPATH}"): ${free_gb} GB (want at least ${NEE
 total_mb=$(free -m | awk '/^Mem:/ {print $2}')
 say "host memory: ${total_mb} MB; dev cache will be capped at ${DEV_CACHE_GB} GB"
 
-mongo_user="$(stat -c '%U' /var/lib/mongo 2>/dev/null || echo mongod)"
+# Amazon Linux keeps the data in /var/lib/mongo and runs as 'mongod';
+# Debian and Ubuntu use /var/lib/mongodb and 'mongodb'. Take the owner of
+# whichever exists rather than guessing, so the dev directory ends up owned
+# by the same account that already runs mongod here.
+mongo_user=""
+for dir in /var/lib/mongo /var/lib/mongodb; do
+  if [ -d "${dir}" ]; then
+    mongo_user="$(stat -c '%U' "${dir}")"
+    break
+  fi
+done
+[ -n "${mongo_user}" ] || mongo_user="$(ps -o user= -C mongod 2>/dev/null | head -1 | tr -d ' ')"
+[ -n "${mongo_user}" ] || die "cannot tell which user runs mongod here; set MONGO_USER and rerun"
+mongo_user="${MONGO_USER:-${mongo_user}}"
+id "${mongo_user}" >/dev/null 2>&1 || die "user '${mongo_user}' does not exist"
 say "running the dev server as '${mongo_user}', the same user as production"
 
 install -d -o "${mongo_user}" -g "${mongo_user}" -m 0750 "${DEV_DBPATH}"
@@ -76,6 +90,7 @@ processManagement:
   timeZoneInfo: /usr/share/zoneinfo
 CONF
 
+mongod_bin="$(command -v mongod)"
 cat > /etc/systemd/system/mongod-dev.service <<UNIT
 [Unit]
 Description=MongoDB (development data)
@@ -85,7 +100,7 @@ Wants=network-online.target
 [Service]
 User=${mongo_user}
 Group=${mongo_user}
-ExecStart=/usr/bin/mongod --config /etc/mongod-dev.conf
+ExecStart=MONGOD_BIN --config /etc/mongod-dev.conf
 # Leave production's limits alone; these apply to this unit only.
 LimitFSIZE=infinity
 LimitCPU=infinity
@@ -100,6 +115,8 @@ Restart=on-failure
 [Install]
 WantedBy=multi-user.target
 UNIT
+
+sed -i "s|MONGOD_BIN|${mongod_bin}|" /etc/systemd/system/mongod-dev.service
 
 systemctl daemon-reload
 systemctl enable --now mongod-dev
