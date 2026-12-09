@@ -40,8 +40,14 @@ function parseArgs(argv) {
 async function main() {
   const options = parseArgs(process.argv.slice(2));
 
-  const { pathovars, rows, blank } = await readPathovarExport(options.file, { onProgress: log });
-  log(`${count(rows)} rows, ${count(pathovars.size)} with a pathovar, ${count(blank)} without`);
+  const { pathovars, rows, blank, undetermined } = await readPathovarExport(options.file, { onProgress: log });
+  log(
+    `${count(rows)} rows, ${count(pathovars.size)} typed, ` +
+      `${count(undetermined)} not determined (ND), ${count(blank)} blank`,
+  );
+  if (rows > 0 && pathovars.size / rows < 0.5) {
+    log('warning: under half the export is typed — decoli and the EIEC half of shige will be thin');
+  }
 
   const out = path.join(DOWNLOAD_DIR, options.target, 'pathovar.jsonl');
   fs.mkdirSync(path.dirname(out), { recursive: true });

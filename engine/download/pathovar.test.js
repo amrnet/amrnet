@@ -15,6 +15,7 @@ import { after, describe, it } from 'node:test';
 
 import {
   IDENTITY_COLUMNS,
+  NOT_DETERMINED,
   PATHOVAR_COLUMNS,
   attachPathovar,
   columnIndex,
@@ -136,6 +137,115 @@ describe('attaching it to the download', () => {
   it('leaves a strain the export did not cover alone', () => {
     const strains = [{ strain_barcode: 'ESC_ZZ0000ZZ' }];
     assert.equal(attachPathovar(strains, new Map([['ESC_AA0001AA', 'E. coli - STEC']])), 0);
+    assert.equal('pathovar' in strains[0], false);
+  });
+});
+
+describe('a real Enterobase export', () => {
+  // The header a "Data > Save to Local File" of the Escherichia/Shigella
+  // database produces with the Phylotypes panel showing: 46 columns, with
+  // Pathovar at index 38. Kept verbatim because the awkward parts are real —
+  // 'Data Source(...)' carries semicolons and brackets inside one column
+  // name, and the marker column called 'ST' is the heat-stable toxin, not
+  // the MLST sequence type.
+  const HEADER = [
+    'Uberstrain',
+    'Name',
+    'Data Source(Accession No.;Sequencing Platform;Sequencing Library;Insert Size;Experiment;Status)',
+    'Source Niche',
+    'Source Type',
+    'Source Details',
+    'Collection Year',
+    'Collection Month',
+    'Collection Day',
+    'Collection Time',
+    'Continent',
+    'Country',
+    'Region',
+    'District',
+    'City',
+    'Post Code',
+    'Latitude',
+    'Longitude',
+    'Lab Contact',
+    'Species',
+    'Serological Group',
+    'Serotype',
+    'EcoR Cluster',
+    'Path/Nonpath',
+    'Simple Patho',
+    'Simple Disease',
+    'Comment',
+    'Bio Project ID',
+    'Project ID',
+    'Disease',
+    'Sample ID',
+    'Secondary Sample ID',
+    'Date Entered',
+    'Release Date',
+    'Barcode',
+    'Clermont Type (ClermonTyping)',
+    'Clermont Type (EzClermont)',
+    'fimH (fimTyper)',
+    'Pathovar',
+    'Stx1',
+    'Stx2',
+    'ipaH',
+    'pInv',
+    'ST',
+    'LT',
+    'eae',
+  ];
+
+  const row = (barcode, species, pathovar) => {
+    const fields = new Array(HEADER.length).fill('');
+    fields[0] = barcode;
+    fields[19] = species;
+    fields[34] = barcode;
+    fields[38] = pathovar;
+    return fields.join('\t');
+  };
+
+  const EXPORT = [
+    HEADER.join('\t'),
+    row('ESC_EC7566AA', 'Shigella flexneri', 'ND'),
+    row('ESC_EC7560AA', 'Escherichia coli', '-'),
+    row('ESC_EC7555AA', 'Escherichia coli', 'E. coli - STEC'),
+    row('ESC_EC7550AA', 'Shigella sonnei', 'Shigella sonnei'),
+  ].join('\n');
+
+  it('has 46 columns with Pathovar at 38', () => {
+    assert.equal(HEADER.length, 46);
+    assert.equal(columnIndex(HEADER, PATHOVAR_COLUMNS), 38);
+  });
+
+  it('is not confused by a column name full of punctuation', () => {
+    // 'Data Source(...)' holds semicolons and brackets but no tab.
+    assert.equal(splitLine(HEADER.join('\t'), '\t').length, 46);
+  });
+
+  it('reads the typed strains', async () => {
+    const { pathovars } = await readPathovarExport(write('real.tsv', EXPORT));
+    assert.equal(pathovars.get('ESC_EC7555AA'), 'E. coli - STEC');
+    assert.equal(pathovars.get('ESC_EC7550AA'), 'Shigella sonnei');
+    assert.equal(pathovars.get('ESC_EC7560AA'), '-');
+  });
+
+  it('leaves ND out, so an untyped strain is not read as a negative', async () => {
+    // A third of the most recently released genomes are ND. Stored, they
+    // would look like Enterobase having looked and found nothing.
+    const { pathovars, undetermined, rows } = await readPathovarExport(write('real2.tsv', EXPORT));
+    assert.equal(pathovars.has('ESC_EC7566AA'), false);
+    assert.equal(undetermined, 1);
+    assert.equal(rows, 4);
+    assert.equal(NOT_DETERMINED, 'ND');
+  });
+
+  it('still lets species alone place an ND Shigella', () => {
+    // isShigella reads the species as well as the pathovar, so a strain
+    // Enterobase has not typed is still Shigella when its species says so.
+    const strains = [{ strain_barcode: 'ESC_EC7566AA', species: 'Shigella flexneri' }];
+    assert.equal(attachPathovar(strains, new Map()), 0);
     assert.equal('pathovar' in strains[0], false);
   });
 });

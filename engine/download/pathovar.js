@@ -28,6 +28,15 @@ export const IDENTITY_COLUMNS = ['Uberstrain', 'Strain_barcode', 'Barcode', 'str
 export const PATHOVAR_COLUMNS = ['Pathovar', 'BFPathovar', 'pathovar'];
 
 /**
+ * Enterobase's way of saying a strain has not been typed yet.
+ *
+ * Not the same as '-', which says it was typed and carries no pathotype.
+ * Kept out of the map so an untyped strain looks untyped rather than
+ * negative: a third of the most recently released genomes are ND.
+ */
+export const NOT_DETERMINED = 'ND';
+
+/**
  * Split one delimited line, honouring double quotes.
  *
  * A TSV from this export should need no quoting, but a CSV will quote any
@@ -108,7 +117,7 @@ export function columnIndex(header, candidates) {
  * @param {string} file Path to the export.
  * @param {object} [options] Options.
  * @param {Function} [options.onProgress] Called with a message.
- * @returns {Promise<{pathovars: Map<string,string>, rows: number, blank: number}>} The map and what it came from.
+ * @returns {Promise<{pathovars: Map<string,string>, rows: number, blank: number, undetermined: number}>} The map and what it came from.
  */
 export async function readPathovarExport(file, { onProgress = () => {} } = {}) {
   if (!fs.existsSync(file)) throw new Error(`readPathovarExport: no such file ${file}`);
@@ -120,6 +129,7 @@ export async function readPathovarExport(file, { onProgress = () => {} } = {}) {
   let pathovarAt = -1;
   let rows = 0;
   let blank = 0;
+  let undetermined = 0;
 
   for await (const line of linesOf(file)) {
     if (header === null) {
@@ -148,12 +158,15 @@ export async function readPathovarExport(file, { onProgress = () => {} } = {}) {
     rows += 1;
     const pathovar = (fields[pathovarAt] ?? '').trim();
     // '-' is Enterobase saying it looked and found no pathotype, which is an
-    // answer; an empty cell means the row was never typed.
+    // answer worth keeping. An empty cell, or 'ND', is it saying it has not
+    // looked, and those are left out so the strain stays untyped rather than
+    // carrying a value that reads as a negative result.
     if (pathovar === '') blank += 1;
+    else if (pathovar.toUpperCase() === NOT_DETERMINED) undetermined += 1;
     else pathovars.set(barcode, pathovar);
   }
 
-  return { pathovars, rows, blank };
+  return { pathovars, rows, blank, undetermined };
 }
 
 /** Stream a text file line by line. */
