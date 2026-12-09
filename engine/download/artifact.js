@@ -17,6 +17,7 @@ import readline from 'node:readline';
 import { attachHierCC } from './hiercc.js';
 import { attachPathovar, readPathovarFile } from './pathovar.js';
 import { attachAmr, readAmrFile } from './amr.js';
+import { attachSeroped, readSeropedFile } from './seroped.js';
 import { ENTEROBASE_DATABASES, ORGANISM_SOURCE } from '../harmonise/columns.js';
 
 /** Where stage 1 writes, unless a caller says otherwise. */
@@ -120,7 +121,25 @@ export async function readDownload(target, { dir = DOWNLOAD_DIR, limit = null, o
 
   await joinPathovar(target, rows, { dir, onProgress });
   await joinAmr(target, rows, { dir, onProgress });
+  await joinSeroped(target, rows, { dir, onProgress });
   return { rows, clustered };
+}
+
+/**
+ * Attach the O and H antigens, when seroped.tsv has been harvested.
+ *
+ * Only the E. coli database has them, and only the O prevalence and H
+ * prevalence map views depend on them, so their absence is normal rather
+ * than an error.
+ */
+async function joinSeroped(target, rows, { dir, onProgress }) {
+  const antigens = await readSeropedFile(path.join(dir, target, 'seroped.tsv'));
+  if (!antigens) {
+    if (target === 'ecoli') onProgress(`${target}: no seroped.tsv — O and H prevalence will read empty`);
+    return;
+  }
+  const attached = attachSeroped(rows, antigens);
+  onProgress(`${target}: antigens on ${attached.toLocaleString('en-GB')} of ${rows.length.toLocaleString('en-GB')}`);
 }
 
 /**

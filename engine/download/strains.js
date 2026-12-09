@@ -51,6 +51,8 @@
  */
 
 /** Trim to a string; null and undefined become ''. */
+import { O_ANTIGEN, H_ANTIGEN } from './seroped.js';
+
 const str = value => (value == null ? '' : String(value).trim());
 
 /**
@@ -212,6 +214,13 @@ export function strainRow(strain) {
   // silently drop a class AMRFinderPlus started reporting.
   for (const [drugClass, determinants] of Object.entries(strain?.amr ?? {})) {
     row[drugClass] = determinants;
+  }
+
+  // The O and H antigens, when seroped.js has harvested them. filters.js
+  // reads these two column names to build the O and H prevalence views.
+  if (strain?.seroped) {
+    if (strain.seroped.O) row[O_ANTIGEN] = strain.seroped.O;
+    if (strain.seroped.H) row[H_ANTIGEN] = strain.seroped.H;
   }
 
   // The Pathovar, when pathovar.js has read it out of an Enterobase export.
