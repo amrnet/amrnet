@@ -23,6 +23,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
+import { once } from 'node:events';
 
 import { attachHierCC, readHierCC } from '../engine/download/hiercc.js';
 import { catalogue } from '../engine/catalogue/index.js';
@@ -109,17 +110,32 @@ function headerFor(rows) {
   return header;
 }
 
-function writeTsv(file, rows) {
+/**
+ * Write the rows as a TSV.
+ *
+ * Waits for the stream to drain. Without that, writing a collection of this
+ * size buffers the whole file in memory on top of the rows themselves, which
+ * is what killed the first run over senterica.
+ */
+async function writeTsv(file, rows) {
   const header = headerFor(rows);
   const out = fs.createWriteStream(file);
-  out.write(`${header.join('\t')}\n`);
-  for (const row of rows) {
-    out.write(`${header.map(key => cell(row[key])).join('\t')}\n`);
-  }
-  return new Promise((resolve, reject) => {
-    out.on('error', reject);
-    out.end(() => resolve({ rows: rows.length, columns: header.length }));
+  const failed = once(out, 'error').then(([error]) => {
+    throw error;
   });
+
+  const push = async line => {
+    if (!out.write(line)) await Promise.race([once(out, 'drain'), failed]);
+  };
+
+  await push(`${header.join('\t')}\n`);
+  for (const row of rows) {
+    await push(`${header.map(key => cell(row[key])).join('\t')}\n`);
+  }
+
+  out.end();
+  await Promise.race([once(out, 'finish'), failed]);
+  return { rows: rows.length, columns: header.length };
 }
 
 async function exportTarget(target, options) {
