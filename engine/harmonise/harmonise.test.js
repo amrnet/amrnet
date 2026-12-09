@@ -214,6 +214,96 @@ describe('duplicates', () => {
   });
 });
 
+describe('reading a downloaded Pathogenwatch genome', () => {
+  // Stage 1 hands back what it downloaded: a details payload, a report and a
+  // project. The columns the rules want are inside the report, so harmonise
+  // reads them on the way in. This genome is SAMN23798746, trimmed.
+  const downloaded = () => ({
+    uuid: 'wmKZp3S3biZS9BKEWXquV2',
+    project: 'Always-on',
+    projectId: 1,
+    details: {
+      name: 'SAMN23798746',
+      mlst: '392',
+      species: 'Klebsiella pneumoniae',
+      sampleAccession: 'SAMN23798746',
+      qc: false,
+    },
+    report: {
+      Metadata: {
+        pairs: [
+          ['Date', '2017-10'],
+          ['Country', 'US'],
+        ],
+      },
+      Typing: {
+        subsections: [
+          { title: 'MLST - Multilocus sequence typing', pairs: [['Sequence type', '392']] },
+          {
+            title: 'Capsule (K) and O serotype predictions',
+            pairs: [
+              ['K locus', 'KL27'],
+              ['Confidence', 'Typeable'],
+              ['O locus', 'OL4'],
+              ['Confidence', 'Untypeable'],
+            ],
+          },
+        ],
+      },
+      AMR: {
+        subsections: [
+          {
+            title: 'Kleborate AMR',
+            tables: [{ headers: ['Drug/Class', 'Resistance Determinants'], rows: [['Sulfonamides', 'sul2']] }],
+          },
+        ],
+      },
+      'Assembly QC & Stats': { pairs: [['QC', 'Failed']] },
+      Organism: { pairs: [['Species name', 'Klebsiella pneumoniae']] },
+    },
+  });
+
+  const run = rows => harmonise(rows, { organism: 'kpneumo', maxYear: 2026 });
+
+  it('fills the dashboard fields from inside the report', () => {
+    const { rows, report } = run([downloaded()]);
+    assert.equal(rows[0].COUNTRY_ONLY, 'United States of America');
+    assert.equal(rows[0].DATE, 2017);
+    assert.equal(rows[0].year, 2017);
+    assert.equal(rows[0].month, 10);
+    assert.equal(rows[0].NAME, 'SAMN23798746');
+    assert.equal(report.included, 1);
+  });
+
+  it('carries the analysis columns through to the row', () => {
+    const { rows } = run([downloaded()]);
+    assert.equal(rows[0].Sul_acquired, 'sul2');
+    assert.equal(rows[0].K_locus, 'KL27');
+    assert.equal(rows[0].O_locus_confidence, 'Untypeable');
+    assert.equal(rows[0].ST, '392');
+  });
+
+  it('identifies it by the uuid it was downloaded under', () => {
+    assert.equal(run([downloaded()]).rows[0].amrnet_id, amrnetId('kpneumo', 'wmKZp3S3biZS9BKEWXquV2'));
+  });
+
+  it('leaves the downloaded artifact exactly as it was', () => {
+    // The whole reason the reading happens here and not in stage 1: a fix to
+    // it must never cost another download.
+    const input = [downloaded()];
+    const snapshot = JSON.parse(JSON.stringify(input));
+    run(input);
+    assert.deepEqual(input, snapshot);
+  });
+
+  it('still takes an already-flat export row as it finds it', () => {
+    // The CSV exports the pipeline used before the bulk endpoint broke.
+    const { rows } = run([pathogenwatchRow()]);
+    assert.equal(rows[0].ST, '11');
+    assert.equal(rows[0].COUNTRY_ONLY, 'Kenya');
+  });
+});
+
 describe('what a Pathogenwatch genome is identified by', () => {
   const run = rows => harmonise(rows, { organism: 'kpneumo', maxYear: 2026 });
 

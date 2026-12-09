@@ -17,12 +17,41 @@
  */
 
 import { createHash } from 'node:crypto';
+import { genomeRow } from '../download/analyses.js';
 import { AMRNET_FIELDS, ORGANISM_SOURCE, columnsFor } from './columns.js';
 import { normaliseHcColumns, parseCollectionDate, readColumn, validatorsFor } from './rules.js';
 import { summarise } from './summarise.js';
 import { getCountryDisplayName } from '../../shared/countryNames.js';
 
 const str = value => (value == null ? '' : String(value).trim());
+
+/**
+ * Read a downloaded Pathogenwatch genome into a flat row, if that is what it
+ * is.
+ *
+ * Stage 1 hands back what it downloaded and nothing else: a genome is a
+ * details payload, a report and a project, because the artifact has to stay
+ * raw so that a bug in reading it never costs another download. The columns
+ * the rules want — `Country`, `Date`, `ST`, the Kleborate and PAARSNP
+ * calls — are inside that report, so they are read here, where the work is
+ * pure and can be re-run over an artifact already on disk.
+ *
+ * Enterobase needs none of this: its rows arrive flat. Nor do the Pathogenwatch
+ * CSV exports the pipeline used before the bulk endpoint stopped working, which
+ * is why this looks at the row rather than only at the organism.
+ *
+ * @param {object} row A raw downloaded row.
+ * @param {string} organism AMRnet collection key.
+ * @param {string} source The organism's upstream.
+ * @returns {object} The row, flattened if it needed it.
+ */
+function readRow(row, organism, source) {
+  if (source !== 'pathogenwatch') return { ...row };
+  // A downloaded genome, as opposed to a row of an export: nested, and
+  // carrying the uuid the identity now comes from.
+  if (!row?.uuid || !row?.report) return { ...row };
+  return genomeRow(organism, row);
+}
 
 /**
  * A stable identifier for a genome.
@@ -101,7 +130,8 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
   const latestYear = maxYear ?? new Date().getUTCFullYear() + 1;
 
   // Copy before touching anything: the caller's artifact stays as downloaded.
-  const rows = rawRows.map(row => ({ ...row }));
+  const source = ORGANISM_SOURCE[organism];
+  const rows = rawRows.map(row => readRow(row, organism, source));
   const duplicates = findDuplicates(rows, columns);
   const context = { columns, duplicates, maxYear: latestYear };
 
@@ -139,7 +169,7 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
     rows,
     report: {
       organism,
-      source: ORGANISM_SOURCE[organism],
+      source,
       ...summarise(rows, validators),
     },
   };
