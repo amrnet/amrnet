@@ -91,6 +91,23 @@ describe('Salmonella database', () => {
     );
   });
 
+  it('offers exactly two serovars in iNTS, read off the lineage', () => {
+    // SISTR left this one blank, and the Enteritidis clade lineage settles it.
+    const blank = catalogue([salmonella({ Serotype: '', HC150: '12675' })], { database: 'senterica' });
+    assert.equal(blank.collections.sentericaints.rows[0].Serotype, 'Enteritidis');
+
+    // A messy call is replaced, not passed through.
+    const messy = catalogue([salmonella({ Serotype: 'Typhimurium (predicted)', HC150: '48' })], {
+      database: 'senterica',
+    });
+    assert.equal(messy.collections.sentericaints.rows[0].Serotype, 'Typhimurium');
+    assert.equal(
+      messy.collections.senterica.rows[0].Serotype,
+      'Typhimurium (predicted)',
+      "senterica keeps SISTR's own call",
+    );
+  });
+
   it('decides iNTS membership by the lineage, so no member lacks one', () => {
     const result = catalogue([salmonella({ HC150: '999999' })], { database: 'senterica' });
     assert.equal(result.collections.sentericaints.rows.length, 0);

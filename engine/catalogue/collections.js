@@ -28,6 +28,7 @@
  *    download. The counts a curator sees depend on it.
  */
 
+import { CANONICAL } from '../../shared/fieldNames.js';
 import { intsLineage } from '../harmonise/lineages.js';
 import { isEiecLincode } from '../harmonise/lincode.js';
 
@@ -156,6 +157,33 @@ export function shigeMember(row, columns) {
   if (pathovar === 'shigella' || pathovar.startsWith('e. albertii')) return false;
 
   return shigellaSpecies(row, columns) !== null;
+}
+
+/**
+ * The serovar of an invasive lineage, read off the lineage itself.
+ *
+ * This collection holds two serovars and no others: the lineage names say so,
+ * iTYM for invasive Typhimurium and iENT for invasive Enteritidis. The filter
+ * should therefore offer exactly those two.
+ *
+ * SISTR's own call cannot do that job here. Across the collection it reads
+ * 'Typhimurium', 'Typhimurium (predicted)', 'Typhimurium (Predicted)', 'I',
+ * 'Enterica Subsp. Enterica Serovar' and, for 16,220 genomes, nothing at all
+ * — a filter built from those values offers a list of near-duplicates and
+ * misses a third of the collection. The lineage is both cleaner and more
+ * complete, and it cannot disagree with itself.
+ *
+ * `senterica` keeps SISTR's call untouched; there the serovar is the thing
+ * being reported, not a label derived from a lineage.
+ *
+ * @param {object} row Harmonised row.
+ * @returns {string|null} 'Typhimurium', 'Enteritidis', or null.
+ */
+export function intsSerovar(row) {
+  const lineage = intsLineage(row) ?? '';
+  if (lineage.startsWith('iTYM')) return 'Typhimurium';
+  if (lineage.startsWith('iENT')) return 'Enteritidis';
+  return null;
 }
 
 /**
@@ -301,9 +329,12 @@ export const ENTEROBASE_COLLECTIONS = {
     // other collection, senterica included, keeps the bare ST, so this is
     // the one exception.
     //
-    // Declaring it makes catalogue copy the row: a genome here is also in
-    // senterica, which must keep showing ST19.
-    genotype: row => intsLineage(row),
+    // Declaring these makes catalogue copy the row: a genome here is also in
+    // senterica, which must keep showing ST19 and its own serotype.
+    overrides: (row, columns) => ({
+      [CANONICAL.genotype]: intsLineage(row),
+      [columns.serovar]: intsSerovar(row),
+    }),
   },
 
   // Not yet a published collection: asked for on the dev database only, so it
