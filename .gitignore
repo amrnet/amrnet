@@ -315,4 +315,6 @@ CODE_REVIEW_STAGING.md
 DRUG_AUDIT.md
 SECURITY.md
 
+# Local state from AI coding tools, not part of the project
 .claude/
+.refact/
