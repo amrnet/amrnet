@@ -317,3 +317,4 @@ SECURITY.md
 
 # Downloaded upstream genomes: large, regenerable, never committed
 data/downloads/
+data/exports/
