@@ -11,6 +11,7 @@ import { describe, it } from 'node:test';
 
 import {
   HIERCC_MAX_QUERY,
+  HIERCC_PAUSE_MS,
   HIERCC_SCHEME,
   attachHierCC,
   cgmlstSt,
@@ -220,7 +221,7 @@ describe('fetchHierCC', () => {
       };
     };
     const ids = Array.from({ length: 5 }, (_, i) => String(i + 1));
-    const clustering = await fetchHierCC('senterica', ids, { fetchImpl, env: ENV, batchSize: 2 });
+    const clustering = await fetchHierCC('senterica', ids, { fetchImpl, env: ENV, batchSize: 2, pauseMs: 0 });
 
     assert.equal(asked.length, 3);
     assert.equal(clustering.size, 5);
@@ -233,7 +234,7 @@ describe('fetchHierCC', () => {
       seen = url;
       return { ok: true, status: 200, json: async () => ({ STs: [] }) };
     };
-    await fetchHierCC('ecoli', ['1'], { fetchImpl, env: ENV });
+    await fetchHierCC('ecoli', ['1'], { fetchImpl, env: ENV, pauseMs: 0 });
     assert.ok(seen.includes('/ecoli/cgMLST/sts'), seen);
   });
 
@@ -244,6 +245,7 @@ describe('fetchHierCC', () => {
       fetchImpl,
       env: ENV,
       batchSize: 2,
+      pauseMs: 0,
       onBatch: (done, total) => progress.push([done, total]),
     });
     assert.deepEqual(progress, [
@@ -258,13 +260,19 @@ describe('fetchHierCC', () => {
       status: 200,
       json: async () => ({ STs: [{ ST_id: '1', info: {} }, SALMONELLA_ST] }),
     });
-    const clustering = await fetchHierCC('senterica', ['1', '12196'], { fetchImpl, env: ENV });
+    const clustering = await fetchHierCC('senterica', ['1', '12196'], { fetchImpl, env: ENV, pauseMs: 0 });
     assert.ok(!clustering.has('1'));
     assert.ok(clustering.has('12196'));
   });
 
   it('refuses a database it has no scheme for', async () => {
-    await assert.rejects(() => fetchHierCC('kpneumo', ['1'], { env: ENV }), /unknown database/);
+    await assert.rejects(() => fetchHierCC('kpneumo', ['1'], { env: ENV, pauseMs: 0 }), /unknown database/);
+  });
+
+  it('waits between requests by default, as the API notes ask', () => {
+    // enterobase.readthedocs.io/en/latest/api/about-the-api.html: pause one
+    // to two seconds, the API is for small live queries not bulk dumps.
+    assert.ok(HIERCC_PAUSE_MS >= 1000);
   });
 });
 

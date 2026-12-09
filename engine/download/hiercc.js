@@ -44,7 +44,12 @@
  *     rather than fetched again later.
  *
  * Enterobase rate-limits with 429, which `fetchJson` already retries with
- * exponential backoff.
+ * exponential backoff. Its own API notes
+ * (enterobase.readthedocs.io/en/latest/api/about-the-api.html) go further and
+ * ask for a pause of one to two seconds between requests, saying the API is
+ * for small live queries rather than bulk dumps, so `HIERCC_PAUSE_MS` waits
+ * between batches. Asking per ST would have made that pause unaffordable;
+ * 500 ids per request makes 1.1 million STs about 2,260 polite requests.
  */
 
 import { ENTEROBASE_URL, enterobaseToken } from './config.js';
@@ -72,6 +77,14 @@ export const HIERCC_BATCH = 500;
  * for the rest of the URL and the `limit` parameter.
  */
 export const HIERCC_MAX_QUERY = 3500;
+
+/**
+ * How long to wait between requests, in milliseconds.
+ *
+ * Enterobase's API notes ask for one to two seconds. Nothing here needs to go
+ * faster: the whole backfill is ~2,260 requests.
+ */
+export const HIERCC_PAUSE_MS = 1000;
 
 /**
  * Split ST ids into batches that fit both limits.
@@ -203,6 +216,7 @@ export function hierccUrl(database, scheme, batch) {
  * @param {Function} [options.fetchImpl] Injected fetch.
  * @param {object} [options.env] Environment holding the token.
  * @param {number} [options.batchSize] STs per request.
+ * @param {number} [options.pauseMs] Wait between requests; 0 for tests.
  * @param {Function} [options.onBatch] Called with (fetched, total) per batch.
  * @returns {Promise<Map<string, object>>} ST id -> `{ levels, linCode }`.
  */
@@ -210,13 +224,14 @@ export async function fetchHierCC(database, stIds, options = {}) {
   const scheme = HIERCC_SCHEME[database];
   if (!scheme) throw new Error(`hiercc: unknown database '${database}'`);
 
-  const { fetchImpl, env, batchSize, maxQueryLength, onBatch } = options;
+  const { fetchImpl, env, batchSize, maxQueryLength, onBatch, pauseMs = HIERCC_PAUSE_MS } = options;
   const requestHeaders = headers(database, env);
   const clustering = new Map();
   const batches = hierccBatches(stIds, { batchSize, maxQueryLength });
 
   let fetched = 0;
-  for (const batch of batches) {
+  for (const [index, batch] of batches.entries()) {
+    if (index > 0 && pauseMs > 0) await new Promise(resolve => setTimeout(resolve, pauseMs));
     const data = await fetchJson(hierccUrl(database, scheme, batch), {
       headers: requestHeaders,
       fetchImpl,

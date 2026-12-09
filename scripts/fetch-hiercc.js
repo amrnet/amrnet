@@ -18,6 +18,7 @@
  *
  *     node scripts/fetch-hiercc.js --only senterica
  *     node scripts/fetch-hiercc.js --only ecoli --limit 5000
+ *     node scripts/fetch-hiercc.js --pause 2000    # gentler still
  *     node scripts/fetch-hiercc.js                 # both databases
  */
 
@@ -27,6 +28,7 @@ import readline from 'node:readline';
 
 import {
   HIERCC_BATCH,
+  HIERCC_PAUSE_MS,
   HIERCC_SCHEME,
   cgmlstSt,
   hierccBatches,
@@ -46,12 +48,13 @@ const OUT_ROOT = path.join(process.cwd(), 'data', 'downloads');
  * @returns {{only: string[], limit: number|null, batchSize: number}} Options.
  */
 function parseArgs(argv) {
-  const options = { only: DATABASES, limit: null, batchSize: HIERCC_BATCH };
+  const options = { only: DATABASES, limit: null, batchSize: HIERCC_BATCH, pauseMs: HIERCC_PAUSE_MS };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--only') options.only = String(argv[(i += 1)]).split(',');
     else if (arg === '--limit') options.limit = Number(argv[(i += 1)]);
     else if (arg === '--batch') options.batchSize = Number(argv[(i += 1)]);
+    else if (arg === '--pause') options.pauseMs = Number(argv[(i += 1)]);
     else throw new Error(`fetch-hiercc: unknown argument '${arg}'`);
   }
   for (const database of options.only) {
@@ -159,7 +162,11 @@ async function run(database, options) {
   const batches = hierccBatches(todo, { batchSize: options.batchSize });
   let sent = 0;
 
-  for (const batch of batches) {
+  for (const [index, batch] of batches.entries()) {
+    // Enterobase's API notes ask for a pause of one to two seconds.
+    if (index > 0 && options.pauseMs > 0) {
+      await new Promise(resolve => setTimeout(resolve, options.pauseMs));
+    }
     const data = await fetchJson(hierccUrl(database, scheme, batch), { headers });
 
     const seen = new Set();
