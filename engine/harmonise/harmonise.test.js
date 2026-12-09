@@ -214,6 +214,50 @@ describe('duplicates', () => {
   });
 });
 
+describe('the genotype the dashboard groups by', () => {
+  // Checked against the nine published collections: see GENOTYPE_RULES in
+  // columns.js for what each one holds and why the prefixes differ.
+
+  it('gives S. Typhi the Genotyphi genotype, with no prefix', () => {
+    // 'H58' is a value of this scheme, which is why it cannot be the ST.
+    const { rows } = harmonise([{ ...pathogenwatchRow(), Genotype: '4.3.1.1.EA1' }], {
+      organism: 'styphi',
+      maxYear: 2026,
+    });
+    assert.equal(rows[0].GENOTYPE, '4.3.1.1.EA1');
+  });
+
+  it('gives the other eight the seven-locus ST', () => {
+    assert.equal(harmonise([pathogenwatchRow()], { organism: 'kpneumo', maxYear: 2026 }).rows[0].GENOTYPE, 'ST11');
+    assert.equal(run([goodRow({ MLST_Achtman: '313' })]).rows[0].GENOTYPE, 'ST-313');
+  });
+
+  it('keeps the prefix each collection already publishes', () => {
+    // Not a tidy-up: senterica, ecoli and shige publish ST-313 and decoli
+    // publishes ST313, and the dashboard shows the label verbatim.
+    const row = [goodRow({ MLST_Achtman: '313' })];
+    assert.equal(run(row, 'senterica').rows[0].GENOTYPE, 'ST-313');
+    assert.equal(run(row, 'ecoli').rows[0].GENOTYPE, 'ST-313');
+    assert.equal(run(row, 'shige').rows[0].GENOTYPE, 'ST-313');
+    assert.equal(run(row, 'decoli').rows[0].GENOTYPE, 'ST313');
+  });
+
+  it('leaves the genotype blank rather than writing a bare prefix', () => {
+    // 265 published documents across senterica, ecoli and shige are labelled
+    // 'ST' or 'ST-' with no number after it.
+    assert.equal(run([goodRow({ MLST_Achtman: '' })]).rows[0].GENOTYPE, '');
+    assert.equal(run([goodRow({ MLST_Achtman: '-ve' })]).rows[0].GENOTYPE, '');
+  });
+
+  it('passes through the hash Pathogenwatch gives a profile it has no ST for', () => {
+    // What the ST column and the report both say for a novel profile, and
+    // what the published collections hold for 3.7% of S. aureus.
+    const hash = '5018fd5bf6976533afa7efd9f4808a082e7a34f6';
+    const { rows } = harmonise([pathogenwatchRow({ ST: hash })], { organism: 'saureus', maxYear: 2026 });
+    assert.equal(rows[0].GENOTYPE, `ST${hash}`);
+  });
+});
+
 describe('reading a downloaded Pathogenwatch genome', () => {
   // Stage 1 hands back what it downloaded: a details payload, a report and a
   // project. The columns the rules want are inside the report, so harmonise

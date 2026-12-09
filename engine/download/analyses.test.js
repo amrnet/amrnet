@@ -18,6 +18,7 @@ import {
   parseAnalyses,
   parseCgmlst,
   parseKaptive,
+  parseGenotyphi,
   parseKleborate,
   parseMetrics,
   parseMlst,
@@ -251,6 +252,7 @@ const STYPHI = {
         ],
       },
       { title: 'Serotype - SeqSero2', pairs: [['Serotype', 'Paratyphi B']] },
+      { title: 'Genotyphi', note: 'https://github.com/katholt/genotyphi', pairs: [['Genotype', '4.3.1.1.EA1']] },
     ],
   },
   AMR: {
@@ -632,6 +634,20 @@ describe('parsePaarsnpSnpsGenes', () => {
     const row = parsePaarsnpSnpsGenes(NGONO, {}, GENOME);
     assert.equal(row.Variants, 'mtrR_G45D,mtrR_promoter_a-57del,gyrA_S91F/D95G,parC_D86N');
     assert.equal(row.Acquired, '');
+  });
+});
+
+describe('parseGenotyphi', () => {
+  it('reads the genotype, which is what the S. Typhi dashboard groups by', () => {
+    assert.equal(parseGenotyphi(STYPHI, {}, GENOME).Genotype, '4.3.1.1.EA1');
+  });
+
+  it('falls back to the details payload where the report omits the section', () => {
+    assert.equal(parseGenotyphi({}, { genotype: '2.3.3' }, GENOME).Genotype, '2.3.3');
+  });
+
+  it('is empty rather than a guess when neither has it', () => {
+    assert.equal(parseGenotyphi({}, {}, GENOME).Genotype, '');
   });
 });
 

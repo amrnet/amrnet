@@ -19,7 +19,7 @@
 import { createHash } from 'node:crypto';
 import { genomeRow } from '../download/analyses.js';
 import { AMRNET_FIELDS, ORGANISM_SOURCE, columnsFor } from './columns.js';
-import { normaliseHcColumns, parseCollectionDate, readColumn, validatorsFor } from './rules.js';
+import { genotype, normaliseHcColumns, parseCollectionDate, readColumn, validatorsFor } from './rules.js';
 import { summarise } from './summarise.js';
 import { getCountryDisplayName } from '../../shared/countryNames.js';
 
@@ -162,6 +162,7 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
     // Fields the dashboard reads.
     row[AMRNET_FIELDS.country] = rawCountry === '' ? '' : getCountryDisplayName(rawCountry);
     row[AMRNET_FIELDS.date] = year;
+    row[AMRNET_FIELDS.genotype] = genotype(organism, row, columns);
     if (columns.name) row[AMRNET_FIELDS.name] = str(readColumn(row, columns.name));
   }
 

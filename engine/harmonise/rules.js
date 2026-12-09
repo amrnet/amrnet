@@ -20,6 +20,7 @@
 
 import countries from '../../shared/countries.js';
 import { getCountryDisplayName } from '../../shared/countryNames.js';
+import { GENOTYPE_RULES } from './columns.js';
 
 const CANONICAL_COUNTRIES = new Set(countries);
 
@@ -146,6 +147,33 @@ export function parseCollectionDate(value, maxYear = new Date().getUTCFullYear()
  * `id` groups the exclusions on the review screen. `label` is what a curator
  * reads there. `appliesTo` is 'all' or a list of organism keys.
  */
+/**
+ * The genotype the dashboard groups a collection by.
+ *
+ * Which figure that is, and how it is written, differs per collection: see
+ * `GENOTYPE_RULES` in columns.js for each one and for why the prefixes are
+ * not uniform.
+ *
+ * A collection with no rule gets no genotype rather than a guessed one. So
+ * does a genome with nothing to name — `'ST'` on its own, which is what the
+ * published senterica, ecoli and shige collections hold for a blank MLST, is
+ * a prefix pretending to be an answer.
+ *
+ * @param {string} organism AMRnet collection key.
+ * @param {object} row A row, already read into columns.
+ * @param {object} columns The collection's column map.
+ * @returns {string} The genotype, or '' where there is none.
+ */
+export function genotype(organism, row, columns) {
+  const rule = GENOTYPE_RULES[organism];
+  if (!rule) return '';
+  const raw = str(readColumn(row, rule.mlst ? columns.mlst : rule.column));
+  // '-ve' is Enterobase's way of saying it tried and found nothing, and the
+  // mlst-blank validator already excludes both.
+  if (raw === '' || raw === '-ve') return '';
+  return `${rule.prefix}${raw}`;
+}
+
 export const VALIDATORS = [
   {
     id: 'country-blank',

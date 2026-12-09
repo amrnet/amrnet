@@ -46,6 +46,59 @@ export const AMRNET_FIELDS = {
   travel: 'TRAVEL',
 };
 
+/**
+ * What each collection's GENOTYPE is, and how it is written.
+ *
+ * GENOTYPE is the field the dashboard groups by — every genotype plot, the map
+ * legend and the convergence graph read it — and the engine has never written
+ * it. What it holds in the published collections, counted on 9 December 2026:
+ *
+ *   styphi      14,100   0, 0.0.1, 4.3.1.1.EA1   Genotyphi genotype
+ *   kpneumo     48,158   ST1, ST10-1LV           7-locus ST
+ *   senterica  502,789   ST-1, ST-10             7-locus ST
+ *   ecoli      339,817   ST-1, ST-102            7-locus ST
+ *   decoli     371,636   ST1, ST10               7-locus ST
+ *   shige      167,888   ST-1, ST-102            7-locus ST
+ *   ngono       29,365   ST10241                 7-locus ST
+ *   saureus     40,122   ST1, ST10               7-locus ST
+ *   strepneumo  35,604   ST1, ST100              7-locus ST
+ *
+ * So S. Typhi groups by Genotyphi's scheme and the other eight by the
+ * seven-locus ST, and the prefix differs between collections of the same
+ * organism: ST-1 in senterica, ecoli and shige, ST1 in decoli. That is not
+ * invented either way here — each collection keeps the prefix it already
+ * publishes, because the value is a label the dashboard shows verbatim and
+ * relabelling 1.4 million documents is a curator's decision, not a side
+ * effect of writing the field at last.
+ *
+ * Two things in the published values this does not reproduce:
+ *
+ *   - A blank MLST currently comes out as the bare prefix, `ST` or `ST-`:
+ *     265 documents across senterica, ecoli and shige are labelled with a
+ *     prefix and no value. Here a blank gives a blank.
+ *   - Where Pathogenwatch finds a profile it has no ST for, it answers with a
+ *     hash of the profile instead of a number, and that is what the ST column
+ *     and the report both say. It flows through as the genotype, which is
+ *     what the published collections do too: 1,487 S. aureus genomes (3.7%),
+ *     477 S. pneumoniae (1.3%) and 126 N. gonorrhoeae (0.4%). Each is then
+ *     its own genotype of one. Whether those should instead share a label
+ *     like 'unassigned' is a question for a curator, not something to decide
+ *     by writing it one way here.
+ */
+export const GENOTYPE_RULES = {
+  // Not the ST: Genotyphi's own scheme, which is what 'H58' is a value of.
+  styphi: { column: 'Genotype', prefix: '' },
+  kpneumo: { mlst: true, prefix: 'ST' },
+  ngono: { mlst: true, prefix: 'ST' },
+  saureus: { mlst: true, prefix: 'ST' },
+  strepneumo: { mlst: true, prefix: 'ST' },
+  decoli: { mlst: true, prefix: 'ST' },
+  senterica: { mlst: true, prefix: 'ST-' },
+  sentericaints: { mlst: true, prefix: 'ST-' },
+  ecoli: { mlst: true, prefix: 'ST-' },
+  shige: { mlst: true, prefix: 'ST-' },
+};
+
 /** Columns the harmonisation rules need, by upstream source. */
 export const SOURCE_COLUMNS = {
   enterobase: {

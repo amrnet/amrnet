@@ -1003,6 +1003,32 @@ export function parsePaarsnpSnpsGenes(report, details, genome) {
 }
 
 // ---------------------------------------------------------------------------
+// Salmonella Typhi
+// ---------------------------------------------------------------------------
+
+/**
+ * Genotyphi: the S. Typhi genotype.
+ *
+ * pf-webspyder has no parser for this, because the collection it was built
+ * for is K. pneumoniae. It is here because the genotype is what the S. Typhi
+ * dashboard groups by — `4.3.1.1.EA1`, and `H58` is one of these — and no
+ * other analysis carries it.
+ *
+ * @param {object} report An extracted report.
+ * @param {object} details The genome's details payload.
+ * @param {object} genome The genome's uuid and name.
+ * @returns {object} The genotyphi.csv columns.
+ */
+export function parseGenotyphi(report, details, genome) {
+  const pairs = groupPairs(report, 'Typing', 'Genotyphi');
+  return {
+    ...identity(genome),
+    Version: '',
+    Genotype: first(pairs.Genotype, details?.genotype),
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Streptococcus
 // ---------------------------------------------------------------------------
 
@@ -1085,6 +1111,7 @@ export const PARSERS = {
   'NG-STAR': parseNgstar,
   PAARSNP: parsePaarsnp,
   'PAARSNP SNPs/Genes': parsePaarsnpSnpsGenes,
+  Genotyphi: parseGenotyphi,
   Serotype: parseSerotype,
   PopPUNK: parsePoppunk,
   'SPN-PBP-AMR': parseSpnPbpAmr,
@@ -1133,6 +1160,7 @@ export const ANALYSES = {
     'Stats (QUAST)',
     'Core Summary',
     'MLST',
+    'Genotyphi',
     'PAARSNP',
     'PAARSNP SNPs/Genes',
     'PlasmidFinder',
