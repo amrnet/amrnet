@@ -214,6 +214,82 @@ describe('duplicates', () => {
   });
 });
 
+describe('reading a downloaded Enterobase strain', () => {
+  /** A straindata record, as `download()` stores it. */
+  const strain = (overrides = {}) => ({
+    _barcode: 'SAL_AA7051AA',
+    strain_barcode: 'SAL_AA7051AA',
+    strain_name: 'PNUSAS000536',
+    sample_accession: 'SAMN03863381',
+    country: 'United States',
+    collection_year: 2015,
+    collection_month: 6,
+    collection_date: 1,
+    serotype: 'Heidelberg',
+    lab_contact: 'Centers for Disease Control and Prevention - PulseNet',
+    source_niche: 'Human',
+    uberstrain: 'SAL_AA7051AA',
+    top_species: 'Salmonella enterica;100.0%',
+    sts: [{ scheme_name: 'MLST_Achtman', st_id: 15, st_complex: '26' }],
+    ...overrides,
+  });
+
+  it('turns a straindata record into a publishable row', () => {
+    // Before this, every Enterobase rule read a column the API never sends,
+    // so none of them fired on a downloaded strain.
+    const { rows } = run([strain()]);
+    assert.equal(rows[0].COUNTRY_ONLY, 'United States of America');
+    assert.equal(rows[0].DATE, 2015);
+    assert.equal(rows[0].GENOTYPE, 'ST15');
+    assert.equal(rows[0].NAME, 'PNUSAS000536');
+    assert.equal(rows[0].amrnet_dashboard_view, 'Include');
+  });
+
+  it('composes the date from the parts, not from the day alone', () => {
+    // `collection_date` is 1 here, the first of the month. Read as a date it
+    // is the year 1, which the date rule rejects.
+    const { rows } = run([strain()]);
+    assert.equal(rows[0].Collection_date, '2015-06-01');
+    assert.equal(rows[0].DATE, 2015);
+  });
+
+  it('excludes a strain Enterobase has no ST for, rather than inventing one', () => {
+    const { rows, report } = run([strain({ sts: [{ scheme_name: 'MLST_Achtman', st_id: -87496 }] })]);
+    assert.equal(rows[0].GENOTYPE, '');
+    assert.equal(rows[0].amrnet_dashboard_view, 'Exclude');
+    assert.ok(report.exclusions.some(e => e.id === 'mlst-blank'));
+  });
+
+  it('never turns a negative ST into something that looks like a genotype', () => {
+    // 'ST-87496' would pass every rule and group genomes under a label that
+    // reads like the old hyphenated prefix.
+    const { rows } = run([strain({ sts: [{ scheme_name: 'MLST_Achtman', st_id: -87496 }] })]);
+    assert.ok(!rows[0].GENOTYPE.startsWith('ST-'));
+  });
+
+  it('counts a strain with no accession as having none, not as a duplicate of the next', () => {
+    const { rows } = run([
+      strain({ sample_accession: 'NA', _barcode: 'A' }),
+      strain({ sample_accession: null, _barcode: 'B' }),
+    ]);
+    for (const row of rows) assert.equal(row.Sample_accessions, '');
+  });
+
+  it('leaves a curator export alone, because it already speaks the map', () => {
+    const { rows } = run([goodRow()]);
+    assert.equal(rows[0].COUNTRY_ONLY, 'United Kingdom');
+    assert.equal(rows[0].GENOTYPE, 'ST313');
+  });
+
+  it('keeps the whole strain readable, not only the mapped columns', () => {
+    const { rows } = run([strain()]);
+    assert.equal(rows[0].Uberstrain, 'SAL_AA7051AA');
+    assert.equal(rows[0].ST_Complex, '26');
+    assert.equal(rows[0].Species, 'Salmonella enterica');
+    assert.equal(rows[0].Source_niche, 'Human');
+  });
+});
+
 describe('the genotype the dashboard groups by', () => {
   // Checked against the nine published collections: see GENOTYPE_RULES in
   // columns.js for what each one holds and why the prefixes differ.

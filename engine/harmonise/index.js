@@ -18,6 +18,7 @@
 
 import { createHash } from 'node:crypto';
 import { genomeRow } from '../download/analyses.js';
+import { strainRow } from '../download/strains.js';
 import { AMRNET_FIELDS, ORGANISM_SOURCE, columnsFor } from './columns.js';
 import { genotype, normaliseHcColumns, parseCollectionDate, readColumn, validatorsFor } from './rules.js';
 import { summarise } from './summarise.js';
@@ -36,9 +37,14 @@ const str = value => (value == null ? '' : String(value).trim());
  * calls — are inside that report, so they are read here, where the work is
  * pure and can be re-run over an artifact already on disk.
  *
- * Enterobase needs none of this: its rows arrive flat. Nor do the Pathogenwatch
- * CSV exports the pipeline used before the bulk endpoint stopped working, which
- * is why this looks at the row rather than only at the organism.
+ * Enterobase arrives flat, but in its own vocabulary: straindata says
+ * `sample_accession` and `collection_year` where the column map says
+ * `Sample_accessions` and `Collection_date`, so a downloaded strain needs
+ * translating too, by `strainRow`. The strain exports a curator uploads are
+ * already in the map's vocabulary and pass straight through, as do the
+ * Pathogenwatch CSV exports the pipeline used before the bulk endpoint
+ * stopped working — which is why this looks at the row rather than only at
+ * the organism.
  *
  * @param {object} row A raw downloaded row.
  * @param {string} organism AMRnet collection key.
@@ -46,11 +52,21 @@ const str = value => (value == null ? '' : String(value).trim());
  * @returns {object} The row, flattened if it needed it.
  */
 function readRow(row, organism, source) {
-  if (source !== 'pathogenwatch') return { ...row };
-  // A downloaded genome, as opposed to a row of an export: nested, and
-  // carrying the uuid the identity now comes from.
-  if (!row?.uuid || !row?.report) return { ...row };
-  return genomeRow(organism, row);
+  if (source === 'pathogenwatch') {
+    // A downloaded genome, as opposed to a row of an export: nested, and
+    // carrying the uuid the identity now comes from.
+    if (!row?.uuid || !row?.report) return { ...row };
+    return genomeRow(organism, row);
+  }
+
+  if (source === 'enterobase') {
+    // `_barcode` is the downloader's own stamp on a straindata record, and
+    // `sts` is the list of typing schemes no export has.
+    const downloaded = typeof row?._barcode === 'string' || Array.isArray(row?.sts);
+    return downloaded ? strainRow(row) : { ...row };
+  }
+
+  return { ...row };
 }
 
 /**
