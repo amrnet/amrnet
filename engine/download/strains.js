@@ -40,11 +40,14 @@
  * A strain with no clustering fetched simply has no such columns, exactly as
  * before, so the two stages stay independent.
  *
- * One field the export has and the API does not, left absent rather than
- * invented: ``Pathovar``, which is how the E. coli database is split into the
- * ecoli, decoli and shige collections. The closest the API comes to it is
- * E. coli's own ``path_nonpath`` and ``simple_disease``, which are passed
- * through under their own names for whoever decides that mapping.
+ * ``Pathovar`` is the one field the API does not serve at all, and it is how
+ * the E. coli database is split into the ecoli, decoli and shige
+ * collections. Enterobase computes it in its phylotypes pipeline and shows it
+ * only in the web interface, so it comes from an export read by pathovar.js
+ * and is written here when that has been attached. Without it decoli is empty
+ * and shige holds no EIEC. The nearest things the API does serve are E.
+ * coli's ``path_nonpath`` and ``simple_disease``, which are neither
+ * pathotypes nor a substitute, and are passed through under their own names.
  */
 
 /** Trim to a string; null and undefined become ''. */
@@ -198,6 +201,11 @@ export function strainRow(strain) {
     for (const [level, value] of Object.entries(hierCC.levels)) row[level] = value;
   }
   if (hierCC?.linCode) row.LINcode = hierCC.linCode;
+
+  // The Pathovar, when pathovar.js has read it out of an Enterobase export.
+  // straindata does not carry it, and no documented endpoint serves it.
+  const pathovar = str(strain?.pathovar);
+  if (pathovar !== '') row.Pathovar = pathovar;
 
   // E. coli only, and the nearest thing straindata has to a Pathovar.
   for (const [key, column] of [

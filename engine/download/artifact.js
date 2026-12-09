@@ -15,6 +15,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 
 import { attachHierCC } from './hiercc.js';
+import { attachPathovar, readPathovarFile } from './pathovar.js';
 import { ENTEROBASE_DATABASES, ORGANISM_SOURCE } from '../harmonise/columns.js';
 
 /** Where stage 1 writes, unless a caller says otherwise. */
@@ -115,5 +116,26 @@ export async function readDownload(target, { dir = DOWNLOAD_DIR, limit = null, o
 
   const clustered = attachHierCC(rows, target, clustering);
   onProgress(`${target}: clustering on ${clustered.toLocaleString('en-GB')} of ${rows.length.toLocaleString('en-GB')}`);
+
+  await joinPathovar(target, rows, { dir, onProgress });
   return { rows, clustered };
+}
+
+/**
+ * Attach the Pathovar, when an export has been read into pathovar.jsonl.
+ *
+ * Only the E. coli database has one, and only decoli and the EIEC half of
+ * shige depend on it; its absence is normal rather than an error, so this
+ * says so once and moves on.
+ */
+async function joinPathovar(target, rows, { dir, onProgress }) {
+  const pathovars = await readPathovarFile(path.join(dir, target, 'pathovar.jsonl'));
+  if (!pathovars) {
+    if (target === 'ecoli') {
+      onProgress(`${target}: no pathovar.jsonl — decoli will be empty and shige will hold no EIEC`);
+    }
+    return;
+  }
+  const attached = attachPathovar(rows, pathovars);
+  onProgress(`${target}: pathovar on ${attached.toLocaleString('en-GB')} of ${rows.length.toLocaleString('en-GB')}`);
 }
