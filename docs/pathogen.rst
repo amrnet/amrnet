@@ -17,11 +17,11 @@ Individual pathogen details
     - *Salmonella* (non-typhoidal)
     - *Salmonella* (invasive non-typhoidal)
     - *Salmonella* Typhi
-
+    
     .. only:: dev
 
-       - *Staphylococcus aureus* (in preparation)
-       - *Streptococcus pneumoniae* (in preparation)
+       - *Staphylococcus aureus*
+       - *Streptococcus pneumoniae*
 
     A list of all upstream databases and tools, with links and citations, is available on the :ref:`Source data & tools <source>` page.
 
