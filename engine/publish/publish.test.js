@@ -37,7 +37,7 @@ const genome = (id, overrides = {}) => ({
   NAME: `genome-${id}`,
   COUNTRY_ONLY: 'Kenya',
   DATE: 2024,
-  amrnet_dashboard_view: 'Include',
+  'dashboard view': 'include',
   ...overrides,
 });
 
@@ -131,7 +131,7 @@ describe('publish', () => {
     await wipe();
     const release = await publish(client, {
       organism: ORGANISM,
-      rows: [genome(1), genome(2, { amrnet_dashboard_view: 'Exclude' })],
+      rows: [genome(1), genome(2, { 'dashboard view': 'exclude' })],
       publishedBy: 'kat.hol',
     });
     assert.equal(release.genomes, 1);

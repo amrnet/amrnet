@@ -37,6 +37,7 @@
  */
 
 import { collectionFor } from '../../shared/organismCollections.js';
+import { CANONICAL, DASHBOARD_VIEW } from '../../shared/fieldNames.js';
 import { CURRENT, versionStamp } from '../../config/dataVersion.js';
 import {
   ensureReleaseIndexes,
@@ -124,7 +125,7 @@ export async function publish(
 
   await ensureReleaseIndexes(client);
 
-  const included = rows.filter(row => row.amrnet_dashboard_view !== 'Exclude');
+  const included = rows.filter(row => row[CANONICAL.dashboardView] !== DASHBOARD_VIEW.exclude);
   const excluded = rows.length - included.length;
 
   // Stamp every document with the version that wrote it. The release record

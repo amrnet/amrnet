@@ -19,6 +19,7 @@
 import { createHash } from 'node:crypto';
 import { genomeRow } from '../download/analyses.js';
 import { strainRow } from '../download/strains.js';
+import { CANONICAL, DASHBOARD_VIEW } from '../../shared/fieldNames.js';
 import { AMRNET_FIELDS, ORGANISM_SOURCE, columnsFor } from './columns.js';
 import { genotype, normaliseHcColumns, parseCollectionDate, readColumn, validatorsFor } from './rules.js';
 import { summarise } from './summarise.js';
@@ -128,8 +129,17 @@ function findDuplicates(rows, columns) {
  * Harmonise a set of raw upstream rows.
  *
  * Every input row comes back, in order. Rows that fail a rule are not dropped:
- * they carry `amrnet_dashboard_view: 'Exclude'` and an `amrnet_exclusions`
- * array naming the rules they failed, so the curator can see and download them.
+ * they carry `'dashboard view': 'exclude'` and an `amrnet_exclusions` array
+ * naming the rules they failed, so the curator can see and download them.
+ *
+ * The field is the one the dashboard reads, spelled the way it reads it. Until
+ * 9 December 2026 this wrote `amrnet_dashboard_view: 'Include'` — a different
+ * field, and a capital not one of the 1.5 million published documents uses.
+ * Every API query matches `'dashboard view'`, and three of them match
+ * `'include'` exactly, so a row the engine had just passed was invisible on
+ * the dashboard: harmonisation said include and the dashboard never saw it
+ * said anything. The name and the values come from shared/fieldNames.js now,
+ * which is where they are defined and measured.
  *
  * @param {object[]} rawRows Parsed upstream rows. Not modified.
  * @param {object} options Options.
@@ -173,7 +183,7 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
     row.day = day;
     row.collection = [str(readColumn(row, columns.labContact)), year].filter(Boolean).join(' ') || null;
     row.unique_sample = duplicates.has(row) ? 'no' : 'yes';
-    row.amrnet_dashboard_view = failures.length === 0 ? 'Include' : 'Exclude';
+    row[CANONICAL.dashboardView] = failures.length === 0 ? DASHBOARD_VIEW.include : DASHBOARD_VIEW.exclude;
     row.amrnet_exclusions = failures;
 
     // Fields the dashboard reads.

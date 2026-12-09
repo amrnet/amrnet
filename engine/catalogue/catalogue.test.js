@@ -19,7 +19,7 @@ const salmonella = (overrides = {}) => ({
   'SISTR1 Serovar': 'Typhimurium',
   MLST_Achtman: '19',
   HC2850: '2',
-  amrnet_dashboard_view: 'Include',
+  'dashboard view': 'include',
   ...overrides,
 });
 
@@ -28,7 +28,7 @@ const ecoli = (overrides = {}) => ({
   Species: 'Escherichia coli',
   Pathovar: '',
   MLST_Achtman: '131',
-  amrnet_dashboard_view: 'Include',
+  'dashboard view': 'include',
   ...overrides,
 });
 
@@ -151,7 +151,7 @@ describe('E. coli / Shigella database', () => {
 
 describe('Pathogenwatch', () => {
   it('passes a download through as one collection', () => {
-    const rows = [{ amrnet_dashboard_view: 'Include' }, { amrnet_dashboard_view: 'Exclude' }];
+    const rows = [{ 'dashboard view': 'include' }, { 'dashboard view': 'exclude' }];
     const result = catalogue(rows, { database: 'kpneumo' });
     assert.deepEqual(Object.keys(result.collections), ['kpneumo']);
     assert.equal(result.collections.kpneumo.included, 1);
@@ -164,7 +164,7 @@ describe('the catalogue report', () => {
     const result = catalogue(
       [
         salmonella({ 'SISTR1 Serovar': 'Newport' }),
-        salmonella({ 'SISTR1 Serovar': 'Newport', amrnet_dashboard_view: 'Exclude' }),
+        salmonella({ 'SISTR1 Serovar': 'Newport', 'dashboard view': 'exclude' }),
         salmonella({ 'SISTR1 Serovar': 'Typhimurium', HC150: '305' }),
       ],
       { database: 'senterica' },
@@ -186,7 +186,7 @@ describe('the catalogue report', () => {
   });
 
   it('catalogues excluded rows too, so a curator can see where they would land', () => {
-    const result = catalogue([ecoli({ Pathovar: 'ETEC', amrnet_dashboard_view: 'Exclude' })], { database: 'ecoli' });
+    const result = catalogue([ecoli({ Pathovar: 'ETEC', 'dashboard view': 'exclude' })], { database: 'ecoli' });
     assert.equal(result.collections.decoli.rows.length, 1);
     assert.equal(result.collections.decoli.included, 0);
     assert.equal(result.collections.decoli.excluded, 1);

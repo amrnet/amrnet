@@ -9,7 +9,7 @@
  *                change it. Each returns null to pass, or a reason to exclude.
  *
  * Rejected rows are kept, not deleted — they are marked
- * ``amrnet_dashboard_view: 'Exclude'`` so a curator can see what was dropped
+ * ``'dashboard view': 'exclude'`` so a curator can see what was dropped
  * and why, which is the whole point of the review screen. The rule ids below
  * are what the exclusions are grouped by there, so they are part of the
  * interface: renaming one changes what a curator sees.

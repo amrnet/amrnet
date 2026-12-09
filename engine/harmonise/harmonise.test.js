@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { amrnetId, harmonise } from './index.js';
 import { parseCollectionDate } from './rules.js';
+import { CANONICAL, DASHBOARD_VIEW } from '../../shared/fieldNames.js';
 
 /**
  * A row that passes every rule, for an Enterobase organism.
@@ -70,7 +71,7 @@ describe('country rules', () => {
   it('maps an alias to the canonical name the dashboard uses', () => {
     const { rows } = run([goodRow({ Country: 'USA' })]);
     assert.equal(rows[0].COUNTRY_ONLY, 'United States of America');
-    assert.equal(rows[0].amrnet_dashboard_view, 'Include');
+    assert.equal(rows[0]['dashboard view'], 'include');
   });
 
   it('excludes a blank country under country-blank', () => {
@@ -252,7 +253,7 @@ describe('reading a downloaded Enterobase strain', () => {
     assert.equal(rows[0].DATE, 2015);
     assert.equal(rows[0].GENOTYPE, 'ST15');
     assert.equal(rows[0].NAME, 'PNUSAS000536');
-    assert.equal(rows[0].amrnet_dashboard_view, 'Include');
+    assert.equal(rows[0]['dashboard view'], 'include');
   });
 
   it('composes the date from the parts, not from the day alone', () => {
@@ -266,7 +267,7 @@ describe('reading a downloaded Enterobase strain', () => {
   it('excludes a strain Enterobase has no ST for, rather than inventing one', () => {
     const { rows, report } = run([strain({ sts: [{ scheme_name: 'MLST_Achtman', st_id: -87496 }] })]);
     assert.equal(rows[0].GENOTYPE, '');
-    assert.equal(rows[0].amrnet_dashboard_view, 'Exclude');
+    assert.equal(rows[0]['dashboard view'], 'exclude');
     assert.ok(report.exclusions.some(e => e.id === 'mlst-blank'));
   });
 
@@ -297,6 +298,46 @@ describe('reading a downloaded Enterobase strain', () => {
     assert.equal(rows[0].ST_Complex, '26');
     assert.equal(rows[0].Species, 'Salmonella enterica');
     assert.equal(rows[0].Source_niche, 'Human');
+  });
+});
+
+describe('the field the dashboard honours', () => {
+  it('writes the field under the name every API query matches', () => {
+    // Until 9 December 2026 this was `amrnet_dashboard_view`, which no query
+    // names, so nothing the engine marked was ever read.
+    const { rows } = run([goodRow()]);
+    assert.ok('dashboard view' in rows[0]);
+    assert.equal(CANONICAL.dashboardView, 'dashboard view');
+  });
+
+  it('writes the values in the case the exact-match queries use', () => {
+    // routes/api/publicApi.js matches { 'dashboard view': 'include' } with no
+    // regex, and MongoDB equality is case-sensitive: 'Include' matched
+    // nothing, so a row that passed every rule stayed off the dashboard.
+    const included = run([goodRow()]).rows[0];
+    const excluded = run([goodRow({ Country: '' })]).rows[0];
+    assert.equal(included['dashboard view'], 'include');
+    assert.equal(excluded['dashboard view'], 'exclude');
+    assert.equal(DASHBOARD_VIEW.include, 'include');
+  });
+
+  it('would be found by the query the public API actually sends', () => {
+    const { rows } = run([goodRow(), goodRow({ Country: '', Sample_accessions: 'B' })]);
+    const match = { 'dashboard view': 'include' };
+    const found = rows.filter(row => Object.entries(match).every(([key, value]) => row[key] === value));
+    assert.equal(found.length, 1);
+  });
+
+  it('no longer writes the old field at all', () => {
+    assert.ok(!('amrnet_dashboard_view' in run([goodRow()]).rows[0]));
+  });
+
+  it('still says why a row was excluded', () => {
+    const { rows } = run([goodRow({ Country: '' })]);
+    assert.deepEqual(
+      rows[0].amrnet_exclusions.map(f => f.id),
+      ['country-blank'],
+    );
   });
 });
 

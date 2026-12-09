@@ -31,6 +31,7 @@
 
 import { ENTEROBASE_DATABASES, columnsFor } from '../harmonise/columns.js';
 import { ENTEROBASE_COLLECTIONS, PATHOGENWATCH_COLLECTIONS } from './collections.js';
+import { CANONICAL, DASHBOARD_VIEW } from '../../shared/fieldNames.js';
 
 /** The field the dashboard reads a genome's lineage from. */
 export const LINEAGE_FIELD = 'LINEAGE';
@@ -43,7 +44,7 @@ export const LINEAGE_FIELD = 'LINEAGE';
  * it last. Call `catalogue` once per collection if you need to keep two
  * different lineages for the same genome.
  *
- * Excluded rows (``amrnet_dashboard_view: 'Exclude'``) are catalogued too, so
+ * Excluded rows (``'dashboard view': 'exclude'``) are catalogued too, so
  * a curator can see which collection an excluded genome would have joined.
  * They are counted separately in the report.
  *
@@ -81,7 +82,7 @@ export function catalogue(rows, { database, columns: overrides } = {}) {
       row[LINEAGE_FIELD] = definition.lineage(row, columns);
       const bucket = collections[name];
       bucket.rows.push(row);
-      if (row.amrnet_dashboard_view === 'Exclude') {
+      if (row[CANONICAL.dashboardView] === DASHBOARD_VIEW.exclude) {
         bucket.excluded += 1;
       } else {
         bucket.included += 1;
@@ -103,8 +104,8 @@ function passThrough(rows, name) {
   const collections = {
     [name]: {
       rows,
-      included: rows.filter(row => row.amrnet_dashboard_view !== 'Exclude').length,
-      excluded: rows.filter(row => row.amrnet_dashboard_view === 'Exclude').length,
+      included: rows.filter(row => row[CANONICAL.dashboardView] !== DASHBOARD_VIEW.exclude).length,
+      excluded: rows.filter(row => row[CANONICAL.dashboardView] === DASHBOARD_VIEW.exclude).length,
     },
   };
   return { collections, report: reportFor(name, collections) };

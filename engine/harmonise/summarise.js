@@ -7,12 +7,13 @@
  * through here so the two figures are produced the same way — the numbers sit
  * side by side on the page, and a second implementation would drift.
  *
- * Reads only the columns harmonisation derives (``amrnet_dashboard_view``,
+ * Reads only the columns harmonisation derives (``'dashboard view'``,
  * ``amrnet_exclusions``, ``year``, ``COUNTRY_ONLY``), never upstream columns,
  * so it needs no column map.
  */
 
 import { AMRNET_FIELDS } from './columns.js';
+import { CANONICAL, DASHBOARD_VIEW } from '../../shared/fieldNames.js';
 
 /**
  * Count rows by a key, most common first.
@@ -44,7 +45,7 @@ export function tally(rows, pick, keyName) {
  * @returns {boolean} True when the dashboard must not show it.
  */
 export function isExcluded(row) {
-  return row.amrnet_dashboard_view === 'Exclude';
+  return row[CANONICAL.dashboardView] === DASHBOARD_VIEW.exclude;
 }
 
 /**
