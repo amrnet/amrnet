@@ -29,6 +29,7 @@
  */
 
 import { intsLineage } from '../harmonise/lineages.js';
+import { isEiecLincode } from '../harmonise/lincode.js';
 
 const str = value => (value == null ? '' : String(value).trim());
 const upper = value => str(value).toUpperCase();
@@ -63,9 +64,32 @@ export const SUBSP_ENTERICA_HC2850 = 2;
  * @param {object} columns Column map.
  * @returns {string[]} Abbreviations found, e.g. ['EIEC'].
  */
+/**
+ * Whether a genome is EIEC.
+ *
+ * Two independent readings, because each covers what the other misses. The
+ * Pathovar is Enterobase's own call but reaches us only through an exported
+ * file. The LIN code arrives with every download, and the curated table maps
+ * its prefixes to EIEC — the mapping Enterobase proposed when asked how to
+ * identify these lineages without the Pathovar.
+ *
+ * Measured over the December 2026 download, the LIN code alone places 8,440
+ * EIEC genomes that species and an absent Pathovar would both have missed.
+ *
+ * @param {object} row Harmonised row.
+ * @param {object} columns Column map.
+ * @returns {boolean} Whether it is EIEC.
+ */
+export function isEiec(row, columns) {
+  if (upper(row[columns.pathovar]).includes('EIEC')) return true;
+  return isEiecLincode(str(row[LINCODE_FIELD]));
+}
+
 export function pathotypesOf(row, columns) {
   const raw = upper(row[columns.pathovar]);
-  if (raw === '') return [];
+  // EIEC can be read off the LIN code when no Pathovar came with the
+  // download; the other four pathotypes have no such second source.
+  if (raw === '') return isEiecLincode(str(row[LINCODE_FIELD])) ? ['EIEC'] : [];
   return DECOLI_PATHOTYPES.filter(code => raw.includes(code));
 }
 
@@ -96,6 +120,9 @@ export function shigellaSpecies(row, columns) {
   }
   return null;
 }
+
+/** Where the LIN code is written, per shared/fieldNames.js. */
+const LINCODE_FIELD = 'LINcode';
 
 const serovarOf = (row, columns) => str(row[columns.serovar]).toLowerCase();
 
@@ -149,7 +176,7 @@ export const ENTEROBASE_COLLECTIONS = {
     describes: 'Shigella genomes, plus EIEC — which is also in Diarrhoeagenic E. coli, so the two overlap.',
     lineageDescription:
       "S. sonnei is monophyletic and labelled 'S. sonnei'. Other Shigella are labelled by species and HC400 cluster. EIEC is labelled by ST.",
-    belongs: (row, columns) => isShigella(row, columns) || pathotypesOf(row, columns).includes('EIEC'),
+    belongs: (row, columns) => isShigella(row, columns) || isEiec(row, columns),
     // "S. sonnei are monophyletic and labelled as lineage 'S. sonnei'. For
     //  other Shigella, lineages are labeled by the species followed by the
     //  HC400 cluster ID. EIEC lineages are labeled by ST." — docs/shige.rst

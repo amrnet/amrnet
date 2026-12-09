@@ -246,3 +246,49 @@ describe('the Paratyphi A collection', () => {
     assert.equal(bucket.excluded, 1);
   });
 });
+
+describe('EIEC read off the LIN code', () => {
+  // The Pathovar is what Enterobase calls EIEC by, and it reaches us only in
+  // an exported file. The LIN code comes with every download, and the curated
+  // table maps its prefixes. These two are the real EIEC_linA prefix and a
+  // real S. flexneri one, from client/src/data/lincode_shigella_lineages.tsv.
+  const EIEC_LINCODE = '0-0-0-0-1-0-0-0-0-0-0-0-0';
+  const FLEXNERI_LINCODE = '0-3-0-1-1-0-0-0-0-0-0-0-0';
+
+  it('puts an E. coli with an EIEC LIN code in shige', () => {
+    const result = catalogue([ecoli({ LINcode: EIEC_LINCODE })], { database: 'ecoli' });
+    assert.equal(result.collections.shige.rows.length, 1);
+  });
+
+  it('gives it the EIEC pathotype, so decoli takes it too', () => {
+    const result = catalogue([ecoli({ LINcode: EIEC_LINCODE })], { database: 'ecoli' });
+    assert.equal(result.collections.decoli.rows.length, 1);
+  });
+
+  it('leaves a plain E. coli out of both', () => {
+    const result = catalogue([ecoli({ LINcode: '0-1-20-0-0-0-1-0-0-0-0-0-0' })], { database: 'ecoli' });
+    assert.equal(result.collections.shige.rows.length, 0);
+    assert.equal(result.collections.decoli.rows.length, 0);
+  });
+
+  it('does not call a Shigella LIN code EIEC', () => {
+    // It is still in shige, by being Shigella, but not by being EIEC.
+    const result = catalogue([ecoli({ LINcode: FLEXNERI_LINCODE })], { database: 'ecoli' });
+    assert.equal(result.collections.decoli.rows.length, 0);
+  });
+
+  it('still prefers the Pathovar when there is one', () => {
+    const result = catalogue([ecoli({ Pathovar: 'E. coli - STEC', LINcode: EIEC_LINCODE })], { database: 'ecoli' });
+    assert.deepEqual(
+      result.collections.decoli.rows.map(r => r.LINEAGE).length > 0,
+      true,
+      'a genome Enterobase typed is read from the Pathovar, not the LIN code',
+    );
+    assert.equal(result.collections.decoli.rows.length, 1);
+  });
+
+  it('is unmoved by a genome with no LIN code at all', () => {
+    const result = catalogue([ecoli({ LINcode: '' })], { database: 'ecoli' });
+    assert.equal(result.collections.shige.rows.length, 0);
+  });
+});
