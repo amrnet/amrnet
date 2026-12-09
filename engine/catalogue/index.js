@@ -30,7 +30,7 @@
  */
 
 import { ENTEROBASE_DATABASES, columnsFor } from '../harmonise/columns.js';
-import { ENTEROBASE_COLLECTIONS, PATHOGENWATCH_COLLECTIONS } from './collections.js';
+import { ENTEROBASE_COLLECTIONS, PATHOGENWATCH_COLLECTIONS, canonicalPathovar } from './collections.js';
 import { CANONICAL, DASHBOARD_VIEW } from '../../shared/fieldNames.js';
 
 /** The field the dashboard reads a genome's lineage from. */
@@ -75,6 +75,14 @@ export function catalogue(rows, { database, columns: overrides } = {}) {
   const collections = Object.fromEntries(members.map(name => [name, { rows: [], included: 0, excluded: 0 }]));
 
   for (const row of rows) {
+    // One label for EIEC however it was identified. The row object is shared
+    // between collections, so this is written once, here, rather than per
+    // collection — see the note above about rows not being copied.
+    if (columns.pathovar) {
+      const canonical = canonicalPathovar(row, columns);
+      if (canonical !== null) row[columns.pathovar] = canonical;
+    }
+
     for (const name of members) {
       const definition = ENTEROBASE_COLLECTIONS[name];
       if (!definition.belongs(row, columns)) continue;

@@ -128,6 +128,59 @@ export function shigellaSpecies(row, columns) {
   return null;
 }
 
+/**
+ * Whether a genome belongs to the Shigella + EIEC collection.
+ *
+ * Enterobase's Pathovar decides first. A genome it typed as a diarrhoeagenic
+ * E. coli is here only when that type is EIEC and nothing else: an EHEC or an
+ * ETEC is not Shigella, and a combination call like 'EIEC/EPEC' is too
+ * uncertain to label a lineage with.
+ *
+ * Otherwise the genome is here for being Shigella, and only a named species
+ * counts. A bare 'Shigella', or an E. albertii, has no species to build
+ * 'S. flexneri 237' out of, which is why 35,541 genomes were published into
+ * this collection with no lineage at all.
+ *
+ * @param {object} row Harmonised row.
+ * @param {object} columns Column map.
+ * @returns {boolean} Whether it belongs.
+ */
+export function shigeMember(row, columns) {
+  const pathotypes = pathotypesOf(row, columns);
+  if (pathotypes.length > 0) return pathotypes.length === 1 && pathotypes[0] === EIEC;
+
+  // A Pathovar that names no species is not a Shigella call, and E. albertii
+  // is a different organism. Both occur on genomes whose species field does
+  // name a Shigella, so the species alone would let them in.
+  const pathovar = str(row[columns.pathovar]).trim().toLowerCase();
+  if (pathovar === 'shigella' || pathovar.startsWith('e. albertii')) return false;
+
+  return shigellaSpecies(row, columns) !== null;
+}
+
+/**
+ * What the dashboard shows in the Pathotype filter.
+ *
+ * EIEC reaches us two ways now — Enterobase's own 'E. coli - EIEC' and the
+ * LIN code, which types genomes Enterobase left blank. Both are EIEC and the
+ * filter has to offer one value, so both are written 'EIEC'. That also stops
+ * the label claiming Enterobase typed a genome it did not.
+ *
+ * Every other Pathovar is passed through as Enterobase wrote it.
+ *
+ * @param {object} row Harmonised row.
+ * @param {object} columns Column map.
+ * @returns {string|null} The value to publish, or null to leave it alone.
+ */
+export function canonicalPathovar(row, columns) {
+  const pathotypes = pathotypesOf(row, columns);
+  if (pathotypes.length === 1 && pathotypes[0] === EIEC) return EIEC;
+  return null;
+}
+
+/** Written out because three rules turn on this one pathotype. */
+const EIEC = 'EIEC';
+
 /** Where the LIN code is written, per shared/fieldNames.js. */
 const LINCODE_FIELD = 'LINcode';
 
@@ -171,7 +224,7 @@ export const ENTEROBASE_COLLECTIONS = {
     database: 'ecoli',
     describes: `Genomes carrying a diarrhoeagenic pathotype (${DECOLI_PATHOTYPES.join(', ')}).`,
     lineageDescription: 'Labelled by the pathovar followed by the 7-locus ST.',
-    belongs: (row, columns) => pathotypesOf(row, columns).length > 0,
+    belongs: (row, columns) => pathotypesOf(row, columns).length === 1,
     // "labeled by the pathovar followed by the (7-locus) ST" — docs/decoli.rst
     lineage: (row, columns) => {
       const [pathotype] = pathotypesOf(row, columns);
@@ -186,7 +239,7 @@ export const ENTEROBASE_COLLECTIONS = {
     describes: 'Shigella genomes, plus EIEC — which is also in Diarrhoeagenic E. coli, so the two overlap.',
     lineageDescription:
       "S. sonnei is monophyletic and labelled 'S. sonnei'. Other Shigella are labelled by species and HC400 cluster. EIEC is labelled by ST.",
-    belongs: (row, columns) => isShigella(row, columns) || isEiec(row, columns),
+    belongs: (row, columns) => shigeMember(row, columns),
     // "S. sonnei are monophyletic and labelled as lineage 'S. sonnei'. For
     //  other Shigella, lineages are labeled by the species followed by the
     //  HC400 cluster ID. EIEC lineages are labeled by ST." — docs/shige.rst
