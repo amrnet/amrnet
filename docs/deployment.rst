@@ -250,15 +250,51 @@ MongoDB on EC2 Configuration
         # Production .env (EC2) — loopback only
         MONGODB_URI=mongodb://amrnet_user:password@127.0.0.1:27017/amrnet?authSource=admin
 
-    **3. MongoDB Compass access (developer laptops):**
+    **3. Developer access (laptops, MongoDB Compass):**
 
     .. code-block:: bash
 
-        # Open an SSH tunnel, then point Compass at localhost:27018
-        ssh -L 27018:127.0.0.1:27017 ec2-user@<host>
-        # See deploy/mongo-tunnel.sh for the wrapper script
+        # Leave this running; closing it closes the tunnel.
+        scripts/mongo-tunnel.sh ec2-user@my-host.compute.amazonaws.com
 
-    **3. Production Optimizations:**
+    .. container:: justify-text
+
+        Both servers are bound to loopback on the host, so the tunnel is the
+        only way in. It forwards ``localhost:28017`` to production and
+        ``localhost:28018`` to the development server. Neither is 27017: a
+        laptop usually has its own MongoDB there, and a tunnel that quietly
+        loses to it is worse than one that refuses to start.
+
+    **4. Development data on the same host:**
+
+    .. container:: justify-text
+
+        Development data lives in a *second* mongod on the same instance —
+        its own data directory, its own port, and a capped WiredTiger cache
+        so loading it cannot evict production's working set from memory.
+        ``scripts/mongo-dev-setup.sh`` creates it, and touches nothing
+        belonging to the production server.
+
+        A second server is used rather than prefixed databases inside the
+        production one because the application reads its collection names
+        from ``shared/organismCollections.js``, which carries no prefix: a
+        second server needs no code change, only a different ``MONGODB_URI``.
+
+    .. code-block:: bash
+
+        # On the EC2 instance, not from a laptop — it needs sudo.
+        sudo bash scripts/mongo-dev-setup.sh
+
+    .. code-block:: bash
+
+        # From a laptop, once the tunnel is up: load catalogued collections.
+        # No prefix: the development server uses production's own database
+        # names, which is what lets the application read it unchanged. The
+        # script refuses any server that carries a release history.
+        node --env-file=.env scripts/load-dev.js \
+          --uri mongodb://127.0.0.1:28018 --dry
+
+    **5. Production Optimizations:**
 
     .. code-block:: javascript
 

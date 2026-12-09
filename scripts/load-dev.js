@@ -2,11 +2,16 @@
 /**
  * Load catalogued collections into a development database.
  *
- * Written for the case where dev and production share one MongoDB instance.
- * Every database this writes is prefixed, so the production databases and the
- * curation database are never named, and it refuses to start if a prefix
- * would resolve to a production name. The prefix is required: there is no
- * default that writes to production by accident.
+ * Development data lives in a second mongod on the application host, with the
+ * same database names as production, which is what lets the application read
+ * it with no change beyond MONGODB_URI. That means the names alone cannot
+ * tell a dev load from a production one, so this checks the *server*: it
+ * refuses to write to one that carries a release history, because only the
+ * curated production instance has one.
+ *
+ * `--prefix` is for the other shape — dev databases inside the production
+ * server. Then the names are prefixed and must not resolve to a production
+ * one. The application cannot read those without being taught the prefix.
  *
  * It deliberately does NOT use engine/publish. That stage records a release in
  * the curation database and marks it live, which on a shared instance would
@@ -15,8 +20,8 @@
  * to, so it stages and swaps within its own database and records nothing.
  *
  * Usage:
- *   node --env-file=.env scripts/load-dev.js --uri <uri> --prefix dev_ \
- *     [--only senterica,ecoli] [--limit N] [--dry]
+ *   node --env-file=.env scripts/load-dev.js --uri <uri> \
+ *     [--prefix dev_] [--only senterica,ecoli] [--limit N] [--dry]
  *
  * `--dry` reads and catalogues but writes nothing, which is the honest way to
  * see the row counts before touching a shared host.
@@ -29,6 +34,7 @@ import { downloadedTargets, hasDownload, readDownload } from '../engine/download
 import { harmonise } from '../engine/harmonise/index.js';
 import { CANONICAL, DASHBOARD_VIEW } from '../shared/fieldNames.js';
 import { CURATOR_DB } from '../config/curators.js';
+import { RELEASES_COLLECTION } from '../engine/publish/releases.js';
 import { ORGANISM_COLLECTIONS, collectionFor } from '../shared/organismCollections.js';
 import { versionStamp } from '../config/dataVersion.js';
 
@@ -62,15 +68,38 @@ function parseArgs(argv) {
  * skipped by passing an empty or odd prefix.
  */
 export function devTarget(organism, prefix) {
-  if (typeof prefix !== 'string' || prefix.trim() === '') {
-    throw new Error('load-dev: --prefix is required, so a dev load cannot be mistaken for a production one');
-  }
   const { dbName, collectionName } = collectionFor(organism);
+  if (prefix == null || prefix === '') return { dbName, collectionName };
+
   const devDb = `${prefix}${dbName}`;
   if (PRODUCTION_DATABASES.has(devDb)) {
     throw new Error(`load-dev: prefix '${prefix}' resolves to the production database '${devDb}'`);
   }
   return { dbName: devDb, collectionName };
+}
+
+/**
+ * Refuse a server that looks like production.
+ *
+ * A release history is the mark: engine/publish records one for every
+ * published version, so the curated instance has documents here and a fresh
+ * dev server has none. Checked when the load would use production's own
+ * database names — with a prefix the names are already out of the way.
+ *
+ * @param {import('mongodb').MongoClient} client Connected client.
+ * @param {string|null} prefix Database prefix, if any.
+ * @returns {Promise<void>} Rejects if the server carries a release history.
+ */
+export async function refuseProductionServer(client, prefix) {
+  if (prefix) return;
+
+  const releases = await client.db(CURATOR_DB).collection(RELEASES_COLLECTION).countDocuments({}, { limit: 1 });
+  if (releases > 0) {
+    throw new Error(
+      `load-dev: ${CURATOR_DB}.${RELEASES_COLLECTION} has a release history, so this is the production server. ` +
+        'Point --uri at the development mongod, or pass --prefix to write beside production instead.',
+    );
+  }
 }
 
 /** Load one collection, staging first so a failure leaves nothing half-written. */
@@ -146,7 +175,7 @@ async function main() {
   if (!uri) throw new Error('load-dev: --uri is required (or set MONGODB_DEV_URI)');
 
   // Check the prefix against every collection before reading a single row.
-  // Left to devTarget alone this fires only after a database has been read and
+  // Left to the write path this fires only after a database has been read and
   // harmonised, which on senterica is minutes of work thrown away.
   for (const organism of Object.keys(ORGANISM_COLLECTIONS)) devTarget(organism, options.prefix);
 
@@ -157,12 +186,16 @@ async function main() {
   });
   if (targets.length === 0) throw new Error('load-dev: nothing to load');
 
-  log(`${options.dry ? 'DRY RUN — ' : ''}loading ${targets.join(', ')} with prefix '${options.prefix}'`);
-  log(`production databases that must not be touched: ${[...PRODUCTION_DATABASES].sort().join(', ')}`);
+  const where = options.prefix ? `with prefix '${options.prefix}'` : 'under the production database names';
+  log(`${options.dry ? 'DRY RUN — ' : ''}loading ${targets.join(', ')} ${where}`);
 
   const client = new MongoClient(uri);
   await client.connect();
   try {
+    // Before anything is read: the names alone do not say which server this
+    // is, so ask the server.
+    await refuseProductionServer(client, options.prefix);
+
     const results = [];
     for (const target of targets) results.push(...(await loadTarget(client, target, options)));
 
