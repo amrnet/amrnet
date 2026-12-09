@@ -294,6 +294,16 @@ export const ENTEROBASE_COLLECTIONS = {
     // membership here, and a genome with no lineage label is not a member.
     belongs: row => intsLineage(row) !== null,
     lineage: row => intsLineage(row),
+    // The iNTS dashboard filters and plots by GENOTYPE, and for this
+    // collection the genotype curators want is the lineage, not the
+    // 7-locus ST — the published database does the same, which is why its
+    // summary reports seven genotypes rather than thousands of STs. Every
+    // other collection, senterica included, keeps the bare ST, so this is
+    // the one exception.
+    //
+    // Declaring it makes catalogue copy the row: a genome here is also in
+    // senterica, which must keep showing ST19.
+    genotype: row => intsLineage(row),
   },
 
   // Not yet a published collection: asked for on the dev database only, so it

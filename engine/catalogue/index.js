@@ -87,10 +87,16 @@ export function catalogue(rows, { database, columns: overrides } = {}) {
       const definition = ENTEROBASE_COLLECTIONS[name];
       if (!definition.belongs(row, columns)) continue;
 
-      row[LINEAGE_FIELD] = definition.lineage(row, columns);
+      // A collection that overrides the genotype gets its own copy: the row
+      // object is shared between collections, and sentericaints wants the
+      // lineage in GENOTYPE where senterica wants the ST.
+      const member = definition.genotype ? { ...row } : row;
+      member[LINEAGE_FIELD] = definition.lineage(row, columns);
+      if (definition.genotype) member[CANONICAL.genotype] = definition.genotype(row, columns);
+
       const bucket = collections[name];
-      bucket.rows.push(row);
-      if (row[CANONICAL.dashboardView] === DASHBOARD_VIEW.exclude) {
+      bucket.rows.push(member);
+      if (member[CANONICAL.dashboardView] === DASHBOARD_VIEW.exclude) {
         bucket.excluded += 1;
       } else {
         bucket.included += 1;

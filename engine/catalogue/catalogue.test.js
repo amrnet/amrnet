@@ -16,7 +16,7 @@ import { intsLineage, INTS_LINEAGES } from '../harmonise/lineages.js';
 
 /** A harmonised Salmonella row. */
 const salmonella = (overrides = {}) => ({
-  'Serotype': 'Typhimurium',
+  Serotype: 'Typhimurium',
   MLST_Achtman: '19',
   HC2850: '2',
   'dashboard view': 'include',
@@ -36,30 +36,30 @@ const names = result => Object.keys(result.collections).filter(k => result.colle
 
 describe('Salmonella database', () => {
   it('puts a non-typhoidal genome in senterica', () => {
-    const result = catalogue([salmonella({ 'Serotype': 'Newport' })], { database: 'senterica' });
+    const result = catalogue([salmonella({ Serotype: 'Newport' })], { database: 'senterica' });
     assert.deepEqual(names(result), ['senterica']);
     assert.equal(result.collections.senterica.rows[0].LINEAGE, 'ST19');
   });
 
   it('excludes Typhi and every Paratyphi from senterica', () => {
     for (const serovar of ['Typhi', 'Paratyphi A', 'Paratyphi B', 'Paratyphi C']) {
-      const result = catalogue([salmonella({ 'Serotype': serovar })], { database: 'senterica' });
+      const result = catalogue([salmonella({ Serotype: serovar })], { database: 'senterica' });
       assert.equal(result.collections.senterica.rows.length, 0, `${serovar} should not be in senterica`);
     }
   });
 
   it('does not mistake Typhimurium for Typhi', () => {
-    const result = catalogue([salmonella({ 'Serotype': 'Typhimurium' })], { database: 'senterica' });
+    const result = catalogue([salmonella({ Serotype: 'Typhimurium' })], { database: 'senterica' });
     assert.equal(result.collections.senterica.rows.length, 1);
   });
 
   it('requires HC2850=2 for senterica, the subspecies enterica gate', () => {
-    const outside = catalogue([salmonella({ 'Serotype': 'Newport', HC2850: '7' })], { database: 'senterica' });
+    const outside = catalogue([salmonella({ Serotype: 'Newport', HC2850: '7' })], { database: 'senterica' });
     assert.equal(outside.collections.senterica.rows.length, 0);
   });
 
   it('puts an invasive lineage in both senterica and the invasive collection', () => {
-    const result = catalogue([salmonella({ 'Serotype': 'Enteritidis', HC150: '12675' })], {
+    const result = catalogue([salmonella({ Serotype: 'Enteritidis', HC150: '12675' })], {
       database: 'senterica',
     });
     assert.deepEqual(names(result).sort(), ['senterica', 'sentericaints']);
@@ -68,11 +68,27 @@ describe('Salmonella database', () => {
 
   it('leaves a non-invasive Typhimurium or Enteritidis to senterica alone', () => {
     for (const serovar of ['Typhimurium', 'Enteritidis']) {
-      const result = catalogue([salmonella({ 'Serotype': serovar, HC150: '999999' })], {
+      const result = catalogue([salmonella({ Serotype: serovar, HC150: '999999' })], {
         database: 'senterica',
       });
       assert.deepEqual(names(result), ['senterica'], `non-invasive ${serovar} is not iNTS`);
     }
+  });
+
+  it('gives iNTS the lineage as its genotype without disturbing senterica', () => {
+    // Set by harmonise in the real pipeline; set here because catalogue does
+    // not derive it, and the point of the test is that one collection
+    // rewrites it and the other does not.
+    const row = salmonella({ 'SISTR1 Serovar': 'Typhimurium', HC150: '305', GENOTYPE: 'ST19' });
+    const result = catalogue([row], { database: 'senterica' });
+
+    assert.equal(result.collections.sentericaints.rows[0].GENOTYPE, 'iTYM ST19-L1');
+    assert.equal(result.collections.senterica.rows[0].GENOTYPE, 'ST19', 'senterica keeps the bare ST');
+    assert.notEqual(
+      result.collections.sentericaints.rows[0],
+      result.collections.senterica.rows[0],
+      'the overriding collection gets its own copy',
+    );
   });
 
   it('decides iNTS membership by the lineage, so no member lacks one', () => {
@@ -173,9 +189,9 @@ describe('the catalogue report', () => {
   it('counts included and excluded rows per collection', () => {
     const result = catalogue(
       [
-        salmonella({ 'Serotype': 'Newport' }),
-        salmonella({ 'Serotype': 'Newport', 'dashboard view': 'exclude' }),
-        salmonella({ 'Serotype': 'Typhimurium', HC150: '305' }),
+        salmonella({ Serotype: 'Newport' }),
+        salmonella({ Serotype: 'Newport', 'dashboard view': 'exclude' }),
+        salmonella({ Serotype: 'Typhimurium', HC150: '305' }),
       ],
       { database: 'senterica' },
     );
@@ -214,44 +230,44 @@ describe('the Paratyphi A collection', () => {
   const cat = row => catalogue([row], { database: 'senterica' });
 
   it('collects the serovar senterica excludes', () => {
-    const result = cat(salmonella({ 'Serotype': 'Paratyphi A' }));
+    const result = cat(salmonella({ Serotype: 'Paratyphi A' }));
     assert.deepEqual(names(result), ['sentericaparatyphia']);
     assert.equal(result.collections.senterica.rows.length, 0);
   });
 
   it('takes a predicted call too', () => {
-    const result = cat(salmonella({ 'Serotype': 'Paratyphi A (predicted)' }));
+    const result = cat(salmonella({ Serotype: 'Paratyphi A (predicted)' }));
     assert.equal(result.collections.sentericaparatyphia.rows.length, 1);
   });
 
   it('does not take the other Paratyphi serovars', () => {
     for (const serovar of ['Paratyphi B', 'Paratyphi C', 'Paratyphi B var. Java']) {
-      const result = cat(salmonella({ 'Serotype': serovar }));
+      const result = cat(salmonella({ Serotype: serovar }));
       assert.equal(result.collections.sentericaparatyphia.rows.length, 0, `${serovar} is not Paratyphi A`);
     }
   });
 
   it('does not take Typhi', () => {
-    const result = cat(salmonella({ 'Serotype': 'Typhi' }));
+    const result = cat(salmonella({ Serotype: 'Typhi' }));
     assert.equal(result.collections.sentericaparatyphia.rows.length, 0);
   });
 
   it('labels the lineage by ST', () => {
-    const result = cat(salmonella({ 'Serotype': 'Paratyphi A', MLST_Achtman: '85' }));
+    const result = cat(salmonella({ Serotype: 'Paratyphi A', MLST_Achtman: '85' }));
     assert.equal(result.collections.sentericaparatyphia.rows[0].LINEAGE, 'ST85');
   });
 
   it('keeps a strain whose clustering is missing, unlike senterica', () => {
     // senterica gates on HC2850; this collection is the serovar alone, so a
     // strain whose cgMLST ST has no HierCC is still Paratyphi A.
-    const result = cat(salmonella({ 'Serotype': 'Paratyphi A', HC2850: '' }));
+    const result = cat(salmonella({ Serotype: 'Paratyphi A', HC2850: '' }));
     assert.equal(result.collections.sentericaparatyphia.rows.length, 1);
   });
 
   it('counts an excluded row apart, the way every collection does', () => {
     // catalogue() keeps excluded rows so a curator can see what was dropped
     // and why; membership is the serovar, the dashboard flag is the tally.
-    const result = cat(salmonella({ 'Serotype': 'Paratyphi A', 'dashboard view': 'exclude' }));
+    const result = cat(salmonella({ Serotype: 'Paratyphi A', 'dashboard view': 'exclude' }));
     const bucket = result.collections.sentericaparatyphia;
     assert.equal(bucket.rows.length, 1);
     assert.equal(bucket.included, 0);
