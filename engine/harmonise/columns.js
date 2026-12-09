@@ -141,7 +141,7 @@ export const SOURCE_COLUMNS = {
     country: 'Country',
     collectionDate: 'Collection_date',
     mlst: 'MLST_Achtman',
-    serovar: 'SISTR1 Serovar',
+    serovar: 'Serotype',
     labContact: 'Lab Contact',
     sourceNiche: 'Source_niche',
     uberstrain: 'Uberstrain',
@@ -176,7 +176,7 @@ export const SOURCE_COLUMNS = {
     collectionDate: 'Date',
     mlst: 'ST',
     // serotype.csv does carry a Serotype for S. pneumoniae, but the serovar
-    // rule is Salmonella's — it reads SISTR1 Serovar to settle a serotype
+    // rule is Salmonella's — it reads the SISTR Serotype to settle a serovar
     // name. Pointing it at a pneumococcal serotype would apply Salmonella
     // reasoning to a different thing entirely.
     serovar: null,

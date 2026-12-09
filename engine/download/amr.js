@@ -162,6 +162,11 @@ export async function readAmrFile(file) {
  * with no assembly has no AMR call to attach, which is not the same as having
  * no resistance.
  *
+ * Written to one `amr` property rather than spread across the strain, the
+ * way pathovar.js writes `pathovar`: strainRow rebuilds the row from a fixed
+ * set of columns, so anything spread onto the raw strain is dropped before
+ * harmonise ever sees it.
+ *
  * @param {object[]} strains Rows to modify.
  * @param {Map<string, object>} amr The map from readAmrFile.
  * @returns {number} How many strains were given AMR.
@@ -172,7 +177,7 @@ export function attachAmr(strains, amr) {
     const assembly = strain?.assembly_barcode;
     const classes = typeof assembly === 'string' ? amr.get(assembly.trim()) : null;
     if (!classes) continue;
-    Object.assign(strain, classes);
+    strain.amr = classes;
     attached += 1;
   }
   return attached;

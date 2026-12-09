@@ -177,10 +177,13 @@ export function strainRow(strain) {
     Source_details: str(strain?.source_details),
     Comment: str(strain?.comment),
 
-    // Typing. The column is named for SISTR1 because that is the export's
-    // header; straindata's equivalent is the curated `serotype`, which also
-    // marks an inferred call as 'Typhimurium (Predicted)' and is kept whole.
-    'SISTR1 Serovar': str(strain?.serotype),
+    // Typing. `Serotype` is what every dashboard reads for a serotype, so
+    // Salmonella uses the same name as E. coli and S. pneumoniae rather than
+    // one of its own. For Salmonella the value is Enterobase's SISTR call —
+    // not SeqSero2, which Enterobase computes but does not serve over the
+    // API. straindata's `serotype` is the curated form, which also marks an
+    // inferred call as 'Typhimurium (predicted)', and is kept whole.
+    Serotype: str(strain?.serotype),
     ST_Complex: str(mlst?.st_complex),
     Lineage: str(mlst?.lineage),
 
@@ -201,6 +204,15 @@ export function strainRow(strain) {
     for (const [level, value] of Object.entries(hierCC.levels)) row[level] = value;
   }
   if (hierCC?.linCode) row.LINcode = hierCC.linCode;
+
+  // One column per drug class, when amr.js has fetched them. These are the
+  // columns every resistance figure reads — client/src/util/resistance.js
+  // looks up `genome[rule.column]` by class name — so they are written as
+  // Enterobase names them rather than mapped to a fixed list, which would
+  // silently drop a class AMRFinderPlus started reporting.
+  for (const [drugClass, determinants] of Object.entries(strain?.amr ?? {})) {
+    row[drugClass] = determinants;
+  }
 
   // The Pathovar, when pathovar.js has read it out of an Enterobase export.
   // straindata does not carry it, and no documented endpoint serves it.

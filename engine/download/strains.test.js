@@ -146,7 +146,7 @@ describe('strainRow', () => {
     assert.equal(row.Country, 'United States');
     assert.equal(row.Collection_date, '2015-06-01');
     assert.equal(row.MLST_Achtman, '15');
-    assert.equal(row['SISTR1 Serovar'], 'Heidelberg');
+    assert.equal(row['Serotype'], 'Heidelberg');
     assert.equal(row['Lab Contact'], 'Centers for Disease Control and Prevention - PulseNet');
     assert.equal(row.Name, 'PNUSAS000536');
   });

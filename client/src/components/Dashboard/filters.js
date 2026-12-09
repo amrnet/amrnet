@@ -209,7 +209,9 @@ export function filterData({
     }
 
     if (['sentericaints'].includes(organism)) {
-      return (selectedLineages ?? []).some(selected => item.seqsero2.toLowerCase().includes(selected.toLowerCase()));
+      return (selectedLineages ?? []).some(selected =>
+        (item.Serotype ?? '').toLowerCase().includes(selected.toLowerCase()),
+      );
     }
 
     return (selectedLineages ?? []).some(selected => item.Pathovar.toLowerCase().includes(selected.toLowerCase()));
@@ -298,7 +300,7 @@ export function filterBrushData({
     }
 
     if (organism === 'sentericaints') {
-      return selectedLineages.includes(item.seqsero2);
+      return selectedLineages.includes(item.Serotype);
     }
     return selectedLineages.includes(item.Pathovar);
   };
@@ -777,7 +779,7 @@ export function getMapData({ data, items, organism, type = 'country' }) {
 
     if (['shige', 'decoli', 'sentericaints', 'ecoli', 'senterica'].includes(organism)) {
       stats['PATHOTYPE'] = { items: [], count: 0 };
-      const col = organism === 'sentericaints' || organism === 'senterica' ? 'seqsero2' : 'Pathovar';
+      const col = organism === 'sentericaints' || organism === 'senterica' ? 'Serotype' : 'Pathovar';
       generateStats(itemData, stats, organism, 'PATHOTYPE', col);
     }
 
@@ -1889,7 +1891,7 @@ export function getGenotypesData({
 
   // Pathotype-level marker data for ecoli-like organisms (shige, decoli, ecoli, senterica, sentericaints)
   const pathotypesDrugClassesData = {};
-  const pathotypeOrganisms = ['shige', 'decoli', 'ecoli', 'senterica', 'sentericaints']; // senterica/sentericaints use seqsero2 (serotypes)
+  const pathotypeOrganisms = ['shige', 'decoli', 'ecoli', 'senterica', 'sentericaints']; // senterica/sentericaints use Serotype (serotypes)
   if (pathotypeOrganisms.includes(organism)) {
     const pathotypeConfig = organismDrugMap[organism];
     if (pathotypeConfig) {
@@ -1899,7 +1901,7 @@ export function getGenotypesData({
       });
     }
 
-    const pathotypeCol = ['sentericaints', 'senterica'].includes(organism) ? 'seqsero2' : 'Pathovar';
+    const pathotypeCol = ['sentericaints', 'senterica'].includes(organism) ? 'Serotype' : 'Pathovar';
     const dataByPathotype = {};
     data.forEach(x => {
       const pKey = x[pathotypeCol]?.toString();

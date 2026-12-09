@@ -27,7 +27,7 @@ const goodRow = (overrides = {}) => {
     Country: 'United Kingdom',
     Collection_date: '2024-06-15',
     MLST_Achtman: '313',
-    'SISTR1 Serovar': 'Typhimurium',
+    'Serotype': 'Typhimurium',
     'Lab Contact': 'Example Lab',
     ...overrides,
   };
@@ -121,7 +121,7 @@ describe('MLST and serovar rules', () => {
 
   it('excludes the SISTR1 values the board lists as unusable', () => {
     const values = ['-ve', 'NA', 'ND', '-:-:-', 'IIIb 8:r:z', 'IIIb 38:r:z:[z57]'];
-    const rows = values.map((v, i) => goodRow({ 'SISTR1 Serovar': v, Sample_accessions: `S${i}` }));
+    const rows = values.map((v, i) => goodRow({ 'Serotype': v, Sample_accessions: `S${i}` }));
     const { report } = run(rows);
     assert.equal(report.exclusions.find(e => e.id === 'serovar-invalid').count, values.length);
   });

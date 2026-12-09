@@ -420,8 +420,8 @@ export const DashboardPage = () => {
 
       // pathovar and serotype
       if (['sentericaints'].includes(organism)) {
-        if (x.seqsero2 && x.seqsero2 !== '') {
-          pathovarSet.add(x.seqsero2);
+        if (x.Serotype && x.Serotype !== '') {
+          pathovarSet.add(x.Serotype);
         }
       }
       if (['ecoli', 'shige', 'decoli'].includes(organism)) {
@@ -430,8 +430,8 @@ export const DashboardPage = () => {
         }
       }
       if (['senterica'].includes(organism)) {
-        if (x.seqsero2 && x.seqsero2 !== '') {
-          pathovarSet.add(x.seqsero2);
+        if (x.Serotype && x.Serotype !== '') {
+          pathovarSet.add(x.Serotype);
         }
       }
       if (['decoli', 'ecoli', 'shige'].includes(organism)) {
