@@ -58,16 +58,26 @@ describe('Salmonella database', () => {
     assert.equal(outside.collections.senterica.rows.length, 0);
   });
 
-  it('puts Typhimurium and Enteritidis in both senterica and the invasive collection', () => {
-    const result = catalogue([salmonella({ 'SISTR1 Serovar': 'Enteritidis' })], { database: 'senterica' });
+  it('puts an invasive lineage in both senterica and the invasive collection', () => {
+    const result = catalogue([salmonella({ 'SISTR1 Serovar': 'Enteritidis', HC150: '12675' })], {
+      database: 'senterica',
+    });
     assert.deepEqual(names(result).sort(), ['senterica', 'sentericaints']);
+    assert.equal(result.collections.sentericaints.rows[0].LINEAGE, 'iENT CEAC');
   });
 
-  it('keeps an invasive genome whose HC150 names no lineage', () => {
+  it('leaves a non-invasive Typhimurium or Enteritidis to senterica alone', () => {
+    for (const serovar of ['Typhimurium', 'Enteritidis']) {
+      const result = catalogue([salmonella({ 'SISTR1 Serovar': serovar, HC150: '999999' })], {
+        database: 'senterica',
+      });
+      assert.deepEqual(names(result), ['senterica'], `non-invasive ${serovar} is not iNTS`);
+    }
+  });
+
+  it('decides iNTS membership by the lineage, so no member lacks one', () => {
     const result = catalogue([salmonella({ HC150: '999999' })], { database: 'senterica' });
-    const ints = result.collections.sentericaints;
-    assert.equal(ints.rows.length, 1, 'HC150 names a lineage, it does not decide membership');
-    assert.equal(ints.rows[0].LINEAGE, null);
+    assert.equal(result.collections.sentericaints.rows.length, 0);
   });
 });
 
@@ -181,8 +191,10 @@ describe('the catalogue report', () => {
       database: 'senterica',
     });
     const ints = result.report.collections.find(c => c.collection === 'sentericaints');
+    // The unlabelled one is not an iNTS member at all now, so every member
+    // has a lineage and the report has nothing left to count as missing.
     assert.equal(ints.withLineage, 1);
-    assert.equal(ints.withoutLineage, 1);
+    assert.equal(ints.withoutLineage, 0);
   });
 
   it('catalogues excluded rows too, so a curator can see where they would land', () => {

@@ -10,10 +10,10 @@
  *
  *   * The board puts "filter by HC400" between Shigella and the shige
  *     collection, and "filter by HC150" between the Salmonella serovars and
- *     the INTS collection. In the docs both of those clusterings are how a
- *     *lineage is named*, not how membership is decided. A Typhimurium genome
- *     in no known HC150 cluster is still in the INTS collection; it just has
- *     no lineage label.
+ *     the INTS collection. For shige the docs win: HC400 names a lineage and
+ *     does not decide membership. For INTS the board was right, and the
+ *     curators have confirmed it — see `sentericaints` below, where the two
+ *     doc paragraphs contradict each other and the narrower one is correct.
  *   * The board describes the collections as a series of filters, which reads
  *     like a partition. It is not one: EIEC genomes belong to both `decoli`
  *     (which lists EIEC among its pathotypes) and `shige` (which is
@@ -277,16 +277,22 @@ export const ENTEROBASE_COLLECTIONS = {
 
   sentericaints: {
     database: 'senterica',
-    describes: `Invasive non-typhoidal serotypes (${INTS_SEROVARS.join(', ')}).`,
-    lineageDescription:
-      'Named from HC150, and for ST313-L2 from HC150 and HC50 together. HC levels name the lineage; they do not decide membership.',
-    // "currently includes all genomes identified as serotype Typhimurium or
-    //  Enteritidis" — docs/sentericaints.rst. HC150 names the lineage; it does
-    //  not decide membership.
-    belongs: (row, columns) => {
-      const serovar = serovarOf(row, columns);
-      return INTS_SEROVARS.some(included => serovarIs(serovar, included));
-    },
+    describes: `Invasive lineages of the non-typhoidal serotypes (${INTS_SEROVARS.join(', ')}).`,
+    lineageDescription: 'Named from HC150, and for ST313-L2 from HC150 and HC50 together.',
+    // docs/sentericaints.rst says this two ways. One paragraph: "currently
+    // includes all genomes identified as serotype Typhimurium or
+    // Enteritidis". The other, narrower: "populated with data from specific
+    // Salmonella enterica lineages that are associated with invasive disease
+    // in low-income countries; namely serotype Typhimurium (ST19, ST313 and
+    // sublineages thereof) and Enteritidis (Central/Eastern and West African
+    // clades)".
+    //
+    // The curators have settled it: the narrower one. A Typhimurium or
+    // Enteritidis genome in none of the seven invasive lineages is not iNTS,
+    // and belongs to `senterica` instead — which it already joins, being
+    // subsp. enterica and non-typhoidal. So the HC150 lineage decides
+    // membership here, and a genome with no lineage label is not a member.
+    belongs: row => intsLineage(row) !== null,
     lineage: row => intsLineage(row),
   },
 
