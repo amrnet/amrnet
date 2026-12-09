@@ -64,14 +64,21 @@ export const AMRNET_FIELDS = {
  *   strepneumo  35,604   ST1, ST100              7-locus ST
  *
  * So S. Typhi groups by Genotyphi's scheme and the other eight by the
- * seven-locus ST, and the prefix differs between collections of the same
- * organism: ST-1 in senterica, ecoli and shige, ST1 in decoli. That is not
- * invented either way here — each collection keeps the prefix it already
- * publishes, because the value is a label the dashboard shows verbatim and
- * relabelling 1.4 million documents is a curator's decision, not a side
- * effect of writing the field at last.
+ * seven-locus ST — but the prefix differed between collections of the same
+ * organism: ST-1 in senterica, ecoli and shige, ST1 in decoli, kpneumo and
+ * the rest. One ST is now written one way everywhere, `ST` with no hyphen:
+ * it is how the literature writes it (ST131, ST258, ST313), it is what five
+ * of the eight ST collections already publish, and it is what the client's
+ * own fixtures and its commented-out ST lists use.
  *
- * Two things in the published values this does not reproduce:
+ * That relabels the 1,010,494 documents in senterica, ecoli and shige when
+ * they are next published — ST-313 becomes ST313. Nothing reads the prefix:
+ * the genotype palette is built from whichever values a collection holds,
+ * the shige lineage label deliberately never falls back to an ST, and no
+ * genotype value is hardcoded outside tests. So the change is to the label a
+ * curator and a reader see, not to anything that parses it.
+ *
+ * Two things in the published values this does not reproduce either:
  *
  *   - A blank MLST currently comes out as the bare prefix, `ST` or `ST-`:
  *     265 documents across senterica, ecoli and shige are labelled with a
@@ -85,18 +92,22 @@ export const AMRNET_FIELDS = {
  *     like 'unassigned' is a question for a curator, not something to decide
  *     by writing it one way here.
  */
+
+/** How one ST is written, in every collection that groups by one. */
+export const ST_PREFIX = 'ST';
+
 export const GENOTYPE_RULES = {
   // Not the ST: Genotyphi's own scheme, which is what 'H58' is a value of.
-  styphi: { column: 'Genotype', prefix: '' },
-  kpneumo: { mlst: true, prefix: 'ST' },
-  ngono: { mlst: true, prefix: 'ST' },
-  saureus: { mlst: true, prefix: 'ST' },
-  strepneumo: { mlst: true, prefix: 'ST' },
-  decoli: { mlst: true, prefix: 'ST' },
-  senterica: { mlst: true, prefix: 'ST-' },
-  sentericaints: { mlst: true, prefix: 'ST-' },
-  ecoli: { mlst: true, prefix: 'ST-' },
-  shige: { mlst: true, prefix: 'ST-' },
+  styphi: { column: 'Genotype' },
+  kpneumo: { mlst: true },
+  ngono: { mlst: true },
+  saureus: { mlst: true },
+  strepneumo: { mlst: true },
+  decoli: { mlst: true },
+  senterica: { mlst: true },
+  sentericaints: { mlst: true },
+  ecoli: { mlst: true },
+  shige: { mlst: true },
 };
 
 /** Columns the harmonisation rules need, by upstream source. */

@@ -229,17 +229,17 @@ describe('the genotype the dashboard groups by', () => {
 
   it('gives the other eight the seven-locus ST', () => {
     assert.equal(harmonise([pathogenwatchRow()], { organism: 'kpneumo', maxYear: 2026 }).rows[0].GENOTYPE, 'ST11');
-    assert.equal(run([goodRow({ MLST_Achtman: '313' })]).rows[0].GENOTYPE, 'ST-313');
+    assert.equal(run([goodRow({ MLST_Achtman: '313' })]).rows[0].GENOTYPE, 'ST313');
   });
 
-  it('keeps the prefix each collection already publishes', () => {
-    // Not a tidy-up: senterica, ecoli and shige publish ST-313 and decoli
-    // publishes ST313, and the dashboard shows the label verbatim.
+  it('writes one ST the same way in every collection', () => {
+    // senterica, ecoli and shige published ST-313 while decoli and kpneumo
+    // published ST313, for the same figure. One form now, the one the
+    // literature uses.
     const row = [goodRow({ MLST_Achtman: '313' })];
-    assert.equal(run(row, 'senterica').rows[0].GENOTYPE, 'ST-313');
-    assert.equal(run(row, 'ecoli').rows[0].GENOTYPE, 'ST-313');
-    assert.equal(run(row, 'shige').rows[0].GENOTYPE, 'ST-313');
-    assert.equal(run(row, 'decoli').rows[0].GENOTYPE, 'ST313');
+    for (const organism of ['senterica', 'sentericaints', 'ecoli', 'shige', 'decoli']) {
+      assert.equal(run(row, organism).rows[0].GENOTYPE, 'ST313', organism);
+    }
   });
 
   it('leaves the genotype blank rather than writing a bare prefix', () => {

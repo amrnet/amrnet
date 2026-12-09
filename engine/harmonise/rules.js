@@ -20,7 +20,7 @@
 
 import countries from '../../shared/countries.js';
 import { getCountryDisplayName } from '../../shared/countryNames.js';
-import { GENOTYPE_RULES } from './columns.js';
+import { GENOTYPE_RULES, ST_PREFIX } from './columns.js';
 
 const CANONICAL_COUNTRIES = new Set(countries);
 
@@ -150,9 +150,10 @@ export function parseCollectionDate(value, maxYear = new Date().getUTCFullYear()
 /**
  * The genotype the dashboard groups a collection by.
  *
- * Which figure that is, and how it is written, differs per collection: see
- * `GENOTYPE_RULES` in columns.js for each one and for why the prefixes are
- * not uniform.
+ * Which figure that is differs per collection — the seven-locus ST for eight
+ * of the nine, Genotyphi's own scheme for S. Typhi — but an ST is written one
+ * way everywhere. See `GENOTYPE_RULES` in columns.js for each collection and
+ * for what standardising the prefix relabels.
  *
  * A collection with no rule gets no genotype rather than a guessed one. So
  * does a genome with nothing to name — `'ST'` on its own, which is what the
@@ -171,7 +172,7 @@ export function genotype(organism, row, columns) {
   // '-ve' is Enterobase's way of saying it tried and found nothing, and the
   // mlst-blank validator already excludes both.
   if (raw === '' || raw === '-ve') return '';
-  return `${rule.prefix}${raw}`;
+  return rule.mlst ? `${ST_PREFIX}${raw}` : raw;
 }
 
 export const VALIDATORS = [
