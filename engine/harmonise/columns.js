@@ -106,6 +106,7 @@ export const GENOTYPE_RULES = {
   decoli: { mlst: true },
   senterica: { mlst: true },
   sentericaints: { mlst: true },
+  sentericaparatyphia: { mlst: true },
   ecoli: { mlst: true },
   shige: { mlst: true },
 };
@@ -199,7 +200,7 @@ export const SOURCE_COLUMNS = {
  * rule, and both E. coli collections take the common rules only.
  */
 export const ENTEROBASE_DATABASES = {
-  senterica: ['senterica', 'sentericaints'],
+  senterica: ['senterica', 'sentericaints', 'sentericaparatyphia'],
   ecoli: ['ecoli', 'decoli', 'shige'],
 };
 
@@ -210,6 +211,7 @@ export const ORGANISM_SOURCE = {
   ngono: 'pathogenwatch',
   senterica: 'enterobase',
   sentericaints: 'enterobase',
+  sentericaparatyphia: 'enterobase',
   ecoli: 'enterobase',
   decoli: 'enterobase',
   shige: 'enterobase',

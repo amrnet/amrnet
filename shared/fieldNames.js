@@ -119,6 +119,8 @@ export const ID_PREFIX = {
   shige: 'amrnet-sh',
   senterica: 'amrnet-sen',
   sentericaints: 'amrnet-ints',
+  // Dev-only collection; not published, so this prefix is not yet in any data.
+  sentericaparatyphia: 'amrnet-spa',
   saureus: 'amrnet-sa',
   strepneumo: 'amrnet-sp',
 };

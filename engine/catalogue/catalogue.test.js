@@ -197,3 +197,52 @@ describe('the catalogue report', () => {
     assert.throws(() => catalogue([]), /database is required/);
   });
 });
+
+describe('the Paratyphi A collection', () => {
+  const cat = row => catalogue([row], { database: 'senterica' });
+
+  it('collects the serovar senterica excludes', () => {
+    const result = cat(salmonella({ 'SISTR1 Serovar': 'Paratyphi A' }));
+    assert.deepEqual(names(result), ['sentericaparatyphia']);
+    assert.equal(result.collections.senterica.rows.length, 0);
+  });
+
+  it('takes a predicted call too', () => {
+    const result = cat(salmonella({ 'SISTR1 Serovar': 'Paratyphi A (predicted)' }));
+    assert.equal(result.collections.sentericaparatyphia.rows.length, 1);
+  });
+
+  it('does not take the other Paratyphi serovars', () => {
+    for (const serovar of ['Paratyphi B', 'Paratyphi C', 'Paratyphi B var. Java']) {
+      const result = cat(salmonella({ 'SISTR1 Serovar': serovar }));
+      assert.equal(result.collections.sentericaparatyphia.rows.length, 0, `${serovar} is not Paratyphi A`);
+    }
+  });
+
+  it('does not take Typhi', () => {
+    const result = cat(salmonella({ 'SISTR1 Serovar': 'Typhi' }));
+    assert.equal(result.collections.sentericaparatyphia.rows.length, 0);
+  });
+
+  it('labels the lineage by ST', () => {
+    const result = cat(salmonella({ 'SISTR1 Serovar': 'Paratyphi A', MLST_Achtman: '85' }));
+    assert.equal(result.collections.sentericaparatyphia.rows[0].LINEAGE, 'ST85');
+  });
+
+  it('keeps a strain whose clustering is missing, unlike senterica', () => {
+    // senterica gates on HC2850; this collection is the serovar alone, so a
+    // strain whose cgMLST ST has no HierCC is still Paratyphi A.
+    const result = cat(salmonella({ 'SISTR1 Serovar': 'Paratyphi A', HC2850: '' }));
+    assert.equal(result.collections.sentericaparatyphia.rows.length, 1);
+  });
+
+  it('counts an excluded row apart, the way every collection does', () => {
+    // catalogue() keeps excluded rows so a curator can see what was dropped
+    // and why; membership is the serovar, the dashboard flag is the tally.
+    const result = cat(salmonella({ 'SISTR1 Serovar': 'Paratyphi A', 'dashboard view': 'exclude' }));
+    const bucket = result.collections.sentericaparatyphia;
+    assert.equal(bucket.rows.length, 1);
+    assert.equal(bucket.included, 0);
+    assert.equal(bucket.excluded, 1);
+  });
+});

@@ -319,7 +319,7 @@ describe('countUpstream', () => {
     const check = await countUpstream('sentericaints', { fetchImpl: impl, env: ENV });
     assert.equal(check.scope, 'database');
     assert.equal(check.database, 'senterica');
-    assert.deepEqual(check.covers, ['senterica', 'sentericaints']);
+    assert.deepEqual(check.covers, ['senterica', 'sentericaints', 'sentericaparatyphia']);
     // Not a figure to subtract a single collection's live total from.
     assert.equal(check.approximate, true);
   });

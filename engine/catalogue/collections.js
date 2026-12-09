@@ -36,8 +36,16 @@ const upper = value => str(value).toUpperCase();
 /** Pathotypes shown on the diarrhoeagenic E. coli dashboard (docs/decoli.rst). */
 export const DECOLI_PATHOTYPES = ['STEC', 'EHEC', 'ETEC', 'EPEC', 'EIEC'];
 
+/**
+ * The serovar the Paratyphi A collection is cut on.
+ *
+ * Named once because two collections depend on it meaning the same thing:
+ * `senterica` excludes it, `sentericaparatyphia` is exactly what it excludes.
+ */
+export const PARATYPHI_A_SEROVAR = 'paratyphi a';
+
 /** Serotypes excluded from the non-typhoidal collection (docs/senterica.rst). */
-export const TYPHOIDAL_SEROVARS = ['typhi', 'paratyphi a', 'paratyphi b', 'paratyphi c'];
+export const TYPHOIDAL_SEROVARS = ['typhi', PARATYPHI_A_SEROVAR, 'paratyphi b', 'paratyphi c'];
 
 /** Serotypes that make up the invasive collection (docs/sentericaints.rst). */
 export const INTS_SEROVARS = ['typhimurium', 'enteritidis'];
@@ -90,6 +98,16 @@ export function shigellaSpecies(row, columns) {
 }
 
 const serovarOf = (row, columns) => str(row[columns.serovar]).toLowerCase();
+
+/**
+ * Whether a serovar is the named one.
+ *
+ * Enterobase qualifies a call it inferred rather than read off a submission,
+ * as in 'Paratyphi A (predicted)', so the name is matched as a whole word and
+ * anything after it is allowed. A prefix alone is not enough: 'Paratyphi B'
+ * must not answer to 'paratyphi'.
+ */
+const serovarIs = (serovar, name) => serovar === name || serovar.startsWith(`${name} `);
 const stOf = (row, columns) => str(row[columns.mlst]);
 
 /**
@@ -150,8 +168,7 @@ export const ENTEROBASE_COLLECTIONS = {
 
   senterica: {
     database: 'senterica',
-    describes:
-      `S. enterica subsp. enterica (HC2850=${SUBSP_ENTERICA_HC2850}), excluding the typhoidal serovars (${TYPHOIDAL_SEROVARS.join(', ')}).`,
+    describes: `S. enterica subsp. enterica (HC2850=${SUBSP_ENTERICA_HC2850}), excluding the typhoidal serovars (${TYPHOIDAL_SEROVARS.join(', ')}).`,
     lineageDescription: 'Labelled by 7-locus sequence type (ST).',
     // "all genomes classified as S. enterica subsp. enterica (HC2850=2), and
     //  excluding all genomes with predicted serotype Typhi or Paratyphi
@@ -159,7 +176,7 @@ export const ENTEROBASE_COLLECTIONS = {
     belongs: (row, columns) => {
       if (Number(str(row.HC2850)) !== SUBSP_ENTERICA_HC2850) return false;
       const serovar = serovarOf(row, columns);
-      return !TYPHOIDAL_SEROVARS.some(excluded => serovar === excluded || serovar.startsWith(`${excluded} `));
+      return !TYPHOIDAL_SEROVARS.some(excluded => serovarIs(serovar, excluded));
     },
     // "Lineages are labeled by 7-locus sequence type (ST)." — docs/senterica.rst
     lineage: (row, columns) => {
@@ -178,9 +195,32 @@ export const ENTEROBASE_COLLECTIONS = {
     //  not decide membership.
     belongs: (row, columns) => {
       const serovar = serovarOf(row, columns);
-      return INTS_SEROVARS.some(included => serovar === included || serovar.startsWith(`${included} `));
+      return INTS_SEROVARS.some(included => serovarIs(serovar, included));
     },
     lineage: row => intsLineage(row),
+  },
+
+  // Not yet a published collection: asked for on the dev database only, so it
+  // is built and exported but wired into no route. There is no docs/*.rst to
+  // quote here, unlike every collection above, so the definition below is the
+  // only statement of what it holds.
+  sentericaparatyphia: {
+    database: 'senterica',
+    describes: `S. enterica serovar Paratyphi A (serovar ${PARATYPHI_A_SEROVAR}).`,
+    lineageDescription: 'Labelled by 7-locus sequence type (ST).',
+    // Membership is the serovar alone, the way `sentericaints` is defined, not
+    // serovar plus HC2850 the way `senterica` is. Paratyphi A is subsp.
+    // enterica, so the clustering would agree where it exists — but requiring
+    // it would silently drop every strain whose cgMLST ST has no HierCC, and
+    // this collection is the serovar, not a slice of the clustering.
+    belongs: (row, columns) => serovarIs(serovarOf(row, columns), PARATYPHI_A_SEROVAR),
+    // ST, matching `senterica`. Paratyphi A has a genotyping scheme of its own
+    // (Paratype) which would label lineages better, but nothing in the
+    // download carries it, so this is not a choice between the two.
+    lineage: (row, columns) => {
+      const st = stOf(row, columns);
+      return st === '' ? null : `ST${st}`;
+    },
   },
 };
 
