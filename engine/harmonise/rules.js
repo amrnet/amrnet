@@ -75,6 +75,16 @@ const NON_COUNTRY_VALUES = new Set(
   ].map(v => v.toLowerCase()),
 );
 
+/**
+ * Pathovar values that are not a diarrhoeagenic E. coli call at all.
+ *
+ * `E. albertii` is a different species. `Clade V` and `CladeV` are cryptic
+ * Escherichia clades, not E. coli. `E. coli - ERROR` is a typing run that
+ * failed. None of them belongs on an E. coli dashboard, and the curators
+ * asked for all four to be excluded.
+ */
+const NOT_A_PATHOVAR = new Set(['e. albertii', 'clade v', 'cladev', 'e. coli - error']);
+
 /** SISTR1 serovar values that carry no serovar. */
 const INVALID_SEROVARS = new Set(['-ve', 'na', 'nd', '-:-:-', '']);
 
@@ -225,6 +235,16 @@ export const VALIDATORS = [
       if (!columns.mlst) return null;
       const raw = str(readColumn(row, columns.mlst));
       return raw === '' || raw === '-ve' ? 'no MLST assigned' : null;
+    },
+  },
+  {
+    id: 'pathovar-not-ecoli',
+    label: 'Pathovar is not a diarrhoeagenic E. coli',
+    appliesTo: ['ecoli'],
+    evaluate(row, { columns }) {
+      if (!columns.pathovar) return null;
+      const raw = str(readColumn(row, columns.pathovar));
+      return NOT_A_PATHOVAR.has(raw.toLowerCase()) ? `pathovar '${raw}' is not a diarrhoeagenic E. coli` : null;
     },
   },
   {

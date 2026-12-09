@@ -189,12 +189,19 @@ export function intsSerovar(row) {
 /**
  * What the dashboard shows in the Pathotype filter.
  *
- * EIEC reaches us two ways now — Enterobase's own 'E. coli - EIEC' and the
- * LIN code, which types genomes Enterobase left blank. Both are EIEC and the
- * filter has to offer one value, so both are written 'EIEC'. That also stops
- * the label claiming Enterobase typed a genome it did not.
+ * The pathotype alone — 'EHEC', not 'E. coli - EHEC'. That is how the
+ * published database spells them, and the prefix says nothing the dashboard
+ * does not already know: these are E. coli collections.
  *
- * Every other Pathovar is passed through as Enterobase wrote it.
+ * It also lets EIEC sit beside the rest. EIEC reaches us two ways now,
+ * Enterobase's own call and the LIN code, which types genomes Enterobase
+ * left blank; writing the bare pathotype means the LIN-code ones carry the
+ * same label without claiming Enterobase typed them.
+ *
+ * A Pathovar naming two pathotypes is left exactly as Enterobase wrote it.
+ * Neither decoli nor shige admits those, and on the plain ecoli dashboard an
+ * ambiguous call should look ambiguous rather than be flattened to one of
+ * its halves.
  *
  * @param {object} row Harmonised row.
  * @param {object} columns Column map.
@@ -202,8 +209,7 @@ export function intsSerovar(row) {
  */
 export function canonicalPathovar(row, columns) {
   const pathotypes = pathotypesOf(row, columns);
-  if (pathotypes.length === 1 && pathotypes[0] === EIEC) return EIEC;
-  return null;
+  return pathotypes.length === 1 ? pathotypes[0] : null;
 }
 
 /** Written out because three rules turn on this one pathotype. */

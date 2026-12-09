@@ -214,7 +214,12 @@ export function filterData({
       );
     }
 
-    return (selectedLineages ?? []).some(selected => item.Pathovar.toLowerCase().includes(selected.toLowerCase()));
+    // Guarded: a Shigella genome identified by its species carries no
+    // Pathovar, and an unguarded toLowerCase() here threw, which took the
+    // whole filter down and left every plot showing ALL.
+    return (selectedLineages ?? []).some(selected =>
+      (item.Pathovar ?? '').toLowerCase().includes(selected.toLowerCase()),
+    );
   };
 
   let genomesCount,
