@@ -49,6 +49,9 @@ export const AMRNET_FIELDS = {
 /** Columns the harmonisation rules need, by upstream source. */
 export const SOURCE_COLUMNS = {
   enterobase: {
+    // Enterobase names every assembled strain, so the sample accession is
+    // both the identity and the thing duplicates are counted on.
+    identity: 'Sample_accessions',
     accession: 'Sample_accessions',
     country: 'Country',
     collectionDate: 'Collection_date',
@@ -63,7 +66,26 @@ export const SOURCE_COLUMNS = {
     species: 'Species',
   },
   pathogenwatch: {
-    accession: 'Secondary sample accession',
+    // The uuid, which every genome has and which the API serves for all of
+    // them. No accession column can be the identity here, because none is
+    // filled everywhere. Counted in the published collections on
+    // 9 December 2026:
+    //
+    //                      Secondary sample accession   Sample accession
+    //   kpneumo  48,158                             0             47,077
+    //   saureus  40,122                             0             39,438
+    //   spneumo  35,604                        35,604             35,604
+    //
+    // 'Secondary sample accession' is what this map used to derive the id
+    // from, and it is empty for all 88,280 K. pneumoniae and S. aureus
+    // genomes, so every one of them hashed the empty string to the same id.
+    // 'Sample accession' is the better column but still leaves 1,081 and 684
+    // of them sharing one.
+    identity: PATHOGENWATCH_KEY,
+    // Still read, but only to count duplicates: two uuids can be the same
+    // biological sample, and the board asked for those to be flagged rather
+    // than deleted. Whichever of the two is filled, the better-filled first.
+    accession: ['Sample accession', 'Secondary sample accession'],
     // Either column, whichever is filled: they are never both.
     country: ['Country', 'Country Code'],
     collectionDate: 'Date',

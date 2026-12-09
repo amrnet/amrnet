@@ -27,18 +27,28 @@ const str = value => (value == null ? '' : String(value).trim());
 /**
  * A stable identifier for a genome.
  *
- * Derived from the organism and the sample accession rather than generated,
- * so that a genome keeps the same id across re-runs and across published
- * versions — otherwise every update would look like a complete replacement
- * and rollback could not line versions up. 24 hex characters, so it can be
- * used directly as a MongoDB _id.
+ * Derived rather than generated, so that a genome keeps the same id across
+ * re-runs and across published versions — otherwise every update would look
+ * like a complete replacement and rollback could not line versions up. 24 hex
+ * characters, so it can be used directly as a MongoDB _id.
+ *
+ * What it is derived from is `columns.identity`, which is the sample accession
+ * for Enterobase and the Pathogenwatch uuid for Pathogenwatch. It was the
+ * sample accession for both until 9 December 2026, which for Pathogenwatch
+ * meant a column the API never fills: see columns.js for the counts, and for
+ * why no accession column can serve.
+ *
+ * An identity this cannot read is still hashed, and so every row missing one
+ * shares an id. That is left alone here rather than quietly changed, because
+ * which rows those are, and whether they should be published at all, is a
+ * curator's call and there is no rule that excludes them yet.
  *
  * @param {string} organism AMRnet collection key.
- * @param {string} accession Sample accession.
+ * @param {string} identity The genome's identity, per `columns.identity`.
  * @returns {string} 24-character hex id.
  */
-export function amrnetId(organism, accession) {
-  return createHash('sha1').update(`${organism}:${accession}`).digest('hex').slice(0, 24);
+export function amrnetId(organism, identity) {
+  return createHash('sha1').update(`${organism}:${identity}`).digest('hex').slice(0, 24);
 }
 
 /**
@@ -110,7 +120,7 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
     }
 
     // Derived columns, from the board's "to add" list.
-    row.amrnet_id = amrnetId(organism, str(readColumn(row, columns.accession)));
+    row.amrnet_id = amrnetId(organism, str(readColumn(row, columns.identity)));
     row.year = year;
     row.month = month;
     row.day = day;

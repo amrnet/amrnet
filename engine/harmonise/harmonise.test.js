@@ -130,6 +130,8 @@ describe('MLST and serovar rules', () => {
  */
 function pathogenwatchRow(overrides = {}) {
   return {
+    'Genome ID': 'wmKZp3S3biZS9BKEWXquV2',
+    'Sample accession': 'SAMN23798746',
     'Secondary sample accession': 'PW1',
     Country: 'Kenya',
     Date: '2024',
@@ -209,6 +211,61 @@ describe('duplicates', () => {
   it('does not treat repeated blank accessions as duplicates of each other', () => {
     const { report } = run([goodRow({ Sample_accessions: '' }), goodRow({ Sample_accessions: '' })]);
     assert.ok(!report.exclusions.some(e => e.id === 'duplicate-accession'));
+  });
+});
+
+describe('what a Pathogenwatch genome is identified by', () => {
+  const run = rows => harmonise(rows, { organism: 'kpneumo', maxYear: 2026 });
+
+  it('takes the id from the uuid, not from an accession', () => {
+    const { rows } = run([pathogenwatchRow()]);
+    assert.equal(rows[0].amrnet_id, amrnetId('kpneumo', 'wmKZp3S3biZS9BKEWXquV2'));
+  });
+
+  it('gives two genomes different ids even with no accession between them', () => {
+    // This is the whole point of the change. Pathogenwatch's API serves no
+    // secondary sample accession at all, and that is the column the id used
+    // to come from, so all 88,280 published K. pneumoniae and S. aureus
+    // genomes hashed the same empty string.
+    const { rows } = run([
+      pathogenwatchRow({ 'Genome ID': 'aaa', 'Sample accession': '', 'Secondary sample accession': '' }),
+      pathogenwatchRow({ 'Genome ID': 'bbb', 'Sample accession': '', 'Secondary sample accession': '' }),
+    ]);
+    assert.notEqual(rows[0].amrnet_id, rows[1].amrnet_id);
+  });
+
+  it('still flags two uuids that are the same biological sample', () => {
+    // The uuid is the identity, so these are two rows; the accession says
+    // they are one sample, and the board asked for that to be flagged.
+    const { rows, report } = run([
+      pathogenwatchRow({ 'Genome ID': 'aaa', 'Sample accession': 'SAMN1' }),
+      pathogenwatchRow({ 'Genome ID': 'bbb', 'Sample accession': 'SAMN1' }),
+    ]);
+    assert.deepEqual(
+      rows.map(r => r.unique_sample),
+      ['yes', 'no'],
+    );
+    assert.equal(report.exclusions.find(e => e.id === 'duplicate-accession').count, 1);
+    assert.notEqual(rows[0].amrnet_id, rows[1].amrnet_id);
+  });
+
+  it('counts duplicates on whichever accession column is filled', () => {
+    const { rows } = run([
+      pathogenwatchRow({ 'Genome ID': 'aaa', 'Sample accession': '', 'Secondary sample accession': 'ERS1' }),
+      pathogenwatchRow({ 'Genome ID': 'bbb', 'Sample accession': '', 'Secondary sample accession': 'ERS1' }),
+    ]);
+    assert.deepEqual(
+      rows.map(r => r.unique_sample),
+      ['yes', 'no'],
+    );
+  });
+
+  it('leaves Enterobase identified by its sample accession', () => {
+    const { rows } = harmonise([goodRow({ Sample_accessions: 'SAMN05172401' })], {
+      organism: 'senterica',
+      maxYear: 2026,
+    });
+    assert.equal(rows[0].amrnet_id, amrnetId('senterica', 'SAMN05172401'));
   });
 });
 
