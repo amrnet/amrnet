@@ -2,8 +2,14 @@ import * as compressJson from 'compress-json';
 import { IDBPDatabase, openDB } from 'idb';
 
 const DB_NAME = 'amrnetdb';
-// Bump version when schema changes (e.g., new indexes)
-const DB_VERSION = 39;
+// Bump version when the schema changes (e.g. new indexes) — and after a data
+// reload, because nothing else invalidates this cache. It stores whole
+// genome records and never compares them against amrnetdb_version or
+// amrnetdb_date, so a browser that has visited before keeps serving the
+// previous release's numbers until this number moves. Bumped for the
+// December 2026 Enterobase reload, which changed the Pathovar spelling, the
+// serotype column and every AMR column.
+const DB_VERSION = 40;
 
 // List of all stores used by the app
 const OBJECT_STORES = [
@@ -101,8 +107,16 @@ export const initDB = async () => {
 
         // Base organism stores that benefit from a DATE index for range queries
         const ORGANISM_STORES = new Set([
-          'styphi', 'kpneumo', 'ngono', 'ecoli', 'decoli',
-          'shige', 'senterica', 'sentericaints', 'saureus', 'strepneumo',
+          'styphi',
+          'kpneumo',
+          'ngono',
+          'ecoli',
+          'decoli',
+          'shige',
+          'senterica',
+          'sentericaints',
+          'saureus',
+          'strepneumo',
         ]);
 
         // Recreate object stores with the updated schema
@@ -262,7 +276,9 @@ export const bulkAddItems = async (storeName: string, items: any, clearStore: bo
       }
     }
 
-    console.info(`bulkAddItems summary for store ${storeName}: attempted=${successCount + failureCount}, success=${successCount}, failure=${failureCount}`);
+    console.info(
+      `bulkAddItems summary for store ${storeName}: attempted=${successCount + failureCount}, success=${successCount}, failure=${failureCount}`,
+    );
   } catch (error) {
     console.error(`Error bulk adding items to ${storeName}:`, error);
   }
