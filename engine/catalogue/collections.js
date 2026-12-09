@@ -81,7 +81,12 @@ export const SUBSP_ENTERICA_HC2850 = 2;
  * @returns {boolean} Whether it is EIEC.
  */
 export function isEiec(row, columns) {
-  if (upper(row[columns.pathovar]).includes('EIEC')) return true;
+  const pathovar = upper(row[columns.pathovar]);
+  // Enterobase's own call settles it, either way. A genome it typed EHEC is
+  // not EIEC however its LIN code falls, so the LIN code is read only where
+  // there is no Pathovar to read instead. 'ND' is Enterobase saying it did
+  // not determine one, which is silence rather than a call.
+  if (pathovar !== '' && pathovar !== NOT_DETERMINED) return pathovar.includes('EIEC');
   return isEiecLincode(str(row[LINCODE_FIELD]));
 }
 
@@ -89,7 +94,9 @@ export function pathotypesOf(row, columns) {
   const raw = upper(row[columns.pathovar]);
   // EIEC can be read off the LIN code when no Pathovar came with the
   // download; the other four pathotypes have no such second source.
-  if (raw === '') return isEiecLincode(str(row[LINCODE_FIELD])) ? ['EIEC'] : [];
+  if (raw === '' || raw === NOT_DETERMINED) {
+    return isEiecLincode(str(row[LINCODE_FIELD])) ? ['EIEC'] : [];
+  }
   return DECOLI_PATHOTYPES.filter(code => raw.includes(code));
 }
 
@@ -123,6 +130,9 @@ export function shigellaSpecies(row, columns) {
 
 /** Where the LIN code is written, per shared/fieldNames.js. */
 const LINCODE_FIELD = 'LINcode';
+
+/** Enterobase's way of saying it did not determine a Pathovar. */
+const NOT_DETERMINED = 'ND';
 
 const serovarOf = (row, columns) => str(row[columns.serovar]).toLowerCase();
 

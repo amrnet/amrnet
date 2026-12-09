@@ -277,6 +277,24 @@ describe('EIEC read off the LIN code', () => {
     assert.equal(result.collections.decoli.rows.length, 0);
   });
 
+  it('does not call a genome EIEC when Enterobase typed it something else', () => {
+    // The real case this guards: 25,482 genomes Enterobase typed EHEC, STEC,
+    // EPEC or ETEC whose LIN code falls inside an EIEC prefix. Enterobase's
+    // call is the authority; the LIN code only answers where it is silent.
+    const result = catalogue([ecoli({ Pathovar: 'E. coli - EHEC', LINcode: EIEC_LINCODE })], { database: 'ecoli' });
+    assert.equal(result.collections.shige.rows.length, 0, 'an EHEC genome does not belong to shige');
+    assert.deepEqual(
+      result.collections.decoli.rows.map(r => r.LINEAGE),
+      ['EHEC ST131'],
+      'and it is catalogued as the EHEC it was typed',
+    );
+  });
+
+  it('reads the LIN code when Enterobase says ND, which is not a call', () => {
+    const result = catalogue([ecoli({ Pathovar: 'ND', LINcode: EIEC_LINCODE })], { database: 'ecoli' });
+    assert.equal(result.collections.shige.rows.length, 1);
+  });
+
   it('still prefers the Pathovar when there is one', () => {
     const result = catalogue([ecoli({ Pathovar: 'E. coli - STEC', LINcode: EIEC_LINCODE })], { database: 'ecoli' });
     assert.deepEqual(
