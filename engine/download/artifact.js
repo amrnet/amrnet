@@ -16,6 +16,7 @@ import readline from 'node:readline';
 
 import { attachHierCC } from './hiercc.js';
 import { attachPathovar, readPathovarFile } from './pathovar.js';
+import { attachAmr, readAmrFile } from './amr.js';
 import { ENTEROBASE_DATABASES, ORGANISM_SOURCE } from '../harmonise/columns.js';
 
 /** Where stage 1 writes, unless a caller says otherwise. */
@@ -118,7 +119,26 @@ export async function readDownload(target, { dir = DOWNLOAD_DIR, limit = null, o
   onProgress(`${target}: clustering on ${clustered.toLocaleString('en-GB')} of ${rows.length.toLocaleString('en-GB')}`);
 
   await joinPathovar(target, rows, { dir, onProgress });
+  await joinAmr(target, rows, { dir, onProgress });
   return { rows, clustered };
+}
+
+/**
+ * Attach Enterobase's AMRFinderPlus calls, when amr.jsonl has been fetched.
+ *
+ * Nothing else carries AMR for the Enterobase databases, so without this
+ * every resistance figure on ecoli, decoli, shige, senterica and
+ * sentericaints reads empty — which is how they were published until the
+ * /AMRdata route was found. scripts/fetch-amr.js writes the file.
+ */
+async function joinAmr(target, rows, { dir, onProgress }) {
+  const amr = await readAmrFile(path.join(dir, target, 'amr.jsonl'));
+  if (!amr) {
+    onProgress(`${target}: no amr.jsonl — every resistance figure will read empty (scripts/fetch-amr.js)`);
+    return;
+  }
+  const attached = attachAmr(rows, amr);
+  onProgress(`${target}: AMR on ${attached.toLocaleString('en-GB')} of ${rows.length.toLocaleString('en-GB')}`);
 }
 
 /**
