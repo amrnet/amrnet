@@ -31,12 +31,20 @@
  *     across every field of 40,000 strains), so blanking it is scoped to
  *     them and no country code is harmed.
  *
- * Two fields the export has and the API does not, left absent rather than
+ * The ``HC*`` clustering columns are not in straindata either, and two
+ * collections are cut by them: senterica is HC2850 = 2 and shige labels its
+ * lineages by HC400. They hang off the strain's cgMLST ST and are fetched
+ * separately by hiercc.js, which leaves the result on ``strain.hierCC``; this
+ * reads it out under the ``d`` names Enterobase uses, because
+ * ``normaliseHcColumns`` is the one place that decides they become ``HC``.
+ * A strain with no clustering fetched simply has no such columns, exactly as
+ * before, so the two stages stay independent.
+ *
+ * One field the export has and the API does not, left absent rather than
  * invented: ``Pathovar``, which is how the E. coli database is split into the
- * ecoli, decoli and shige collections, and the ``HC*`` clustering columns,
- * which straindata does not carry at all. The closest the API comes to a
- * pathovar is E. coli's own ``path_nonpath`` and ``simple_disease``, which are
- * passed through under their own names for whoever decides that mapping.
+ * ecoli, decoli and shige collections. The closest the API comes to it is
+ * E. coli's own ``path_nonpath`` and ``simple_disease``, which are passed
+ * through under their own names for whoever decides that mapping.
  */
 
 /** Trim to a string; null and undefined become ''. */
@@ -182,6 +190,14 @@ export function strainRow(strain) {
   };
 
   for (const scheme of ST_SCHEMES) row[scheme] = stOf(strain, scheme);
+
+  // The clustering, when hiercc.js has fetched it. The `d` names are kept so
+  // that normaliseHcColumns is still the only thing that renames them.
+  const hierCC = strain?.hierCC;
+  if (hierCC?.levels) {
+    for (const [level, value] of Object.entries(hierCC.levels)) row[level] = value;
+  }
+  if (hierCC?.linCode) row.LINcode = hierCC.linCode;
 
   // E. coli only, and the nearest thing straindata has to a Pathovar.
   for (const [key, column] of [

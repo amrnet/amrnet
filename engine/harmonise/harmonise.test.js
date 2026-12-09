@@ -292,6 +292,17 @@ describe('reading a downloaded Enterobase strain', () => {
     assert.equal(rows[0].GENOTYPE, 'ST313');
   });
 
+  it('turns the fetched clustering into the HC columns the catalogue cuts by', () => {
+    // senterica is HC2850 = 2 and shige labels lineages by HC400. straindata
+    // carries neither, so without hiercc.js the senterica collection came
+    // out empty.
+    const { rows } = run([strain({ hierCC: { levels: { d400: '536', d2850: '2' }, linCode: '0-0-0-1' } })]);
+    assert.equal(rows[0].HC2850, '2');
+    assert.equal(rows[0].HC400, '536');
+    assert.equal(rows[0].LINcode, '0-0-0-1');
+    assert.ok(!('d2850' in rows[0]));
+  });
+
   it('keeps the whole strain readable, not only the mapped columns', () => {
     const { rows } = run([strain()]);
     assert.equal(rows[0].Uberstrain, 'SAL_AA7051AA');

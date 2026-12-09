@@ -214,6 +214,31 @@ describe('strainRow', () => {
     assert.ok(!('Pathovar' in strainRow(ECOLI)));
   });
 
+  it('reads the clustering hiercc.js fetched, under the d names', () => {
+    // normaliseHcColumns is the one place that turns d2850 into HC2850, so
+    // the d names survive this far on purpose.
+    const row = strainRow({
+      ...SALMONELLA,
+      hierCC: { levels: { d400: '536', d2850: '2' }, linCode: '0-0-0-1' },
+    });
+    assert.equal(row.d2850, '2');
+    assert.equal(row.d400, '536');
+    assert.ok(!('HC2850' in row));
+  });
+
+  it('reads the LINcode out of the same payload', () => {
+    const row = strainRow({ ...SALMONELLA, hierCC: { levels: {}, linCode: '0-0-0-1' } });
+    assert.equal(row.LINcode, '0-0-0-1');
+  });
+
+  it('has no clustering columns for a strain nothing was fetched for', () => {
+    // The two stages stay independent: a strain with no clustering reads
+    // exactly as it did before there was any.
+    const row = strainRow(SALMONELLA);
+    assert.ok(!('d2850' in row));
+    assert.ok(!('LINcode' in row));
+  });
+
   it('survives a strain with nothing in it', () => {
     const row = strainRow({});
     assert.equal(row.Sample_accessions, '');
