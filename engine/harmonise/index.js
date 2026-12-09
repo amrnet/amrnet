@@ -77,16 +77,17 @@ function readRow(row, organism, source) {
  * like a complete replacement and rollback could not line versions up. 24 hex
  * characters, so it can be used directly as a MongoDB _id.
  *
- * What it is derived from is `columns.identity`, which is the sample accession
- * for Enterobase and the Pathogenwatch uuid for Pathogenwatch. It was the
- * sample accession for both until 9 December 2026, which for Pathogenwatch
- * meant a column the API never fills: see columns.js for the counts, and for
- * why no accession column can serve.
+ * What it is derived from is `columns.identity`: the Pathogenwatch uuid, and
+ * the Enterobase strain barcode. It was the sample accession for both until
+ * 9 December 2026, and an accession is exactly what neither upstream reliably
+ * fills — never for the Pathogenwatch collections, and missing for 19% of
+ * Enterobase strains. See columns.js for the counts either side.
  *
- * An identity this cannot read is still hashed, and so every row missing one
- * shares an id. That is left alone here rather than quietly changed, because
- * which rows those are, and whether they should be published at all, is a
- * curator's call and there is no rule that excludes them yet.
+ * An identity this cannot read is still hashed, so any row missing one shares
+ * an id with the others missing one. Both upstreams now name every genome, so
+ * that is a path nothing takes; it is left in rather than made to throw,
+ * because a curator's own upload may still arrive without one and refusing to
+ * harmonise it would hide the row instead of showing why it was excluded.
  *
  * @param {string} organism AMRnet collection key.
  * @param {string} identity The genome's identity, per `columns.identity`.

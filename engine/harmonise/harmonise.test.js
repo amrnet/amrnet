@@ -13,16 +13,26 @@ import { describe, it } from 'node:test';
 import { amrnetId, harmonise } from './index.js';
 import { parseCollectionDate } from './rules.js';
 
-/** A row that passes every rule, for an Enterobase organism. */
-const goodRow = (overrides = {}) => ({
-  Sample_accessions: 'SAMN00000001',
-  Country: 'United Kingdom',
-  Collection_date: '2024-06-15',
-  MLST_Achtman: '313',
-  'SISTR1 Serovar': 'Typhimurium',
-  'Lab Contact': 'Example Lab',
-  ...overrides,
-});
+/**
+ * A row that passes every rule, for an Enterobase organism.
+ *
+ * The strain barcode is the identity, so unless a caller sets one it is
+ * derived from the accession: a fixture that varies the accession means a
+ * different strain, and sharing one barcode would quietly make them one.
+ */
+const goodRow = (overrides = {}) => {
+  const row = {
+    Sample_accessions: 'SAMN00000001',
+    Country: 'United Kingdom',
+    Collection_date: '2024-06-15',
+    MLST_Achtman: '313',
+    'SISTR1 Serovar': 'Typhimurium',
+    'Lab Contact': 'Example Lab',
+    ...overrides,
+  };
+  if (!('Uberstrain' in overrides)) row.Uberstrain = `SAL_${row.Sample_accessions || 'unnamed'}`;
+  return row;
+};
 
 const run = (rows, organism = 'senterica') => harmonise(rows, { organism, maxYear: 2026 });
 
@@ -470,12 +480,62 @@ describe('what a Pathogenwatch genome is identified by', () => {
     );
   });
 
-  it('leaves Enterobase identified by its sample accession', () => {
-    const { rows } = harmonise([goodRow({ Sample_accessions: 'SAMN05172401' })], {
+  it('identifies Enterobase by the strain barcode, not the sample accession', () => {
+    // 19% of downloaded strains carry no accession, and hashing that gave
+    // them all one id. The barcode is never absent.
+    const { rows } = harmonise([goodRow({ Uberstrain: 'SAL_AA7051AA', Sample_accessions: 'SAMN05172401' })], {
       organism: 'senterica',
       maxYear: 2026,
     });
-    assert.equal(rows[0].amrnet_id, amrnetId('senterica', 'SAMN05172401'));
+    assert.equal(rows[0].amrnet_id, amrnetId('senterica', 'SAL_AA7051AA'));
+  });
+
+  it('gives two accession-less Enterobase strains two ids', () => {
+    const { rows } = harmonise(
+      [
+        goodRow({ Uberstrain: 'SAL_AA0001AA', Sample_accessions: '' }),
+        goodRow({ Uberstrain: 'SAL_AA0002AA', Sample_accessions: '' }),
+      ],
+      { organism: 'senterica', maxYear: 2026 },
+    );
+    assert.notEqual(rows[0].amrnet_id, rows[1].amrnet_id);
+  });
+
+  it('gives one strain served twice by the API one id', () => {
+    // 118 strains in senterica and 67 in E. coli came back from paging twice,
+    // differing only in `sts`. One strain is one document.
+    const { rows } = harmonise(
+      [
+        goodRow({ Uberstrain: 'SAL_BA2651AA', MLST_Achtman: '413' }),
+        goodRow({ Uberstrain: 'SAL_BA2651AA', MLST_Achtman: '413' }),
+      ],
+      { organism: 'senterica', maxYear: 2026 },
+    );
+    assert.equal(rows[0].amrnet_id, rows[1].amrnet_id);
+  });
+
+  it('reads the barcode off a downloaded strain under either column', () => {
+    const base = { _barcode: 'SAL_AA7051AA', strain_name: 'X', country: 'United Kingdom', collection_year: 2024 };
+    const withUber = harmonise([{ ...base, uberstrain: 'SAL_AA7051AA' }], { organism: 'senterica', maxYear: 2026 });
+    const barcodeOnly = harmonise([base], { organism: 'senterica', maxYear: 2026 });
+    assert.equal(withUber.rows[0].amrnet_id, amrnetId('senterica', 'SAL_AA7051AA'));
+    assert.equal(barcodeOnly.rows[0].amrnet_id, amrnetId('senterica', 'SAL_AA7051AA'));
+  });
+
+  it('still flags two submissions of one isolate as duplicates', () => {
+    // Identity moved off the accession; duplicate detection did not.
+    const { rows } = harmonise(
+      [
+        goodRow({ Uberstrain: 'SAL_AA0001AA', Sample_accessions: 'SAMN05172401' }),
+        goodRow({ Uberstrain: 'SAL_AA0002AA', Sample_accessions: 'SAMN05172401' }),
+      ],
+      { organism: 'senterica', maxYear: 2026 },
+    );
+    assert.notEqual(rows[0].amrnet_id, rows[1].amrnet_id);
+    assert.deepEqual(
+      rows.map(r => r.unique_sample),
+      ['yes', 'no'],
+    );
   });
 });
 

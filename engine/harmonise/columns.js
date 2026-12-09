@@ -113,9 +113,29 @@ export const GENOTYPE_RULES = {
 /** Columns the harmonisation rules need, by upstream source. */
 export const SOURCE_COLUMNS = {
   enterobase: {
-    // Enterobase names every assembled strain, so the sample accession is
-    // both the identity and the thing duplicates are counted on.
-    identity: 'Sample_accessions',
+    // Counted across the whole download on 9 December 2026:
+    //                              rows   no accession   no barcode
+    //   senterica                828,353        165,134            0
+    //   ecoli                    479,752         82,981            0
+    //
+    // So 248,115 of the 1,308,105 strains, 19%, carry no sample accession —
+    // Enterobase names every assembled strain, but the submitter's accession
+    // is often missing. Hashed as the identity they all share one id and a
+    // release would publish them as a single document, which is the same
+    // break the Pathogenwatch collections had before the uuid.
+    //
+    // The barcode is Enterobase's own permanent name for a strain and is
+    // never absent. `Uberstrain` first because it is a column the strain
+    // export already has; in the API the two are the same value in all
+    // 1,308,105 rows, so a downloaded strain answers to either.
+    //
+    // Repeated barcodes are the same strain served twice by a paging run —
+    // 118 in senterica and 67 in E. coli, differing only in `sts` — and
+    // identifying by barcode collapses each pair to one document, which is
+    // what one strain should be.
+    identity: ['Uberstrain', 'Strain_barcode'],
+    // The biological accession stays what duplicates are counted on, so two
+    // submissions of one isolate are still flagged for a curator.
     accession: 'Sample_accessions',
     country: 'Country',
     collectionDate: 'Collection_date',
