@@ -22,25 +22,13 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import readline from 'node:readline';
 import { once } from 'node:events';
 
-import { attachHierCC, readHierCC } from '../engine/download/hiercc.js';
 import { catalogue } from '../engine/catalogue/index.js';
+import { downloadedTargets, hasDownload, readDownload } from '../engine/download/artifact.js';
 import { harmonise } from '../engine/harmonise/index.js';
-import { ENTEROBASE_DATABASES, ORGANISM_SOURCE } from '../engine/harmonise/columns.js';
 
-const DOWNLOADS = path.join(process.cwd(), 'data', 'downloads');
 const DEFAULT_OUT = path.join(process.cwd(), 'data', 'exports');
-
-/** Every target that has a download on disk. */
-function available() {
-  if (!fs.existsSync(DOWNLOADS)) return [];
-  return fs
-    .readdirSync(DOWNLOADS, { withFileTypes: true })
-    .filter(entry => entry.isDirectory() && fs.existsSync(path.join(DOWNLOADS, entry.name, 'rows.jsonl')))
-    .map(entry => entry.name);
-}
 
 function parseArgs(argv) {
   const options = { only: null, limit: null, out: DEFAULT_OUT };
@@ -57,31 +45,6 @@ function parseArgs(argv) {
 const stamp = () => new Date().toISOString();
 const log = message => console.log(`${stamp()} ${message}`);
 const count = n => n.toLocaleString('en-GB');
-
-/** Read a JSONL file a line at a time; the files are far past a string's limit. */
-async function* jsonl(file) {
-  const stream = readline.createInterface({ input: fs.createReadStream(file), crlfDelay: Infinity });
-  for await (const line of stream) {
-    if (line.trim() === '') continue;
-    try {
-      yield JSON.parse(line);
-    } catch {
-      // A half-written last line is what an interrupted download leaves.
-    }
-  }
-}
-
-/** The clustering fetched by fetch-hiercc.js, keyed by cgMLST ST. */
-async function clusteringFor(database) {
-  const file = path.join(DOWNLOADS, database, 'hiercc.jsonl');
-  if (!fs.existsSync(file)) return null;
-  const clustering = new Map();
-  for await (const entry of jsonl(file)) {
-    if (entry?.st == null) continue;
-    clustering.set(String(entry.st), { levels: entry.levels ?? {}, linCode: entry.linCode ?? '' });
-  }
-  return clustering;
-}
 
 /**
  * Escape one cell.
@@ -139,30 +102,13 @@ async function writeTsv(file, rows) {
 }
 
 async function exportTarget(target, options) {
-  const file = path.join(DOWNLOADS, target, 'rows.jsonl');
-  if (!fs.existsSync(file)) {
+  if (!hasDownload(target)) {
     log(`${target}: no download on disk, skipping`);
     return [];
   }
 
   log(`${target}: reading the download`);
-  const rows = [];
-  for await (const row of jsonl(file)) {
-    rows.push(row);
-    if (options.limit && rows.length >= options.limit) break;
-  }
-  log(`${target}: ${count(rows.length)} rows read`);
-
-  // Enterobase keeps the clustering on the cgMLST ST, not on the strain.
-  if (ORGANISM_SOURCE[target] === 'enterobase' || ENTEROBASE_DATABASES[target]) {
-    const clustering = await clusteringFor(target);
-    if (clustering) {
-      const attached = attachHierCC(rows, target, clustering);
-      log(`${target}: clustering on ${count(attached)} of ${count(rows.length)} strains`);
-    } else {
-      log(`${target}: no hiercc.jsonl — collections cut by HC levels will come out empty`);
-    }
-  }
+  const { rows } = await readDownload(target, { limit: options.limit, onProgress: message => log(message) });
 
   const { rows: harmonised, report } = harmonise(rows, { organism: target });
   log(`${target}: harmonised, ${count(report.included ?? 0)} rows the dashboard includes`);
@@ -186,7 +132,7 @@ async function exportTarget(target, options) {
 
 async function main() {
   const options = parseArgs(process.argv.slice(2));
-  const targets = options.only ?? available();
+  const targets = options.only ?? downloadedTargets();
   if (targets.length === 0) {
     log('nothing to export: no download found under data/downloads');
     return;
