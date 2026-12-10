@@ -662,11 +662,23 @@ export const BubbleGeographicGraph = ({ showFilter, setShowFilter, filterButtonR
           return row;
         });
 
-      // Preserve previous drug-axis ordering rules on the row axis. Compare by
-      // acronym so the styphi/sentericaints rules (CRO/CipR/CipNS first) and
-      // the global rules (MDR/XDR/PAN/SUS last) still apply.
+      // Rows follow resistanceOptions, which is statKeys[organism] filtered by
+      // resistanceView — the same list this plot's own drug selector renders.
+      // Before, rows were sorted by acronym, which is neither the order the
+      // selector shows nor alphabetical by the label the reader actually sees:
+      // the labels are drug names, and CHL sorts before CRO, so Chloramphenicol
+      // appeared above Ceftriaxone. Kat's March note asked for one order across
+      // plots, selectors and legends. Sorting by index into the canonical list
+      // is what DrugResistanceGraph already does.
+      //
+      // Anything not in the list sorts to the end rather than to the front,
+      // which is where -1 would have put it.
       const acronymOf = name => drugAcronyms[name] ?? name;
-      drugRows.sort((a, b) => acronymOf(a.name).localeCompare(acronymOf(b.name)));
+      const orderOf = name => {
+        const i = resistanceOptions.indexOf(name);
+        return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+      };
+      drugRows.sort((a, b) => orderOf(a.name) - orderOf(b.name));
 
       const moveToStart = acronym => {
         const i = drugRows.findIndex(x => acronymOf(x.name) === acronym);
