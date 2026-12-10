@@ -51,8 +51,15 @@ Resistance calls
    those assignments are explicitly provisional — ``tetM_4`` is marked
    intermediate on curator judgement, from a validation cohort of 16
    intermediate, 7 resistant and 13 susceptible phenotypes among 36 carriers,
-   with a note to revisit it. Treating ``Intermediate`` as resistant instead
-   would be a curation decision, made once in the ingestion engine; see
+   with a note to revisit it.
+
+   Counting ``Intermediate`` as resistant was considered in December 2026, at
+   the same time as the decision to count *S. aureus* ``Inducible`` as
+   resistant, and rejected: unlike inducible clindamycin resistance, no
+   standard directs that an intermediate call be reported as resistant, and
+   several of the assignments behind it are provisional. It would move
+   co-trimoxazole from 24.4% to 38.2%. Should that be revisited, the change
+   belongs in the ingestion engine, where the mapping is applied once; see
    :doc:`ingestion-engine`.
 
    The β-lactams are different. ``Penicillin``, ``Amoxicillin``,

@@ -440,8 +440,9 @@ Resistance phenotypes
         - ``0``
         - A curated effect in the Pathogenwatch library, assigned where the
           evidence puts an isolate between susceptible and resistant. Counted
-          as not resistant, which is what AMRnet has always published. See
-          :doc:`strepneumo`.
+          as not resistant: AMRnet's curators weighed it against ``Inducible``
+          in December 2026 and kept it susceptible, which is also what AMRnet
+          has always published. See :doc:`strepneumo`.
       * - ``None``
         - ``0``
         - No determinant for that agent.

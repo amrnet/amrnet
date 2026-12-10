@@ -967,12 +967,17 @@ function paarsnp(report) {
  *                 the published data, which wrote 0 for all 1,500 of these
  *                 genomes, so S. aureus clindamycin prevalence rises against
  *                 what the live dashboard shows today.
- *   Intermediate  0, which is what the published data did: across 696
+ *   Intermediate  0. AMRnet's curators considered counting it as resistant
+ *                 alongside Inducible and chose not to, in December 2026, so
+ *                 this is a decision and not only inherited behaviour. It
+ *                 matches what the published data did: across 696
  *                 S. pneumoniae genomes in both it and a fresh download, the
  *                 previous pipeline wrote 0 in 45 of 48 cases. A curated
  *                 effect in the Pathogenwatch library, whose only effects are
  *                 RESISTANT, INTERMEDIATE and INTERMEDIATE_ADDITIVE; 1,310 of
  *                 8,000 S. pneumoniae genomes have one, mostly Co-Trimoxazole.
+ *                 Counting it as resistant would take S. pneumoniae
+ *                 co-trimoxazole from 24.4% to 38.2%.
  *   None          0. The agent has no determinant.
  *
  * S. pneumoniae's beta-lactam MICs are untouched by this: they are predicted
