@@ -30,6 +30,11 @@
  *   --organisms <list>  Comma-separated organism keys this curator is
  *                       responsible for, e.g. 'saureus,strepneumo'. Required
  *                       for a new curator; an admin covers all of them.
+ *   --send              Email the invitation through Amazon SES instead of
+ *                       printing the link, so the link is never displayed.
+ *   --from <address>    Sending address for --send. Must be verified in SES.
+ *                       Defaults to amrnetdashboard@gmail.com.
+ *   --region <region>   AWS region SES is set up in. Defaults to us-east-1.
  *   --generate          Generate a strong password and print it once.
  *   --no-prompt         Read the password from $CURATOR_PASSWORD.
  *
@@ -40,6 +45,7 @@
  */
 
 import bcrypt from 'bcryptjs';
+import { buildInvitationMessage, sendInvitationEmail } from './invitationEmail.js';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
 import readline from 'readline';
@@ -358,10 +364,29 @@ async function inviteCurator(opts) {
     const scope = role === 'admin' ? 'all organisms' : organisms.map(o => CURATABLE_ORGANISMS[o]).join(', ');
     const link = `${baseUrl}/admin/set-password?token=${token}`;
     console.log(`${existing ? 'Re-invited' : 'Invited'} "${username}" <${email}> (role: ${role}; ${scope}).`);
-    console.log('');
-    console.log(`  ${link}`);
-    console.log('');
-    console.log(`  Good for ${SETUP_TOKEN_TTL_HOURS} hours, once. This is the only time it is shown.`);
+
+    if (opts.send) {
+      // The link is never printed in this mode: it goes from here into the
+      // message and nowhere else, so it exists only in the curator's inbox.
+      const from = String(opts.from || 'amrnetdashboard@gmail.com');
+      const message = buildInvitationMessage({
+        name: String(opts.name || username),
+        username,
+        scope,
+        link,
+        to: email,
+        from,
+        expiresHours: SETUP_TOKEN_TTL_HOURS,
+      });
+      const id = await sendInvitationEmail(message, opts.region);
+      console.log(`  Emailed from ${from}. SES message id: ${id}`);
+    } else {
+      console.log('');
+      console.log(`  ${link}`);
+      console.log('');
+      console.log(`  Good for ${SETUP_TOKEN_TTL_HOURS} hours, once. This is the only time it is shown.`);
+      console.log('  Pass --send to email it instead, so it is never shown at all.');
+    }
   } finally {
     await client.close();
   }
