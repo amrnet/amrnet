@@ -8,8 +8,11 @@ const DB_NAME = 'amrnetdb';
 // amrnetdb_date, so a browser that has visited before keeps serving the
 // previous release's numbers until this number moves. Bumped for the
 // December 2026 Enterobase reload, which changed the Pathovar spelling, the
-// serotype column and every AMR column.
-const DB_VERSION = 40;
+// serotype column and every AMR column, and again for the S. pneumoniae
+// reload that turned the PAARSNP phenotype words into the 0/1 flag — a cached
+// browser would otherwise still hold 'Resistant' where the rules look for 1,
+// and read every drug as 0% and Pansusceptible as 100%.
+const DB_VERSION = 41;
 
 // List of all stores used by the app
 const OBJECT_STORES = [
