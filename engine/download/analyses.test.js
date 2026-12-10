@@ -17,8 +17,8 @@ import {
   missingSections,
   parseAnalyses,
   parseCgmlst,
-  parseKaptive,
   parseGenotyphi,
+  parseKaptive,
   parseKleborate,
   parseMetrics,
   parseMlst,
@@ -30,6 +30,7 @@ import {
   parseSerotype,
   parseSpeciator,
   parseSpnPbpAmr,
+  resistanceFlag,
 } from './analyses.js';
 
 const GENOME = { uuid: 'wmKZp3S3biZS9BKEWXquV2', name: 'SAMN23798746' };
@@ -602,11 +603,48 @@ describe('parseKleborate', () => {
   });
 });
 
+describe('resistanceFlag', () => {
+  it('is 1 only for a resistant call', () => {
+    assert.equal(resistanceFlag('Resistant'), 1);
+    assert.equal(resistanceFlag('None'), 0);
+  });
+
+  it('counts Intermediate as not resistant', () => {
+    // Settled against the data, not assumed: across 696 S. pneumoniae genomes
+    // in both the published database and a fresh download, the previous
+    // pipeline wrote 0 for Intermediate in 45 of 48 cases.
+    assert.equal(resistanceFlag('Intermediate'), 0);
+  });
+
+  it('counts S. aureus inducible clindamycin resistance as not resistant', () => {
+    // Deliberate, and the same call the published data made in all 1,500
+    // matched genomes, though CLSI and IDSA would report it as resistant.
+    // Changing it is a curation decision, so it is pinned here to make any
+    // change a visible one.
+    assert.equal(resistanceFlag('Inducible'), 0);
+  });
+
+  it('is 0 for a missing or empty call rather than undefined', () => {
+    // Every published collection has a number in these columns, so an absent
+    // phenotype has to land on one too.
+    assert.equal(resistanceFlag(undefined), 0);
+    assert.equal(resistanceFlag(null), 0);
+    assert.equal(resistanceFlag(''), 0);
+  });
+
+  it('ignores case and surrounding space', () => {
+    assert.equal(resistanceFlag(' resistant '), 1);
+    assert.equal(resistanceFlag('RESISTANT'), 1);
+  });
+});
+
 describe('parsePaarsnp', () => {
-  it('reads an inferred phenotype for each agent', () => {
+  it('writes the phenotype as the 0/1 flag every collection stores', () => {
+    // Pathogenwatch says 'Resistant' and 'None'; the dashboard rules compare
+    // against '1', so the phenotype cannot be written through as prose.
     const row = parsePaarsnp(NGONO, {}, GENOME);
-    assert.equal(row.Ciprofloxacin, 'Resistant');
-    assert.equal(row.Spectinomycin, 'None');
+    assert.equal(row.Ciprofloxacin, 1);
+    assert.equal(row.Spectinomycin, 0);
   });
 
   it('keeps the library version the subsection links', () => {
@@ -618,7 +656,7 @@ describe('parsePaarsnp', () => {
     // S. Typhi reports PAARSNP and ResfinderPlus side by side. Gentamicin is
     // only in the ResfinderPlus table, and Ampicillin only in PAARSNP's.
     const row = parsePaarsnp(STYPHI, {}, GENOME);
-    assert.equal(row.Ampicillin, 'Resistant');
+    assert.equal(row.Ampicillin, 1);
     assert.ok(!('Gentamicin' in row));
   });
 });
