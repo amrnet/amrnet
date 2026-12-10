@@ -50,10 +50,11 @@ import {
   CURATOR_DB,
   MIN_PASSWORD_LENGTH,
   normaliseOrganisms,
+  hashSetupToken,
+  SETUP_TOKEN_TTL_HOURS,
 } from '../config/curators.js';
 
 dotenv.config();
-
 
 /**
  * Parse `--flag value` and `--flag` style arguments.
@@ -267,6 +268,106 @@ async function addCurator(opts) {
 }
 
 /**
+ * Invite a curator: create the account and mint a one-time link that lets them
+ * choose their own first password.
+ *
+ * No password is generated here, so none is ever read by whoever sends the
+ * invitation, written in an email, or left in an inbox. The account is stored
+ * with a password hash of random bytes nobody holds, which makes signing in
+ * impossible until the link is used: the hash is a real bcrypt hash, so the
+ * login handler behaves normally and simply never matches.
+ *
+ * Re-running this for an existing account replaces any unused link, which is
+ * how a lost or expired invitation is reissued. It does not touch a password
+ * the curator has already set.
+ *
+ * @param {object} opts Parsed command-line options.
+ * @returns {Promise<void>} Resolves once the invitation is stored and printed.
+ */
+async function inviteCurator(opts) {
+  const username = String(opts.username || '')
+    .toLowerCase()
+    .trim();
+  if (!username) {
+    throw new Error('--username is required.');
+  }
+  if (!/^[a-z0-9._-]{3,40}$/.test(username)) {
+    throw new Error('--username must be 3-40 characters of a-z, 0-9, dot, underscore or hyphen.');
+  }
+
+  const email = String(opts.email || '').trim();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error('--email is required and must be an address.');
+  }
+
+  const role = String(opts.role || 'curator');
+  if (!['curator', 'admin'].includes(role)) {
+    throw new Error("--role must be 'curator' or 'admin'.");
+  }
+
+  const baseUrl = String(opts.baseUrl || opts['base-url'] || 'https://dev.amrnet.org').replace(/\/+$/, '');
+
+  const { client, col } = await openCollection();
+  try {
+    const existing = await col.findOne({ username });
+
+    let organisms = [];
+    if (role === 'curator') {
+      if (opts.organisms !== undefined) {
+        organisms = normaliseOrganisms(opts.organisms === true ? '' : opts.organisms);
+      } else if (existing) {
+        organisms = existing.organisms || [];
+      }
+      if (organisms.length === 0) {
+        throw new Error(
+          '--organisms is required for a curator. Valid keys: ' + Object.keys(CURATABLE_ORGANISMS).join(', '),
+        );
+      }
+    }
+
+    // The token goes in the link; only its hash is stored.
+    const token = crypto.randomBytes(32).toString('base64url');
+    const expiresAt = new Date(Date.now() + SETUP_TOKEN_TTL_HOURS * 3600 * 1000).toISOString();
+    const now = new Date().toISOString();
+
+    const set = {
+      username,
+      name: String(opts.name || existing?.name || username),
+      email,
+      role,
+      organisms,
+      active: true,
+      updated_at: now,
+      setup_token_hash: hashSetupToken(token),
+      setup_token_expires_at: expiresAt,
+    };
+
+    // Only for an account that has never had a password. Re-inviting somebody
+    // who already set one must not lock them out of it.
+    if (!existing?.password_hash) {
+      set.password_hash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), BCRYPT_ROUNDS);
+      set.must_change_password = true;
+    }
+
+    await col.updateOne(
+      { username },
+      { $set: set, $setOnInsert: { created_at: now, last_login_at: null } },
+      { upsert: true },
+    );
+
+    const scope = role === 'admin' ? 'all organisms' : organisms.map(o => CURATABLE_ORGANISMS[o]).join(', ');
+    const link = `${baseUrl}/admin/set-password?token=${token}`;
+    console.log(`${existing ? 'Re-invited' : 'Invited'} "${username}" <${email}> (role: ${role}; ${scope}).`);
+    console.log('');
+    console.log(`  ${link}`);
+    console.log('');
+    console.log(`  Good for ${SETUP_TOKEN_TTL_HOURS} hours, once. This is the only time it is shown.`);
+  } finally {
+    await client.close();
+  }
+}
+
+/**
  * Print every curator account, without password hashes.
  *
  * @returns {Promise<void>} Resolves when the list is printed.
@@ -333,6 +434,9 @@ async function main() {
   const opts = parseArgs(rest);
 
   switch (command) {
+    case 'invite':
+      await inviteCurator(opts);
+      break;
     case 'add':
       await addCurator(opts);
       break;

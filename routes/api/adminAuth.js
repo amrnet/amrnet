@@ -10,6 +10,7 @@ import {
   MIN_PASSWORD_LENGTH,
 } from '../../config/curators.js';
 import connectDB from '../../config/db.js';
+import { acceptInvitation, findInvitation } from '../../middleware/curatorInvitations.js';
 import {
   isCuratorAuthConfigured,
   requireCurator,
@@ -174,7 +175,6 @@ router.post('/logout', (_req, res) => {
   res.json({ ok: true });
 });
 
-
 /**
  * POST /api/admin/auth/change-password
  *
@@ -249,6 +249,104 @@ router.post('/change-password', loginLimiter, requireCuratorForPasswordChange, a
   } catch (error) {
     console.error('[Curator auth] Password change failed:', error.message);
     return res.status(500).json({ error: 'Could not change the password. Please try again.' });
+  }
+});
+
+// An invitation link carries 32 random bytes, so there is nothing to guess and
+// the budget is not what protects it. It is here so a flood of attempts cannot
+// spend the server's bcrypt time, which is the expensive part of accepting one.
+const setupLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: req => ipKeyGenerator(req.ip),
+  message: { error: 'Too many attempts. Please try again in a few minutes.' },
+});
+
+/**
+ * GET /api/admin/auth/invitation/:token
+ *
+ * Whether a link can still be used, and who it is for, so the page can greet
+ * the curator by name instead of asking them to choose a password into a form
+ * that is already dead.
+ */
+router.get('/invitation/:token', setupLimiter, async (req, res) => {
+  try {
+    const col = (await connectDB()).db(CURATOR_DB).collection(CURATOR_COLLECTION);
+    const { curator, reason } = await findInvitation(col, req.params.token);
+    if (!curator) {
+      return res.status(400).json({ valid: false, error: reason });
+    }
+    return res.json({
+      valid: true,
+      username: curator.username,
+      name: curator.name || curator.username,
+      role: curator.role || 'curator',
+      scope: describeScope(curator.role, curator.organisms),
+      minPasswordLength: MIN_PASSWORD_LENGTH,
+      expiresAt: curator.setup_token_expires_at,
+    });
+  } catch (error) {
+    console.error('[Curator auth] Invitation check failed:', error.message);
+    return res.status(500).json({ valid: false, error: 'Could not check the link. Please try again.' });
+  }
+});
+
+/**
+ * POST /api/admin/auth/set-password
+ *
+ * Accept an invitation: the curator chooses their own first password, so no
+ * password AMRnet generated ever travels by email or sits in an inbox. The
+ * account is created without a usable one, which is why this route needs no
+ * current password where /change-password does.
+ */
+router.post('/set-password', setupLimiter, async (req, res) => {
+  const { token, password } = req.body || {};
+
+  if (!token || !password) {
+    return res.status(400).json({ error: 'The link and a new password are both required.' });
+  }
+  if (String(password).length < MIN_PASSWORD_LENGTH) {
+    return res.status(400).json({ error: `The password must be at least ${MIN_PASSWORD_LENGTH} characters.` });
+  }
+
+  try {
+    const col = (await connectDB()).db(CURATOR_DB).collection(CURATOR_COLLECTION);
+    const { curator, reason } = await findInvitation(col, token);
+    if (!curator) {
+      return res.status(400).json({ error: reason });
+    }
+
+    const spent = await acceptInvitation(col, curator, await bcrypt.hash(String(password), BCRYPT_ROUNDS));
+    if (!spent) {
+      return res.status(400).json({ error: 'This link is not valid. It may already have been used.' });
+    }
+
+    const { token: sessionToken, expiresIn } = signCuratorToken({ ...curator, must_change_password: false });
+    res.cookie('amrnet_curator', sessionToken, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: TOKEN_TTL_SECONDS * 1000,
+    });
+
+    console.warn(`[Curator auth] ${curator.username} accepted their invitation and set a password`);
+    return res.json({
+      token: sessionToken,
+      expiresIn,
+      curator: {
+        username: curator.username,
+        name: curator.name || curator.username,
+        role: curator.role || 'curator',
+        organisms: Array.isArray(curator.organisms) ? curator.organisms : [],
+        scope: describeScope(curator.role, curator.organisms),
+        mustChangePassword: false,
+      },
+    });
+  } catch (error) {
+    console.error('[Curator auth] Setting a first password failed:', error.message);
+    return res.status(500).json({ error: 'Could not set the password. Please try again.' });
   }
 });
 

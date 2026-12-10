@@ -1,10 +1,12 @@
 /**
  * Where curator accounts live, and how their passwords are hashed.
  *
- * Kept in its own module with no imports so that both the server and
+ * Kept free of project imports so that both the server and
  * scripts/seed-curator.js can read these without pulling in config/db.js,
- * which opens a connection pool as a side effect of being imported.
+ * which opens a connection pool as a side effect of being imported. The one
+ * import is node:crypto, which opens nothing.
  */
+import { createHash } from 'crypto';
 
 /** Database holding AMRnet's own administrative collections. */
 export const CURATOR_DB = 'amrnet_admin';
@@ -28,6 +30,32 @@ export const BCRYPT_ROUNDS = 12;
  * replaces a password cannot disagree about what is acceptable.
  */
 export const MIN_PASSWORD_LENGTH = 12;
+
+/**
+ * How long an invitation stays usable, in hours.
+ *
+ * Long enough to survive a weekend and a time zone, short enough that a link
+ * forwarded or left in an inbox stops working. The script that sends the
+ * invitation and the endpoint that accepts it both read this, so a link can
+ * never be accepted after the message said it had expired.
+ */
+export const SETUP_TOKEN_TTL_HOURS = 72;
+
+/**
+ * Hash an invitation token for storage.
+ *
+ * The token is 32 random bytes, so there is nothing to guess and no need for a
+ * slow hash the way a password needs one; a single SHA-256 is enough and lets
+ * the endpoint find the account by the token it was given. What matters is that
+ * the database holds the hash and not the token, so a dump of the collection
+ * cannot be used to claim an account.
+ *
+ * @param {string} token The token as it appears in the invitation link.
+ * @returns {string} Hex-encoded SHA-256 of the token.
+ */
+export function hashSetupToken(token) {
+  return createHash('sha256').update(String(token)).digest('hex');
+}
 
 /**
  * The organism datasets a curator can be given responsibility for.
