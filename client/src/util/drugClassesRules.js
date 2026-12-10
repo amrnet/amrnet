@@ -3,8 +3,8 @@
 export const drugRulesST = [
   { key: 'Ampicillin/Amoxicillin', columnID: 'blaTEM-1D', values: ['1'] },
   { key: 'Azithromycin', columnID: 'azith_pred_pheno', values: ['AzithR'] },
-  { key: 'Chloramphenicol', columnID: 'chloramphenicol_category', values: ['ChlR'] },
   { key: 'Ceftriaxone', columnID: 'ESBL_category', values: ['ESBL'] },
+  { key: 'Chloramphenicol', columnID: 'chloramphenicol_category', values: ['ChlR'] },
   {
     // Ciprofloxacin non-susceptible (CipNS) = intermediate + resistant, per the
     // WHO/CLSI convention that "non-susceptible" includes the resistant subset.
@@ -1560,12 +1560,14 @@ export const statKeysShige = [
 // CipNS/CipR rules only surface on organisms whose statKeys map points here.
 export const statKeysECOLI = statKeysSalmonella;
 
+// Fallback for an organism with no list of its own. Same order as the rest:
+// drugs first, then the verdicts over them, MDR, XDR, Pansusceptible.
 export const statKeysOthers = [
-  { name: 'Pansusceptible', column: 'num_resistance_classes', key: '0' },
-  { name: 'MDR', column: 'MDR', key: 'MDR' },
-  { name: 'XDR', column: 'XDR', key: 'XDR' },
   { name: 'ESBL', column: 'Bla_ESBL_acquired', key: '-' },
   // { name: 'Carbapenemase', column: 'Bla_Carb_acquired', key: '-' },
+  { name: 'MDR', column: 'MDR', key: 'MDR' },
+  { name: 'XDR', column: 'XDR', key: 'XDR' },
+  { name: 'Pansusceptible', column: 'num_resistance_classes', key: '0' },
 ];
 
 // ── MDR for S. aureus and S. pneumoniae ─────────────────────────────────────
