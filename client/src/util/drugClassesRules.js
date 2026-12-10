@@ -1335,6 +1335,29 @@ export const MACROLIDE_RESISTANCE_RE = '^(mph\\(A\\)|acrB_R717)';
 
 // Shared "≥1 marker in column" drug rules used by both Shigella/E. coli
 // and non-typhoidal Salmonella (senterica / sentericaints).
+// PmrB substitutions that track E. coli phylogeny rather than colistin
+// resistance, so a genome carrying only these is NOT counted as resistant.
+// Butters et al. 2024 (Microbiol Spectr 12(10):e00532-24,
+// doi:10.1128/spectrum.00532-24) screened >16,000 genomes: Y358N is carried by
+// 98.2% of phylogroup B1, 98.1% of C and 99.8% of ST11/ST335, and E123D is
+// found only in B2, while colistin MICs in isolates carrying either were no
+// higher than in isolates without them. The paper names AMRfinderplus as the
+// tool that reports both as putative colistin resistance. Acquired mcr genes
+// and every other pmrB substitution still count — V161G in particular is
+// resistance-associated (Quesada et al. 2015).
+const PMRB_PHYLOGENETIC = ['pmrB_Y358N', 'pmrB_E123D'];
+
+// glpT_E448K is wildtype and does not confer fosfomycin resistance.
+const FOSFOMYCIN_WILDTYPE = ['glpT_E448K'];
+
+// Markers a genome may carry without being called resistant for that class,
+// keyed by drug-class column. Exported so the few places that read the
+// columns directly, instead of going through these rules, agree with them.
+export const WILDTYPE_MARKERS = {
+  Colistin: PMRB_PHYLOGENETIC,
+  Fosfomycin: FOSFOMYCIN_WILDTYPE,
+};
+
 const ECOLI_COMMON_RULES = [
   {
     name: 'Aminoglycosides',
@@ -1348,13 +1371,18 @@ const ECOLI_COMMON_RULES = [
     rules: [{ column: 'Phenicol', value: '-', equal: false }],
     every: true,
   },
-  { name: 'Colistin', resistanceView: true, rules: [{ column: 'Colistin', value: '-', equal: false }], every: true },
+  {
+    name: 'Colistin',
+    resistanceView: true,
+    rules: [{ column: 'Colistin', value: '-', equal: false, excludeGenes: PMRB_PHYLOGENETIC }],
+    every: true,
+  },
   // glpT_E448K is wildtype and does NOT confer fosfomycin resistance —
   // exclude it from the marker count even though AMRfinderplus reports it.
   {
     name: 'Fosfomycin',
     resistanceView: true,
-    rules: [{ column: 'Fosfomycin', value: '-', equal: false, excludeGenes: ['glpT_E448K'] }],
+    rules: [{ column: 'Fosfomycin', value: '-', equal: false, excludeGenes: FOSFOMYCIN_WILDTYPE }],
     every: true,
   },
   {
@@ -1414,8 +1442,9 @@ const ECOLI_COMMON_RULES = [
 ];
 
 // Pansusceptible: no AMR markers in any column.
-// Fosfomycin excludes the wildtype SNP glpT_E448K so rows containing only
-// that marker still count as susceptible.
+// Fosfomycin excludes the wildtype SNP glpT_E448K, and Colistin excludes the
+// two phylogenetic PmrB substitutions, so rows carrying only those markers
+// still count as susceptible.
 const ECOLI_PAN_RULE = {
   name: 'Pansusceptible',
   resistanceView: true,
@@ -1424,14 +1453,14 @@ const ECOLI_PAN_RULE = {
       'Aminoglycoside',
       'Phenicol',
       'Quinolone',
-      'Colistin',
       'Tetracycline',
       'Trimethoprim',
       'Beta-lactam',
       'Macrolide',
       'Sulfonamide',
     ].map(col => ({ column: col, value: '-', equal: true })),
-    { column: 'Fosfomycin', value: '-', equal: true, excludeGenes: ['glpT_E448K'] },
+    { column: 'Fosfomycin', value: '-', equal: true, excludeGenes: FOSFOMYCIN_WILDTYPE },
+    { column: 'Colistin', value: '-', equal: true, excludeGenes: PMRB_PHYLOGENETIC },
   ],
   every: true,
 };

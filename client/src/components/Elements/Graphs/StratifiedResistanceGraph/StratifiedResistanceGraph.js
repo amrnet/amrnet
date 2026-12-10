@@ -19,6 +19,7 @@ import { useStyles } from './StratifiedResistanceGraphMUI';
 import { mixColorScale } from '../../Map/mapColorHelper';
 import SHIGE_LINCODE_LOOKUP from '../../../../data/lincode_shigella_lookup.json';
 import { countQuinoloneMarkers } from '../../../../util/quinoloneMarkers';
+import { WILDTYPE_MARKERS } from '../../../../util/drugClassesRules';
 
 // Per-species typing scheme labels shown in the legend and tooltips.
 const SHIGE_TYPING_SCHEME = {
@@ -40,11 +41,19 @@ function translateShigeLINcode(rawValue) {
   return entry.speciesCode ? `${entry.speciesCode} ${entry.lineage}` : entry.lineage;
 }
 
-
-// Cell predicate: column has a resistance hit (non-empty, non-'-', non-'ND').
+// Cell predicate: column has a resistance hit (non-empty, non-'-', non-'ND')
+// that is not purely a wildtype marker. Without the WILDTYPE_MARKERS check
+// this graph disagreed with every other plot, calling a genome fosfomycin
+// resistant on glpT_E448K alone and colistin resistant on pmrB_Y358N alone.
 function hasResColumn(item, col) {
   const v = item[col];
-  return v != null && v !== '' && v !== '-' && v !== 'ND';
+  if (v == null || v === '' || v === '-' || v === 'ND') return false;
+  const wildtype = WILDTYPE_MARKERS[col];
+  if (!wildtype) return true;
+  return String(v)
+    .split(';')
+    .map(gene => gene.trim())
+    .some(gene => gene && !wildtype.includes(gene));
 }
 
 // Resistance evaluator for the ECOLI-family Enterobase schema. Keys match
@@ -118,10 +127,10 @@ const SOURCE_FIELDS = [
   { value: 'source_type', labelKey: 'amrInsights.stratified.fields.source_type' },
 ];
 const LIN_FIELDS = [
-  { value: 'LINcode_3',  labelKey: 'amrInsights.stratified.fields.LINcode_3'  },
-  { value: 'LINcode_5',  labelKey: 'amrInsights.stratified.fields.LINcode_5'  },
-  { value: 'LINcode_7',  labelKey: 'amrInsights.stratified.fields.LINcode_7'  },
-  { value: 'LINcode_9',  labelKey: 'amrInsights.stratified.fields.LINcode_9'  },
+  { value: 'LINcode_3', labelKey: 'amrInsights.stratified.fields.LINcode_3' },
+  { value: 'LINcode_5', labelKey: 'amrInsights.stratified.fields.LINcode_5' },
+  { value: 'LINcode_7', labelKey: 'amrInsights.stratified.fields.LINcode_7' },
+  { value: 'LINcode_9', labelKey: 'amrInsights.stratified.fields.LINcode_9' },
   { value: 'LINcode_11', labelKey: 'amrInsights.stratified.fields.LINcode_11' },
 ];
 
@@ -163,7 +172,7 @@ export const StratifiedResistanceGraph = ({ mode = 'source' }) => {
       if (EMPTY_VALUES.has(v)) return;
       withField++;
       if (!groups[v]) {
-        const label = (mode === 'lin' && isShige) ? translateShigeLINcode(v) : v;
+        const label = mode === 'lin' && isShige ? translateShigeLINcode(v) : v;
         groups[v] = { name: v, label, total: 0, resistant: 0 };
       }
       groups[v].total++;
@@ -197,7 +206,12 @@ export const StratifiedResistanceGraph = ({ mode = 'source' }) => {
       <Box className={classes.controlsRow}>
         <Box className={classes.control}>
           <span className={classes.controlLabel}>{t('amrInsights.stratified.drugLabel')}</span>
-          <Select size="small" value={drug} onChange={e => setDrug(e.target.value)} sx={{ minWidth: 180, fontSize: 13 }}>
+          <Select
+            size="small"
+            value={drug}
+            onChange={e => setDrug(e.target.value)}
+            sx={{ minWidth: 180, fontSize: 13 }}
+          >
             {DRUG_OPTIONS.map(d => (
               <MenuItem key={d} value={d}>
                 {d}
@@ -207,7 +221,12 @@ export const StratifiedResistanceGraph = ({ mode = 'source' }) => {
         </Box>
         <Box className={classes.control}>
           <span className={classes.controlLabel}>{t('amrInsights.stratified.stratifyByLabel')}</span>
-          <Select size="small" value={field} onChange={e => setField(e.target.value)} sx={{ minWidth: 200, fontSize: 13 }}>
+          <Select
+            size="small"
+            value={field}
+            onChange={e => setField(e.target.value)}
+            sx={{ minWidth: 200, fontSize: 13 }}
+          >
             {fieldOptions.map(f => (
               <MenuItem key={f.value} value={f.value}>
                 {t(f.labelKey)}
@@ -217,7 +236,12 @@ export const StratifiedResistanceGraph = ({ mode = 'source' }) => {
         </Box>
         <Box className={classes.control}>
           <span className={classes.controlLabel}>{t('amrInsights.stratified.minNLabel')}</span>
-          <Select size="small" value={minN} onChange={e => setMinN(e.target.value)} sx={{ minWidth: 100, fontSize: 13 }}>
+          <Select
+            size="small"
+            value={minN}
+            onChange={e => setMinN(e.target.value)}
+            sx={{ minWidth: 100, fontSize: 13 }}
+          >
             {minNOptions.map(n => (
               <MenuItem key={n} value={n}>
                 {n}
@@ -228,7 +252,12 @@ export const StratifiedResistanceGraph = ({ mode = 'source' }) => {
         {mode === 'lin' && (
           <Box className={classes.control}>
             <span className={classes.controlLabel}>{t('amrInsights.stratified.topNLabel')}</span>
-            <Select size="small" value={topN} onChange={e => setTopN(e.target.value)} sx={{ minWidth: 80, fontSize: 13 }}>
+            <Select
+              size="small"
+              value={topN}
+              onChange={e => setTopN(e.target.value)}
+              sx={{ minWidth: 80, fontSize: 13 }}
+            >
               {TOP_N_OPTIONS.map(n => (
                 <MenuItem key={n} value={n}>
                   {n}
@@ -254,19 +283,27 @@ export const StratifiedResistanceGraph = ({ mode = 'source' }) => {
               const entry = mode === 'lin' && isShige ? getShigeEntry(r.name) : null;
               const tooltipContent = entry ? (
                 <Box sx={{ fontSize: 12, lineHeight: 1.6 }}>
-                  <div><strong>LINcode:</strong> {r.name}</div>
-                  <div><strong>Typing:</strong> {SHIGE_TYPING_SCHEME[entry.speciesCode] ?? '—'}</div>
+                  <div>
+                    <strong>LINcode:</strong> {r.name}
+                  </div>
+                  <div>
+                    <strong>Typing:</strong> {SHIGE_TYPING_SCHEME[entry.speciesCode] ?? '—'}
+                  </div>
                   {entry.serotype && entry.serotype !== r.label && (
-                    <div><strong>Serotype:</strong> {entry.serotype}</div>
+                    <div>
+                      <strong>Serotype:</strong> {entry.serotype}
+                    </div>
                   )}
-                  <div><strong>Purity:</strong> {(entry.purity * 100).toFixed(0)}%</div>
+                  <div>
+                    <strong>Purity:</strong> {(entry.purity * 100).toFixed(0)}%
+                  </div>
                 </Box>
-              ) : r.name;
+              ) : (
+                r.name
+              );
 
               const labelEl = (
-                <Box className={classes.label}>
-                  {mode === 'lin' ? <code>{r.label ?? r.name}</code> : r.name}
-                </Box>
+                <Box className={classes.label}>{mode === 'lin' ? <code>{r.label ?? r.name}</code> : r.name}</Box>
               );
 
               return (
@@ -321,8 +358,7 @@ export const StratifiedResistanceGraph = ({ mode = 'source' }) => {
           field,
         })}
         <br />
-        <strong>{t('amrInsights.stratified.suppressLabel')}</strong>{' '}
-        {t('amrInsights.stratified.suppress', { minN })}
+        <strong>{t('amrInsights.stratified.suppressLabel')}</strong> {t('amrInsights.stratified.suppress', { minN })}
         {mode === 'lin' && isShige && (
           <>
             <br />
