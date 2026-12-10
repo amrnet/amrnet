@@ -137,6 +137,18 @@ describe('normaliseSerovar', () => {
     assert.equal(limpo('I.(1),4,[5],12:i:-'), 'I.(1),4,[5],12:i:-');
   });
 
+  it('removes the marker when a second note follows it', () => {
+    // The three rows an end-anchored match missed, out of 522,200. The first
+    // records SISTR and NCBI disagreeing, which is worth keeping; only the
+    // marker goes.
+    assert.equal(limpo('Kentucky (Predicted) (NCBI prediction Infantis)'), 'Kentucky (NCBI prediction Infantis)');
+    assert.equal(limpo('47:k:- (predicted) (Monophasic Dahomey)'), '47:k:- (Monophasic Dahomey)');
+  });
+
+  it('leaves no double space where the marker was', () => {
+    assert.ok(!limpo('Kentucky (Predicted) (NCBI prediction Infantis)').includes('  '));
+  });
+
   it('leaves an ordinary serovar untouched', () => {
     assert.equal(limpo('Infantis'), 'Infantis');
     assert.equal(limpo(''), '');

@@ -51,8 +51,15 @@ export function readColumn(row, spec) {
  * Enterobase's marker for a serovar it inferred rather than read off the
  * submission. Written both ways in the data — 'Paratyphi A (predicted)' and
  * 'Paratyphi A (Predicted)' — so the match ignores case.
+ *
+ * Not anchored to the end, because three rows carry a second note after it:
+ * 'Kentucky (Predicted) (NCBI prediction Infantis)', where SISTR and NCBI
+ * disagree, and '47:k:- (predicted) (Monophasic Dahomey)'. An end-anchored
+ * match left the marker in those, which is the one thing this is meant to
+ * remove. Matching anywhere is still safe for an antigenic formula's own
+ * parentheses: '(1)' is not the word 'predicted'.
  */
-const PREDICTED_SUFFIX = /\s*\((?:predicted)\)\s*$/i;
+const PREDICTED_MARKER = /\s*\(predicted\)/gi;
 
 /**
  * Drop Enterobase's '(predicted)' marker from a serovar.
@@ -88,7 +95,12 @@ export function normaliseSerovar(row, columns) {
   for (const name of names) {
     const raw = row[name];
     if (typeof raw !== 'string') continue;
-    const tidy = raw.replace(PREDICTED_SUFFIX, '').trim();
+    // Collapse the gap the marker leaves behind, so 'X (predicted) (note)'
+    // comes out as 'X (note)' rather than with a double space.
+    const tidy = raw
+      .replace(PREDICTED_MARKER, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
     if (tidy !== raw) row[name] = tidy;
   }
 }
