@@ -1726,8 +1726,14 @@ export const statKeysSA = [
   { name: 'Mupirocin', column: 'Mupirocin', key: '1', resistanceView: true },
   { name: 'Linezolid', column: 'Linezolid', key: '1', resistanceView: true },
   { name: 'Tetracycline', column: 'Tetracycline', key: '1', resistanceView: true },
-  { name: 'MDR', column: null, key: null, resistanceView: true, computed: true },
-  { name: 'XDR', column: null, key: null, resistanceView: true, computed: true },
+  // `key` has to carry the name, not null. The map builder passes `key` as
+  // getMapStatsData's `statsKey` for every non-E. coli organism, and that
+  // function scores the class count by testing `statsKey === 'MDR'`. With null
+  // the test never fired, so the top-level stats reported 0 — and the drug
+  // selectors drop any option whose count is 0, so MDR and XDR could not even
+  // be picked in the heatmaps. Same reason statKeysKP carries its names here.
+  { name: 'MDR', column: null, key: 'MDR', resistanceView: true, computed: true },
+  { name: 'XDR', column: null, key: 'XDR', resistanceView: true, computed: true },
   { name: 'Pansusceptible', column: null, key: null, resistanceView: true, pansusceptible: true },
 ];
 
@@ -1740,7 +1746,7 @@ export const statKeysSP = [
   { name: 'Kanamycin', column: 'Kanamycin', key: '1', resistanceView: true },
   // { name: 'Linezolid', column: 'Linezolid', key: '1', resistanceView: true },
   { name: 'Tetracycline', column: 'Tetracycline', key: '1', resistanceView: true },
-  { name: 'MDR', column: null, key: null, resistanceView: true, computed: true },
+  { name: 'MDR', column: null, key: 'MDR', resistanceView: true, computed: true },
   { name: 'Pansusceptible', column: 'amr_gene_count', key: '0', resistanceView: true, pansusceptible: true },
 ];
 
