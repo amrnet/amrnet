@@ -272,12 +272,6 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter, filterButtonRef
     dispatch(setDrugResistanceGraphView(newValues));
   }
 
-  function getDomain() {
-    // percentage view -> zoomable 0–100
-
-    return [yAxisSliderValue[0], yAxisSliderValue[1]];
-  }
-
   function handleClickChart(event) {
     const year = event?.activeLabel;
     const data = Array.isArray(drugsYearData)
