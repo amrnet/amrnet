@@ -122,6 +122,12 @@ export const FrequenciesGraph = ({ showFilter, setShowFilter, filterButtonRef })
         return 'XDR, extensively drug resistant (MDR plus resistant to ciprofloxacin and ceftriaxone)';
       case 'ngono':
         return 'XDR, extensively drug resistant (resistant to two of Azithromycin, Ceftriaxone, Cefixime [category I drugs], AND resistant to Benzylpenicillin, Ciprofloxacin and Spectinomycin [category II drugs])';
+      // Shigella's own computed category, labelled XDR by the project owner's
+      // decision; the definition is the one agreed on 7 Dec 2026. Without this
+      // case the tooltip fell through to the default and told the reader no
+      // definition was available.
+      case 'shige':
+        return 'XDR, extensively drug resistant (non-susceptible to an extended-spectrum cephalosporin [an ESBL or a carbapenemase], a fluoroquinolone [two or more ciprofloxacin determinants] and a macrolide [mph(A) or acrB_R717])';
       default:
         return;
     }
@@ -383,7 +389,11 @@ export const FrequenciesGraph = ({ showFilter, setShowFilter, filterButtonRef })
                         <Typography fontSize="11px" fontWeight="500" noWrap sx={{ flex: 1, minWidth: 0 }}>
                           {itemLabel}
                         </Typography>
-                        <Typography fontSize="11px" noWrap sx={{ whiteSpace: 'nowrap' }}>{`N=${item.count}`}</Typography>
+                        <Typography
+                          fontSize="11px"
+                          noWrap
+                          sx={{ whiteSpace: 'nowrap' }}
+                        >{`N=${item.count}`}</Typography>
                         <Typography fontSize="11px" sx={{ whiteSpace: 'nowrap' }}>{`${item.percentage}%`}</Typography>
                       </div>
                     </div>
@@ -396,104 +406,108 @@ export const FrequenciesGraph = ({ showFilter, setShowFilter, filterButtonRef })
           )}
         </div>
       </div>
-      <PlottingOptionsPanel show={showFilter && !canFilterData} className={classes.floatingFilter} anchorRef={filterButtonRef}>
-          <Card elevation={3}>
-            <CardContent>
-              <PlottingOptionsHeader onClose={() => setShowFilter(false)} className={classes.titleWrapper} />
-              <SelectCountry />
-              <div className={classes.selectsWrapper}>
-                <div className={classes.labelWrapper}>
-                  <Typography variant="caption">Data view</Typography>
-                  <Tooltip title={`Select up to 7 ${organismNomination}s`} placement="top">
-                    <InfoOutlined color="action" fontSize="small" className={classes.labelTooltipIcon} />
-                  </Tooltip>
-                </div>
-                <div className={classes.selectWrapper}>
-                  <Select
-                    value={frequenciesGraphView}
-                    onChange={handleChangeDataView}
-                    inputProps={{ className: classes.dataViewSelectInput }}
-                    MenuProps={{ classes: { list: classes.dataViewSelectMenu } }}
-                    disabled={organism === 'none'}
-                  >
-                    {dataViewOptions.map((option, index) => {
-                      return (
-                        <MenuItem key={index + 'frequencies-dataview'} value={option.value}>
-                          {option.label}
-                        </MenuItem>
-                      );
-                    })}
-                  </Select>
-                  <Select
-                    className={classes.select}
-                    multiple
-                    value={frequenciesGraphSelectedGenotypes}
-                    onChange={event => handleChangeSelectedGenotypes({ event })}
-                    displayEmpty
-                    // endAdornment={
-                    //   <Button
-                    //     variant="outlined"
-                    //     className={classes.genotypesSelectButton}
-                    //     onClick={() => handleChangeSelectedGenotypes({ all: true })}
-                    //     disabled={frequenciesGraphSelectedGenotypes.length === 0}
-                    //     color="error"
-                    //   >
-                    //     Clear All
-                    //   </Button>
-                    // }
-                    inputProps={{ className: classes.genotypesSelectInput }}
-                    MenuProps={{
-                      classes: {
-                        paper: classes.genotypesMenuPaper,
-                        list: classes.genotypesSelectMenu,
-                      },
-                    }}
-                    renderValue={selected => (
-                      <div>{`Select ${organismNomination}s (currently showing ${selected.length} )`}</div>
-                    )}
-                  >
-                    <TextField
-                      size="small"
-                      autoFocus
-                      placeholder="Type to search..."
-                      label="Search genotype"
-                      variant="standard"
-                      InputProps={{
-                        startAdornment: (
-                          <InputAdornment position="start">
-                            <SearchIcon />
-                          </InputAdornment>
-                        ),
-                        endAdornment: (
-                          <InputAdornment position="end">
-                            <Button
-                              variant="outlined"
-                              className={classes.genotypesSelectButton}
-                              onClick={() => handleChangeSelectedGenotypes({ all: true })}
-                              disabled={frequenciesGraphSelectedGenotypes.length === 0}
-                              color="error"
-                            >
-                              Clear All
-                            </Button>
-                          </InputAdornment>
-                        ),
-                      }}
-                      sx={{ width: '98%', margin: '0% 1%' }}
-                      onChange={e => setSearchValue(e)}
-                      onKeyDown={e => e.stopPropagation()}
-                    />
-                    {filteredData.map((genotype, index) => (
-                      <MenuItem key={`frequencies-option-${index}`} value={genotype.name}>
-                        <Checkbox checked={frequenciesGraphSelectedGenotypes.indexOf(genotype.name) > -1} />
-                        <ListItemText primary={getSelectGenotypeLabel(genotype)} />
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </div>
+      <PlottingOptionsPanel
+        show={showFilter && !canFilterData}
+        className={classes.floatingFilter}
+        anchorRef={filterButtonRef}
+      >
+        <Card elevation={3}>
+          <CardContent>
+            <PlottingOptionsHeader onClose={() => setShowFilter(false)} className={classes.titleWrapper} />
+            <SelectCountry />
+            <div className={classes.selectsWrapper}>
+              <div className={classes.labelWrapper}>
+                <Typography variant="caption">Data view</Typography>
+                <Tooltip title={`Select up to 7 ${organismNomination}s`} placement="top">
+                  <InfoOutlined color="action" fontSize="small" className={classes.labelTooltipIcon} />
+                </Tooltip>
               </div>
-            </CardContent>
-          </Card>
-        </PlottingOptionsPanel>
+              <div className={classes.selectWrapper}>
+                <Select
+                  value={frequenciesGraphView}
+                  onChange={handleChangeDataView}
+                  inputProps={{ className: classes.dataViewSelectInput }}
+                  MenuProps={{ classes: { list: classes.dataViewSelectMenu } }}
+                  disabled={organism === 'none'}
+                >
+                  {dataViewOptions.map((option, index) => {
+                    return (
+                      <MenuItem key={index + 'frequencies-dataview'} value={option.value}>
+                        {option.label}
+                      </MenuItem>
+                    );
+                  })}
+                </Select>
+                <Select
+                  className={classes.select}
+                  multiple
+                  value={frequenciesGraphSelectedGenotypes}
+                  onChange={event => handleChangeSelectedGenotypes({ event })}
+                  displayEmpty
+                  // endAdornment={
+                  //   <Button
+                  //     variant="outlined"
+                  //     className={classes.genotypesSelectButton}
+                  //     onClick={() => handleChangeSelectedGenotypes({ all: true })}
+                  //     disabled={frequenciesGraphSelectedGenotypes.length === 0}
+                  //     color="error"
+                  //   >
+                  //     Clear All
+                  //   </Button>
+                  // }
+                  inputProps={{ className: classes.genotypesSelectInput }}
+                  MenuProps={{
+                    classes: {
+                      paper: classes.genotypesMenuPaper,
+                      list: classes.genotypesSelectMenu,
+                    },
+                  }}
+                  renderValue={selected => (
+                    <div>{`Select ${organismNomination}s (currently showing ${selected.length} )`}</div>
+                  )}
+                >
+                  <TextField
+                    size="small"
+                    autoFocus
+                    placeholder="Type to search..."
+                    label="Search genotype"
+                    variant="standard"
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <SearchIcon />
+                        </InputAdornment>
+                      ),
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          <Button
+                            variant="outlined"
+                            className={classes.genotypesSelectButton}
+                            onClick={() => handleChangeSelectedGenotypes({ all: true })}
+                            disabled={frequenciesGraphSelectedGenotypes.length === 0}
+                            color="error"
+                          >
+                            Clear All
+                          </Button>
+                        </InputAdornment>
+                      ),
+                    }}
+                    sx={{ width: '98%', margin: '0% 1%' }}
+                    onChange={e => setSearchValue(e)}
+                    onKeyDown={e => e.stopPropagation()}
+                  />
+                  {filteredData.map((genotype, index) => (
+                    <MenuItem key={`frequencies-option-${index}`} value={genotype.name}>
+                      <Checkbox checked={frequenciesGraphSelectedGenotypes.indexOf(genotype.name) > -1} />
+                      <ListItemText primary={getSelectGenotypeLabel(genotype)} />
+                    </MenuItem>
+                  ))}
+                </Select>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </PlottingOptionsPanel>
     </CardContent>
   );
 };

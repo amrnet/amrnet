@@ -30,7 +30,7 @@ import {
   drugRulesST,
   markerRulesSA,
   markerRulesSP,
-  SHIGE_DIFFICULT_TO_TREAT,
+  SHIGE_XDR,
   statKeys,
   statKeysForOrganism,
   statKeysKP,
@@ -105,17 +105,17 @@ function evaluateECOLIRule(item, rule) {
 }
 
 /**
- * Shigella 'Difficult to treat': non-susceptible to an extended-spectrum
+ * Shigella 'XDR': non-susceptible to an extended-spectrum
  * cephalosporin AND a fluoroquinolone AND a macrolide, all three required.
  *
  * Each component reuses the definition already in statKeys rather than
  * restating it, so the category cannot drift away from the drugs it is built
  * from: ESBL (which includes carbapenemases, since those also remove the
  * 3GCs), the CipR threshold of >=2 quinolone determinants, and the macrolide
- * markers mph(A) / acrB_R717. See SHIGE_DIFFICULT_TO_TREAT in
+ * markers mph(A) / acrB_R717. See SHIGE_XDR in
  * drugClassesRules.js for the provenance of the definition.
  */
-function isDifficultToTreat(item, organism) {
+function isShigellaXDR(item, organism) {
   const list = statKeysForOrganism(organism);
   const esbl = list.find(d => d.name === 'ESBL');
   const macrolide = list.find(d => d.name === 'Macrolide');
@@ -391,7 +391,7 @@ function getMapStatsData({
         const passes =
           (statsKey === 'Ciprofloxacin NS' && m >= 1) ||
           (statsKey === 'Ciprofloxacin R' && m >= 2) ||
-          (statsKey === SHIGE_DIFFICULT_TO_TREAT && isDifficultToTreat(item, organism));
+          (statsKey === SHIGE_XDR && isShigellaXDR(item, organism));
         if (!passes) continue;
         resistantGenomeCount++;
         if (!columnDataMap[statsKey]) {
@@ -1193,8 +1193,8 @@ export function getYearsData({ data, years, organism, getUniqueGenotypes = false
               drugStats[drug.name] = yearData.filter(x => countQuinoloneMarkers(x['Quinolone'], organism) >= 1).length;
             } else if (drug.name === 'Ciprofloxacin R') {
               drugStats[drug.name] = yearData.filter(x => countQuinoloneMarkers(x['Quinolone'], organism) >= 2).length;
-            } else if (drug.name === SHIGE_DIFFICULT_TO_TREAT) {
-              drugStats[drug.name] = yearData.filter(x => isDifficultToTreat(x, organism)).length;
+            } else if (drug.name === SHIGE_XDR) {
+              drugStats[drug.name] = yearData.filter(x => isShigellaXDR(x, organism)).length;
             }
             return;
           }
@@ -1818,8 +1818,8 @@ export function getGenotypesData({
             response[drug.name] = genotypeData.filter(x => countQuinoloneMarkers(x['Quinolone'], organism) >= 1).length;
           } else if (drug.name === 'Ciprofloxacin R') {
             response[drug.name] = genotypeData.filter(x => countQuinoloneMarkers(x['Quinolone'], organism) >= 2).length;
-          } else if (drug.name === SHIGE_DIFFICULT_TO_TREAT) {
-            response[drug.name] = genotypeData.filter(x => isDifficultToTreat(x, organism)).length;
+          } else if (drug.name === SHIGE_XDR) {
+            response[drug.name] = genotypeData.filter(x => isShigellaXDR(x, organism)).length;
           } else {
             response[drug.name] = 0;
           }
@@ -2523,8 +2523,8 @@ function getECOLIDrugClassData({ drugKey, dataToFilter, organism }) {
       resistantCount = dataToFilter.filter(x => countQuinoloneMarkers(x['Quinolone'], organism) >= 1).length;
     } else if (drugKey === 'Ciprofloxacin R') {
       resistantCount = dataToFilter.filter(x => countQuinoloneMarkers(x['Quinolone'], organism) >= 2).length;
-    } else if (drugKey === SHIGE_DIFFICULT_TO_TREAT) {
-      resistantCount = dataToFilter.filter(x => isDifficultToTreat(x, organism)).length;
+    } else if (drugKey === SHIGE_XDR) {
+      resistantCount = dataToFilter.filter(x => isShigellaXDR(x, organism)).length;
     }
     drugClass['None'] = dataToFilter.length - resistantCount;
     drugClass.resistantCount = resistantCount;

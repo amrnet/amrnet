@@ -227,7 +227,7 @@ export const ciproAcronyms = {
 // export const drugsINTS = [...drugRulesINTS.map(x => x.key), 'CipNS', 'CipR', 'QRDR mutations', 'MDR', 'XDR', 'PDR'];
 export const drugsECOLI = statKeysECOLI.map(x => x.name);
 
-// Shigella is the shared ECOLI list plus the 'Difficult to treat' category
+// Shigella is the shared ECOLI list plus its own computed 'XDR' category
 // agreed at the 7 Dec 2026 meeting. Kept separate so E. coli and diarrhoeagenic
 // E. coli, which the definition was not agreed for, do not pick it up.
 export const drugsShige = statKeysShige.map(x => x.name);

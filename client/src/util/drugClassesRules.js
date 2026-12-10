@@ -1500,24 +1500,30 @@ export const statKeysSalmonella = [
 // non-specific markers slip through. Aliased for clarity at import sites.
 export const statKeysEcoliShige = statKeysSalmonella;
 
-// ── Shigella: "Difficult to treat" ──────────────────────────────────────────
-// Interim category agreed at the 7 Dec 2026 meeting, while the Shigella
-// genomics working group settles a consensus XDR definition. It follows the
-// published clinical definition - non-susceptible to an extended-spectrum
-// cephalosporin AND a fluoroquinolone AND a macrolide - mapped onto variables
-// we already compute:
+// ── Shigella: XDR ───────────────────────────────────────────────────────────
+// Agreed at the 7 Dec 2026 meeting as an interim category named 'Difficult to
+// treat' while the Shigella genomics working group settled a consensus XDR
+// definition; it is labelled 'XDR' by the project owner's decision, with the
+// definition unchanged. It follows the published clinical definition -
+// non-susceptible to an extended-spectrum cephalosporin AND a fluoroquinolone
+// AND a macrolide - mapped onto variables we already compute:
 //   ESBL             blaCTX-M / ESBL-type SHV or TEM / AmpC, or a carbapenemase
 //                    (which also removes the 3GCs) - the ESBL entry above
 //   Ciprofloxacin R  >=2 quinolone determinants - the CipR threshold
 //   Macrolide        mph(A) or acrB_R717 - the Macrolide entry above
 // All three are required. It is `computed` because CipR is a count of markers
 // rather than a column test, so the combination cannot be expressed as a rules
-// array; the evaluation lives in isDifficultToTreat() in filters.js. The
+// array; the evaluation lives in isShigellaXDR() in filters.js. The
 // `rules` here name the columns it reads, for the views that inspect them.
-export const SHIGE_DIFFICULT_TO_TREAT = 'Difficult to treat';
+//
+// Naming it 'XDR' also brings it under COMPOUND_FLAGS in util/resistance.js,
+// which is correct: it is a summary verdict over three drugs, not a drug, so
+// the co-occurrence matrix and the per-class rates should withhold it rather
+// than plot it against its own components.
+export const SHIGE_XDR = 'XDR';
 
 const SHIGE_DTR_RULE = {
-  name: SHIGE_DIFFICULT_TO_TREAT,
+  name: SHIGE_XDR,
   resistanceView: true,
   computed: true,
   rules: [{ column: 'Beta-lactam' }, { column: 'Quinolone' }, { column: 'Macrolide' }],
@@ -1591,7 +1597,7 @@ export const statKeys = {
   sentericaints: statKeysSalmonella,
   senterica: statKeysSalmonella,
   // Shigella / E. coli: single "Ciprofloxacin" (≥1 marker in Quinolone col).
-  // Shigella additionally carries the 'Difficult to treat' category.
+  // Shigella additionally carries its own computed 'XDR' category.
   shige: statKeysShige,
   ecoli: statKeysEcoliShige,
   decoli: statKeysEcoliShige,
@@ -1604,7 +1610,7 @@ export const statKeys = {
  * The stat-key list for an ECOLI-family organism.
  *
  * `statKeysECOLI` is the shared default and is what most call sites used, but
- * the lists are no longer identical: Shigella carries the 'Difficult to treat'
+ * the lists are no longer identical: Shigella carries its own computed 'XDR'
  * category the others do not. Anywhere an organism is in scope, resolve the
  * list through here rather than reaching for statKeysECOLI, or Shigella-only
  * entries are silently dropped.

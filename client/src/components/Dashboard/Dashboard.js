@@ -569,7 +569,7 @@ export const DashboardPage = () => {
       sentericaints: drugsECOLI,
       ecoli: drugsECOLI,
       decoli: drugsECOLI,
-      // Shigella also offers the 'Difficult to treat' category.
+      // Shigella also offers its own computed 'XDR' category.
       shige: drugsShige,
       saureus: defaultDrugsForDrugResistanceGraphSA,
       strepneumo: drugsSP,
