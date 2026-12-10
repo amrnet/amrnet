@@ -138,6 +138,13 @@ export const FrequenciesGraph = ({ showFilter, setShowFilter, filterButtonRef })
         return 'MDR, multidrug resistant (resistant to ampicillin, chloramphenicol, and trimethoprim-sulfamethoxazole)';
       case 'ngono':
         return 'MDR, multidrug resistant (resistant to one of Azithromycin, Ceftriaxone, Cefixime [category I drugs], plus two or more of Benzylpenicillin, Ciprofloxacin, Spectinomycin [category II drugs])';
+      // Agreed in the March 2026 review: three or more drug classes, with
+      // Natacha confirming "3 or more" against Kat's query. The count is over
+      // classes, so the four aminoglycosides count once between them.
+      case 'saureus':
+        return 'MDR, multidrug resistant (resistant to three or more drug classes)';
+      case 'strepneumo':
+        return 'MDR, multidrug resistant (resistant to three or more drug classes)';
       default:
         return;
     }

@@ -1555,6 +1555,54 @@ export const statKeysOthers = [
   // { name: 'Carbapenemase', column: 'Bla_Carb_acquired', key: '-' },
 ];
 
+// ── MDR for S. aureus and S. pneumoniae ─────────────────────────────────────
+// "Resistant to three or more drug classes", from the March 2026 review. Kat
+// asked there whether "more than 3" meant three or four, and Natacha settled
+// it: "yes you're right it is 3 or more". The same review removed Trimethoprim
+// and Teicoplanin from the S. aureus dashboard, so neither appears in
+// drugRulesSA and the exclusion needs no special case here.
+//
+// The count is over CLASSES, which is the whole reason this map exists. Four
+// of the S. aureus drugs are aminoglycosides, so counting drug names would let
+// a genome resistant to kanamycin, tobramycin and amikacin alone — one class,
+// typically one determinant — read as MDR. Grouping them means it does not.
+// Penicillin and methicillin are likewise one class, which matters because
+// mecA removes essentially every beta-lactam at once.
+//
+// Each drug the dashboard scores must appear here, or it silently counts
+// towards nothing; MDR_UNCLASSED_DRUGS in resistance.js is the guard for that.
+export const MDR_CLASS_THRESHOLD = 3;
+
+export const MDR_DRUG_CLASSES = {
+  saureus: {
+    Penicillin: 'Beta-lactams',
+    Methicillin: 'Beta-lactams',
+    Amikacin: 'Aminoglycosides',
+    Gentamicin: 'Aminoglycosides',
+    Kanamycin: 'Aminoglycosides',
+    Tobramycin: 'Aminoglycosides',
+    Erythromycin: 'Macrolides',
+    Clindamycin: 'Lincosamides',
+    Ciprofloxacin: 'Fluoroquinolones',
+    Tetracycline: 'Tetracyclines',
+    Vancomycin: 'Glycopeptides',
+    Linezolid: 'Oxazolidinones',
+    Daptomycin: 'Lipopeptides',
+    Rifampicin: 'Rifamycins',
+    'Fusidic Acid': 'Fusidic acid',
+    Mupirocin: 'Mupirocin',
+  },
+  strepneumo: {
+    Chloramphenicol: 'Phenicols',
+    Clindamycin: 'Lincosamides',
+    'Co-Trimoxazole': 'Folate pathway inhibitors',
+    Erythromycin: 'Macrolides',
+    Fluoroquinolones: 'Fluoroquinolones',
+    Kanamycin: 'Aminoglycosides',
+    Tetracycline: 'Tetracyclines',
+  },
+};
+
 export const statKeysSA = [
   { name: 'Amikacin', column: 'Amikacin', key: '1', resistanceView: true },
   { name: 'Ciprofloxacin', column: 'Ciprofloxacin', key: '1', resistanceView: true },
@@ -1575,6 +1623,7 @@ export const statKeysSA = [
   { name: 'Tetracycline', column: 'Tetracycline', key: '1', resistanceView: true },
   { name: 'Tobramycin', column: 'Tobramycin', key: '1', resistanceView: true },
   { name: 'Vancomycin', column: 'Vancomycin', key: '1', resistanceView: true },
+  { name: 'MDR', column: null, key: null, resistanceView: true, computed: true },
 ];
 
 export const statKeysSP = [
@@ -1586,6 +1635,7 @@ export const statKeysSP = [
   { name: 'Kanamycin', column: 'Kanamycin', key: '1', resistanceView: true },
   // { name: 'Linezolid', column: 'Linezolid', key: '1', resistanceView: true },
   { name: 'Tetracycline', column: 'Tetracycline', key: '1', resistanceView: true },
+  { name: 'MDR', column: null, key: null, resistanceView: true, computed: true },
   { name: 'Pansusceptible', column: 'amr_gene_count', key: '0', resistanceView: true, pansusceptible: true },
 ];
 
@@ -1640,6 +1690,7 @@ export const drugRulesSA = [
   { key: 'Tetracycline', columnID: 'Tetracycline', values: ['1'] },
   { key: 'Tobramycin', columnID: 'Tobramycin', values: ['1'] },
   { key: 'Vancomycin', columnID: 'Vancomycin', values: ['1'] },
+  { key: 'MDR', columnID: null, values: [], computed: true },
   { key: 'Pansusceptible', columnID: null, values: [], pansusceptible: true },
 ];
 
@@ -1655,6 +1706,7 @@ export const drugRulesSP = [
   { key: 'Kanamycin', columnID: 'Kanamycin', values: ['1'] },
   // { key: 'Linezolid', columnID: 'Linezolid', values: ['1'] },
   { key: 'Tetracycline', columnID: 'Tetracycline', values: ['1'] },
+  { key: 'MDR', columnID: null, values: [], computed: true },
   { key: 'Pansusceptible', columnID: 'amr_gene_count', values: ['0'], pansusceptible: true },
 ];
 

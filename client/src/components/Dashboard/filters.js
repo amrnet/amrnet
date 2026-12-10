@@ -30,6 +30,7 @@ import {
   drugRulesST,
   markerRulesSA,
   markerRulesSP,
+  MDR_DRUG_CLASSES,
   SHIGE_XDR,
   statKeys,
   statKeysForOrganism,
@@ -38,7 +39,7 @@ import {
 } from '../../util/drugClassesRules';
 import { drugsSA, drugsSP, markersDrugsKP, markersDrugsSH } from '../../util/drugs';
 import { countQuinoloneMarkers, extractQuinoloneMarkers } from '../../util/quinoloneMarkers';
-import { expandMarkers } from '../../util/resistance';
+import { expandMarkers, isMDRByClassCount } from '../../util/resistance';
 import { amrLikeOrganisms } from '../../util/organismsCards';
 
 /**
@@ -369,6 +370,20 @@ function getMapStatsData({
     // though CipR is a subset of CipNS. Using the array index keeps the id
     // stable across drugs.
     const name = item.Uberstrain || item.Name || item.NAME || item['Genome Name'] || String(item._id ?? `g${idx}`);
+
+    // MDR for S. aureus / S. pneumoniae is a count of resistant drug classes,
+    // so it has no column for the branches below to read. It has to be scored
+    // here, before them, or the map reports zero for every country.
+    if (statsKey === 'MDR' && MDR_DRUG_CLASSES[organism]) {
+      if (!isMDRByClassCount(item, organism)) continue;
+      resistantGenomeCount++;
+      if (!columnDataMap[statsKey]) {
+        columnDataMap[statsKey] = { count: 0, names: new Set() };
+      }
+      columnDataMap[statsKey].count += 1;
+      columnDataMap[statsKey].names.add(name);
+      continue;
+    }
 
     // Special handling for ECOLI-like organisms which use rule sets instead of
     // direct column values. In those cases `statsKey` is the rule name and
@@ -1103,7 +1118,9 @@ export function getYearsData({ data, years, organism, getUniqueGenotypes = false
         });
       } else if (organism === 'saureus') {
         calculateDrugStats(drugRulesSA);
-        const nonPanRulesSA = drugRulesSA.filter(r => !r.pansusceptible);
+        const nonPanRulesSA = drugRulesSA.filter(r => !r.pansusceptible && !r.computed);
+        // MDR: three or more resistant drug classes (March 2026 review).
+        drugStats['MDR'] = yearData.filter(x => isMDRByClassCount(x, organism)).length;
         drugStats['Pansusceptible'] = yearData.filter(x =>
           nonPanRulesSA.every(r => x[r.columnID]?.toString() !== '1'),
         ).length;
@@ -1118,6 +1135,24 @@ export function getYearsData({ data, years, organism, getUniqueGenotypes = false
             }, {});
 
           genotypesAndDrugsDataUniqueGenotypes[rule.key].push(...Object.keys(filteredGenotypes));
+
+          if (rule.computed) {
+            // MDR is a count of resistant classes, not a column test, and it
+            // has no determinants of its own, so it gets a count and no gene
+            // breakdown. getMarkerDrugClassData would otherwise fall back to
+            // the drugRules entry, read its null columnID and report zero.
+            const mdrCount = yearData.filter(x => isMDRByClassCount(x, organism)).length;
+            const item = {
+              ...response,
+              ...filteredGenotypes,
+              None: count - mdrCount,
+              resistantCount: mdrCount,
+              totalCount: count,
+            };
+            delete item.count;
+            genotypesAndDrugsData[rule.key].push(item);
+            return;
+          }
 
           if (rule.pansusceptible) {
             const panCount = yearData.filter(x => nonPanRulesSA.every(r => x[r.columnID]?.toString() !== '1')).length;
@@ -1142,7 +1177,9 @@ export function getYearsData({ data, years, organism, getUniqueGenotypes = false
         });
       } else if (organism === 'strepneumo') {
         calculateDrugStats(drugRulesSP);
-        const nonPanRulesSP = drugRulesSP.filter(r => !r.pansusceptible);
+        const nonPanRulesSP = drugRulesSP.filter(r => !r.pansusceptible && !r.computed);
+        // MDR: three or more resistant drug classes (March 2026 review).
+        drugStats['MDR'] = yearData.filter(x => isMDRByClassCount(x, organism)).length;
         drugStats['Pansusceptible'] = yearData.filter(x =>
           nonPanRulesSP.every(r => x[r.columnID]?.toString() !== '1'),
         ).length;
@@ -1157,6 +1194,24 @@ export function getYearsData({ data, years, organism, getUniqueGenotypes = false
             }, {});
 
           genotypesAndDrugsDataUniqueGenotypes[rule.key].push(...Object.keys(filteredGenotypes));
+
+          if (rule.computed) {
+            // MDR is a count of resistant classes, not a column test, and it
+            // has no determinants of its own, so it gets a count and no gene
+            // breakdown. getMarkerDrugClassData would otherwise fall back to
+            // the drugRules entry, read its null columnID and report zero.
+            const mdrCount = yearData.filter(x => isMDRByClassCount(x, organism)).length;
+            const item = {
+              ...response,
+              ...filteredGenotypes,
+              None: count - mdrCount,
+              resistantCount: mdrCount,
+              totalCount: count,
+            };
+            delete item.count;
+            genotypesAndDrugsData[rule.key].push(item);
+            return;
+          }
 
           if (rule.pansusceptible) {
             const panCount = yearData.filter(x => nonPanRulesSP.every(r => x[r.columnID]?.toString() !== '1')).length;
@@ -1491,8 +1546,12 @@ export function getDrugsCountriesData({ data, items, organism, type = 'country' 
         } else if (organism === 'saureus') {
           const rule = drugRulesSA.find(r => r.key === key);
           if (rule) {
-            if (rule.pansusceptible) {
-              const nonPanRules = drugRulesSA.filter(r => !r.pansusceptible);
+            if (rule.computed) {
+              // MDR: a class count, with no determinants of its own.
+              const mdrCount = itemData.filter(x => isMDRByClassCount(x, organism)).length;
+              Object.assign(drugClassData, { None: itemData.length - mdrCount, resistantCount: mdrCount });
+            } else if (rule.pansusceptible) {
+              const nonPanRules = drugRulesSA.filter(r => !r.pansusceptible && !r.computed);
               const panCount = itemData.filter(x => nonPanRules.every(r => x[r.columnID]?.toString() !== '1')).length;
               Object.assign(drugClassData, { None: panCount, resistantCount: 0 });
             } else {
@@ -1510,8 +1569,12 @@ export function getDrugsCountriesData({ data, items, organism, type = 'country' 
         } else if (organism === 'strepneumo') {
           const rule = drugRulesSP.find(r => r.key === key);
           if (rule) {
-            if (rule.pansusceptible) {
-              const nonPanRules = drugRulesSP.filter(r => !r.pansusceptible);
+            if (rule.computed) {
+              // MDR: a class count, with no determinants of its own.
+              const mdrCount = itemData.filter(x => isMDRByClassCount(x, organism)).length;
+              Object.assign(drugClassData, { None: itemData.length - mdrCount, resistantCount: mdrCount });
+            } else if (rule.pansusceptible) {
+              const nonPanRules = drugRulesSP.filter(r => !r.pansusceptible && !r.computed);
               const panCount = itemData.filter(x => nonPanRules.every(r => x[r.columnID]?.toString() !== '1')).length;
               Object.assign(drugClassData, { None: panCount, resistantCount: 0 });
             } else {
@@ -1754,8 +1817,14 @@ export function getGenotypesData({
         }
       });
     } else if (organism === 'saureus') {
-      const nonPanRulesSA = drugRulesSA.filter(r => !r.pansusceptible);
+      const nonPanRulesSA = drugRulesSA.filter(r => !r.pansusceptible && !r.computed);
       drugRulesSA.forEach(rule => {
+        if (rule.computed) {
+          // See the note in getYearsData: a class count, with no determinants.
+          response[rule.key] = genotypeData.filter(x => isMDRByClassCount(x, organism)).length;
+          return;
+        }
+
         if (rule.pansusceptible) {
           const panCount = genotypeData.filter(x => nonPanRulesSA.every(r => x[r.columnID]?.toString() !== '1')).length;
           response[rule.key] = panCount;
@@ -1784,8 +1853,14 @@ export function getGenotypesData({
         genotypesDrugClassesData[rule.key].push(drugClass);
       });
     } else if (organism === 'strepneumo') {
-      const nonPanRulesSP = drugRulesSP.filter(r => !r.pansusceptible);
+      const nonPanRulesSP = drugRulesSP.filter(r => !r.pansusceptible && !r.computed);
       drugRulesSP.forEach(rule => {
+        if (rule.computed) {
+          // See the note in getYearsData: a class count, with no determinants.
+          response[rule.key] = genotypeData.filter(x => isMDRByClassCount(x, organism)).length;
+          return;
+        }
+
         if (rule.pansusceptible) {
           const panCount = genotypeData.filter(x => nonPanRulesSP.every(r => x[r.columnID]?.toString() !== '1')).length;
           response[rule.key] = panCount;

@@ -4,7 +4,16 @@
 // AMRnet, so the answer they give matches what the rest of the dashboard
 // sees.
 
-import { drugRulesKP, drugRulesNG, drugRulesSA, drugRulesSP, drugRulesST, statKeysECOLI } from './drugClassesRules';
+import {
+  drugRulesKP,
+  drugRulesNG,
+  drugRulesSA,
+  drugRulesSP,
+  drugRulesST,
+  MDR_CLASS_THRESHOLD,
+  MDR_DRUG_CLASSES,
+  statKeysECOLI,
+} from './drugClassesRules';
 import { countQuinoloneMarkers } from './quinoloneMarkers';
 
 // Two different reasons a key is withheld, which the old single list conflated.
@@ -263,4 +272,53 @@ export function expandMarkers(value) {
     }
   }
   return out;
+}
+
+/**
+ * The drug classes a genome is resistant to, for the organisms whose MDR is a
+ * class count (S. aureus, S. pneumoniae).
+ *
+ * Built on getResistantDrugs rather than on the phenotype columns directly, so
+ * MDR agrees by construction with the per-drug numbers the rest of the
+ * dashboard shows: change a drug's rule and this follows. 'MDR' itself is in
+ * COMPOUND_FLAGS, so getResistantDrugs withholds it and there is no recursion.
+ *
+ * @param {object} genome   one row of rawOrganismData
+ * @param {string} organism AMRnet organism id
+ * @returns {Set<string>} the class names, empty for organisms with no map
+ */
+export function resistantDrugClasses(genome, organism) {
+  const classes = MDR_DRUG_CLASSES[organism];
+  if (!classes) return new Set();
+  const found = new Set();
+  for (const drug of getResistantDrugs(genome, organism)) {
+    const klass = classes[drug];
+    if (klass) found.add(klass);
+  }
+  return found;
+}
+
+/**
+ * MDR as the March 2026 review defined it: resistant to three or more drug
+ * classes. Only S. aureus and S. pneumoniae use this; every other organism
+ * either has its own published definition (S. Typhi, N. gonorrhoeae) or none
+ * agreed yet, and returns false here rather than inventing one.
+ */
+export function isMDRByClassCount(genome, organism) {
+  if (!MDR_DRUG_CLASSES[organism]) return false;
+  return resistantDrugClasses(genome, organism).size >= MDR_CLASS_THRESHOLD;
+}
+
+/**
+ * Drugs the organism scores that the class map does not place.
+ *
+ * A drug missing from the map counts towards no class, so it would quietly
+ * lower every genome's class count. This is the guard: it should be empty, and
+ * a test asserts that. It takes the scorable keys from the engine itself, so
+ * adding a drug to drugRulesSA without classing it shows up here.
+ */
+export function unclassedMDRDrugs(organism) {
+  const classes = MDR_DRUG_CLASSES[organism];
+  if (!classes) return [];
+  return [...getSupportedResistanceKeys(organism)].filter(key => !classes[key]);
 }
