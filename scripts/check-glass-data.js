@@ -3,6 +3,16 @@
  * Check GLASS data availability and save a copy to MongoDB for offline use.
  * Run: node scripts/check-glass-data.js
  *
+ * DORMANT. Nothing in the dashboard reads this any more. Its three consumers —
+ * Data Availability, Genomic vs Phenotypic and ATB Correlation — are tabs of
+ * AMR Insights, which is hidden on every deployed host (see showAmrInsights in
+ * client/src/util/env.js), and that analysis has moved to the separate
+ * antibiotic-use dashboard. The script, the /api/glass-mongodb endpoint and the
+ * amrnet_admin.glass_data collection are left in place rather than removed, so
+ * the tab still works on a local dev server and so a future release can bring
+ * it back by setting REACT_APP_SHOW_AMR_INSIGHTS=true. There is no need to
+ * re-run this to keep AMRnet current.
+ *
  * GLASS AMU/AMR is sourced ONLY from the WHO GHO OData API (direct from WHO).
  * The previous compiled CSV (scraped from the qleclerc/GLASS2022 GitHub repo,
  * itself extracted from the GLASS 2022 report PDF) was removed on data-governance
