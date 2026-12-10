@@ -314,10 +314,37 @@ export const VALIDATORS = [
     id: 'mlst-blank',
     label: 'MLST blank',
     appliesTo: 'all',
-    evaluate(row, { columns }) {
+    evaluate(row, { columns, organism }) {
+      // Only where an ST is the thing the dashboard groups by. S. Typhi groups
+      // by the Genotyphi genotype instead, and gating it on an ST would be
+      // gating it on a column the dashboard never reads — the Typhi download
+      // writes its sequence type as 'MLST ST (EnteroBase)', so 'ST' reads blank
+      // for all 14,100 genomes and this rule, left as it was, would have
+      // excluded the entire collection the first time anybody reloaded it.
+      // 'genotype-blank' covers Typhi instead.
+      if (GENOTYPE_RULES[organism] && !GENOTYPE_RULES[organism].mlst) return null;
       if (!columns.mlst) return null;
       const raw = str(readColumn(row, columns.mlst));
       return raw === '' || raw === '-ve' ? 'no MLST assigned' : null;
+    },
+  },
+  {
+    id: 'genotype-blank',
+    label: 'Genotype blank',
+    appliesTo: ['styphi'],
+    // The counterpart of 'mlst-blank' for the one collection whose lineage is
+    // not an ST. S. Typhi is grouped by its Genotyphi genotype ('H58', '4.3.1'
+    // and so on), so that is the column a genome has to carry to be placed.
+    //
+    // Untested against a real download: styphi is curated and has not been
+    // reloaded, so the column name here comes from GENOTYPE_RULES rather than
+    // from a file anybody has read. Whoever reloads Typhi should confirm it
+    // against the download before trusting the count.
+    evaluate(row, { organism }) {
+      const rule = GENOTYPE_RULES[organism];
+      if (!rule || rule.mlst) return null;
+      const raw = str(readColumn(row, rule.column));
+      return raw === '' || raw === '-ve' ? `no ${rule.column} assigned` : null;
     },
   },
   {

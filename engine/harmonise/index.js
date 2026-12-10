@@ -190,7 +190,9 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
   const source = ORGANISM_SOURCE[organism];
   const rows = rawRows.map(row => readRow(row, organism, source));
   const duplicates = findDuplicates(rows, columns);
-  const context = { columns, duplicates, maxYear: latestYear };
+  // `organism` is on the context because one rule has to know which column
+  // the dashboard actually groups by: see 'mlst-blank' and 'genotype-blank'.
+  const context = { columns, duplicates, maxYear: latestYear, organism };
 
   for (const row of rows) {
     normaliseHcColumns(row);

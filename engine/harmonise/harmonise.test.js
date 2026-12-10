@@ -807,3 +807,53 @@ describe('the names the published collections use', () => {
     assert.strictEqual(rows[0].num_resistance_classes, '');
   });
 });
+
+describe('the collections that are curated and not reloaded', () => {
+  // styphi and ngono are curated and deliberately left alone, so nothing here
+  // runs against a download — these tests exist so that whoever does reload
+  // them finds the rules already correct rather than discovering them the hard
+  // way. See docs for the Typhi travel field, which must survive any reload.
+  const run = (row, organism) => harmonise([row], { organism, maxYear: 2026 });
+  const reasons = report => report.exclusions.map(e => e.id);
+
+  it('does not ask S. Typhi for an ST, because it is grouped by genotype', () => {
+    // The trap this guards: columnsFor('styphi').mlst is 'ST', and the Typhi
+    // download writes its sequence type as 'MLST ST (EnteroBase)'. With
+    // mlst-blank applying to every organism, a reload would have found 'ST'
+    // blank in all 14,100 genomes and excluded the whole collection.
+    const { report } = run({ 'Genome ID': 'g1', Country: 'Kenya', Date: '2024', Genotype: '4.3.1.1.EA1' }, 'styphi');
+    assert.ok(!reasons(report).includes('mlst-blank'), 'mlst-blank must not fire for styphi');
+    assert.equal(report.included, 1);
+  });
+
+  it('asks S. Typhi for the genotype it is actually grouped by', () => {
+    const { report } = run({ 'Genome ID': 'g2', Country: 'Kenya', Date: '2024', Genotype: '' }, 'styphi');
+    assert.ok(reasons(report).includes('genotype-blank'), 'a Typhi genome with no genotype cannot be placed');
+    assert.equal(report.included, 0);
+  });
+
+  it('still asks N. gonorrhoeae for an ST, which is its genotype', () => {
+    const blank = run({ 'Genome ID': 'g3', Country: 'Kenya', Date: '2024', ST: '' }, 'ngono');
+    assert.ok(reasons(blank.report).includes('mlst-blank'));
+    const filled = run({ 'Genome ID': 'g4', Country: 'Kenya', Date: '2024', ST: '10241' }, 'ngono');
+    assert.equal(filled.report.included, 1);
+    assert.equal(filled.rows[0].GENOTYPE, 'ST10241');
+  });
+
+  it('does not ask N. gonorrhoeae for a Genotyphi genotype', () => {
+    const { report } = run({ 'Genome ID': 'g5', Country: 'Kenya', Date: '2024', ST: '10241' }, 'ngono');
+    assert.ok(!reasons(report).includes('genotype-blank'), 'genotype-blank is Typhi-only');
+  });
+
+  it('reads the second date and country spellings for both, as for kpneumo', () => {
+    // Today's column fix went into the Pathogenwatch map, which styphi and
+    // ngono share, so a future reload of either already benefits from it.
+    for (const organism of ['styphi', 'ngono']) {
+      const row = { 'Genome ID': 'g6', 'Collection date': '2019-05-04', country: 'Malawi', ST: '1', Genotype: '2.3.1' };
+      const { rows, report } = run(row, organism);
+      assert.equal(report.included, 1, `${organism} should read the alternative spellings`);
+      assert.equal(rows[0].COUNTRY_ONLY, 'Malawi');
+      assert.equal(rows[0].year, 2019);
+    }
+  });
+});
