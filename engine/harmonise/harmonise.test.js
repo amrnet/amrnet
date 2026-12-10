@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { amrnetId, harmonise } from './index.js';
-import { parseCollectionDate } from './rules.js';
+import { normaliseSerovar, parseCollectionDate } from './rules.js';
 import { CANONICAL, DASHBOARD_VIEW } from '../../shared/fieldNames.js';
 
 /**
@@ -106,6 +106,52 @@ describe('country rules', () => {
   it('does not double-count a blank country against three country rules', () => {
     const { report } = run([goodRow({ Country: '' })]);
     assert.equal(report.exclusions.length, 1);
+  });
+});
+
+describe('normaliseSerovar', () => {
+  const COLS = { serovar: 'Serotype' };
+  const limpo = valor => {
+    const row = { Serotype: valor };
+    normaliseSerovar(row, COLS);
+    return row.Serotype;
+  };
+
+  it("drops Enterobase's (predicted) marker", () => {
+    assert.equal(limpo('Enteritidis (predicted)'), 'Enteritidis');
+    assert.equal(limpo('Typhimurium (predicted)'), 'Typhimurium');
+  });
+
+  it('ignores how the marker is capitalised', () => {
+    // sentericaparatyphia carried both spellings, which split Paratyphi A
+    // three ways: 1,138 plain, 653 '(Predicted)' and 256 '(predicted)'.
+    assert.equal(limpo('Paratyphi A (Predicted)'), 'Paratyphi A');
+    assert.equal(limpo('Paratyphi A (predicted)'), 'Paratyphi A');
+  });
+
+  it('keeps the parentheses that belong to an antigenic formula', () => {
+    // I.(1),4,[5],12:i:- is monophasic Typhimurium: subspecies I, O antigens
+    // with O1 variably present, phase 1 'i' and no phase 2. The (1) is part of
+    // the serovar's name and only a trailing (predicted) is a marker.
+    assert.equal(limpo('I.(1),4,[5],12:i:- (predicted)'), 'I.(1),4,[5],12:i:-');
+    assert.equal(limpo('I.(1),4,[5],12:i:-'), 'I.(1),4,[5],12:i:-');
+  });
+
+  it('leaves an ordinary serovar untouched', () => {
+    assert.equal(limpo('Infantis'), 'Infantis');
+    assert.equal(limpo(''), '');
+  });
+
+  it('does nothing for an organism with no serovar column', () => {
+    const row = { Serotype: 'Enteritidis (predicted)' };
+    normaliseSerovar(row, { serovar: null });
+    assert.equal(row.Serotype, 'Enteritidis (predicted)', 'must not touch a column it was not given');
+  });
+
+  it('writes back to whichever column of a fallback list held the value', () => {
+    const row = { Primeiro: '', Segundo: 'Newport (predicted)' };
+    normaliseSerovar(row, { serovar: ['Primeiro', 'Segundo'] });
+    assert.equal(row.Segundo, 'Newport');
   });
 });
 

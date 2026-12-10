@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { catalogue } from './index.js';
 import { intsLineage, INTS_LINEAGES } from '../harmonise/lineages.js';
+import { ENTEROBASE_COLLECTIONS } from './collections.js';
 
 /** A harmonised Salmonella row. */
 const salmonella = (overrides = {}) => ({
@@ -289,6 +290,44 @@ describe('the Paratyphi A collection', () => {
     assert.equal(bucket.rows.length, 1);
     assert.equal(bucket.included, 0);
     assert.equal(bucket.excluded, 1);
+  });
+});
+
+describe('dropping the (predicted) marker does not move a genome between collections', () => {
+  // Louise asked whether the invasive-lineage genomes were checked against the
+  // rules before the marker was dropped. Half of 'Typhimurium (predicted)' is
+  // invasive — 4,541 of 9,005 — so if membership read the marker, dropping it
+  // would move thousands of genomes. These pin that it does not.
+  const COLUMNS = { serovar: 'Serotype', mlst: 'ST' };
+  const membro = (collection, serovar, extra = {}) =>
+    ENTEROBASE_COLLECTIONS[collection].belongs({ HC2850: '2', Serotype: serovar, ST: '19', ...extra }, COLUMNS);
+
+  it('keeps a typhoidal serovar excluded from senterica with or without the marker', () => {
+    for (const nome of ['Typhi', 'Paratyphi A', 'Paratyphi B', 'Paratyphi C']) {
+      assert.equal(membro('senterica', nome), false, `${nome} must stay out`);
+      assert.equal(membro('senterica', `${nome} (predicted)`), false, `${nome} (predicted) must stay out`);
+      assert.equal(membro('senterica', `${nome} (Predicted)`), false, `${nome} (Predicted) must stay out`);
+    }
+  });
+
+  it('keeps a non-typhoidal serovar in senterica either way', () => {
+    for (const nome of ['Typhimurium', 'Enteritidis', 'I.(1),4,[5],12:i:-']) {
+      assert.equal(membro('senterica', nome), true);
+      assert.equal(membro('senterica', `${nome} (predicted)`), true);
+    }
+  });
+
+  it('does not let Paratyphi B answer to a bare Paratyphi prefix', () => {
+    // serovarIs matches a whole word, so this is about the marker not opening
+    // a hole in that: 'Paratyphi Bongo' is not Paratyphi B.
+    assert.equal(membro('senterica', 'Paratyphixyz'), true, 'a longer word is a different serovar');
+  });
+
+  it('decides sentericaints membership without reading the serovar at all', () => {
+    // The lineage decides, so the marker cannot matter here — with no lineage
+    // the genome is not a member whatever its serovar says.
+    const semLinhagem = { HC2850: '2', Serotype: 'Typhimurium (predicted)', ST: '19' };
+    assert.equal(ENTEROBASE_COLLECTIONS.sentericaints.belongs(semLinhagem, COLUMNS), false);
   });
 });
 

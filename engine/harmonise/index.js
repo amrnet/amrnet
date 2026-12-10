@@ -21,7 +21,14 @@ import { genomeRow } from '../download/analyses.js';
 import { strainRow } from '../download/strains.js';
 import { CANONICAL, DASHBOARD_VIEW } from '../../shared/fieldNames.js';
 import { AMRNET_FIELDS, ORGANISM_SOURCE, columnsFor } from './columns.js';
-import { genotype, normaliseHcColumns, parseCollectionDate, readColumn, validatorsFor } from './rules.js';
+import {
+  genotype,
+  normaliseHcColumns,
+  normaliseSerovar,
+  parseCollectionDate,
+  readColumn,
+  validatorsFor,
+} from './rules.js';
 import { summarise } from './summarise.js';
 import { getCountryDisplayName } from '../../shared/countryNames.js';
 
@@ -187,6 +194,9 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
 
   for (const row of rows) {
     normaliseHcColumns(row);
+    // Before the rules run, so an exclusion reason quotes the serovar as the
+    // dashboard will show it rather than as Enterobase wrote it.
+    normaliseSerovar(row, columns);
 
     const rawCountry = str(readColumn(row, columns.country));
     const { year, month, day } = parseCollectionDate(readColumn(row, columns.collectionDate), latestYear);

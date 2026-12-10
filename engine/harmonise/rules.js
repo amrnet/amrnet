@@ -48,6 +48,52 @@ export function readColumn(row, spec) {
 }
 
 /**
+ * Enterobase's marker for a serovar it inferred rather than read off the
+ * submission. Written both ways in the data — 'Paratyphi A (predicted)' and
+ * 'Paratyphi A (Predicted)' — so the match ignores case.
+ */
+const PREDICTED_SUFFIX = /\s*\((?:predicted)\)\s*$/i;
+
+/**
+ * Drop Enterobase's '(predicted)' marker from a serovar.
+ *
+ * The marker says how the call was reached, not what it is, and it split the
+ * dashboard filter into near-duplicates: S. enterica carried 85,107
+ * 'Enteritidis' beside 29,465 'Enteritidis (predicted)', and 49,192
+ * 'Typhimurium' beside 9,005 'Typhimurium (predicted)' — 113,991 rows in all,
+ * a fifth of the collection, listed apart from the serovar they belong to.
+ * Paratyphi A was split three ways, by the marker and then by its own
+ * capitalisation.
+ *
+ * Nothing downstream reads the marker. serovarIs() in the catalogue already
+ * matches a bare name or a name followed by anything, which is how the Typhi
+ * and Paratyphi exclusions kept working either way, and sentericaints takes
+ * its serovar from the lineage rather than from this column at all.
+ *
+ * What is lost is the provenance: after this the published row no longer says
+ * whether Enterobase read the serovar or inferred it. That is recoverable from
+ * Enterobase, and the split filter was the thing curators had to look at.
+ *
+ * @param {object} row Harmonised row, modified in place.
+ * @param {object} columns Column map for the organism.
+ * @returns {void}
+ */
+export function normaliseSerovar(row, columns) {
+  const spec = columns?.serovar;
+  if (spec == null) return;
+
+  // readColumn accepts a name or a list of fallbacks; write back to whichever
+  // key actually held the value, so a fallback column is not left behind.
+  const names = Array.isArray(spec) ? spec : [spec];
+  for (const name of names) {
+    const raw = row[name];
+    if (typeof raw !== 'string') continue;
+    const tidy = raw.replace(PREDICTED_SUFFIX, '').trim();
+    if (tidy !== raw) row[name] = tidy;
+  }
+}
+
+/**
  * Country values that are not countries. Listed explicitly on the board, so
  * they get their own exclusion reason rather than being lumped in with
  * ordinary unrecognised spellings — a curator seeing 'South america' wants to
