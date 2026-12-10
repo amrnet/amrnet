@@ -45,6 +45,31 @@ describe('buildInvitationMessage', () => {
     assert.ok(convite({ expiresHours: 24 }).Content.Simple.Body.Text.Data.includes('24 hours'));
   });
 
+  it('signs off with the AMRnet the invitation is for, not always the public site', () => {
+    // An invitation to the dev dashboard that signed off with amrnet.org read
+    // as though the link pointed at the wrong place, and production has no
+    // admin area, so that signature was also a dead end.
+    const dev = convite().Content.Simple.Body.Text.Data;
+    assert.ok(dev.includes('AMRnet — https://dev.amrnet.org'));
+    assert.ok(!dev.includes('AMRnet — https://amrnet.org'));
+
+    const prod = convite({ link: 'https://amrnet.org/admin/set-password?token=t' }).Content.Simple.Body.Text.Data;
+    assert.ok(prod.includes('AMRnet — https://amrnet.org'));
+  });
+
+  it('every link in the message points at the same host', () => {
+    const m = convite();
+    for (const parte of [m.Content.Simple.Body.Text.Data, m.Content.Simple.Body.Html.Data]) {
+      const anfitrioes = new Set((parte.match(/https?:\/\/[^\s"<]+/g) || []).map(u => new URL(u).host));
+      assert.deepEqual([...anfitrioes], ['dev.amrnet.org']);
+    }
+  });
+
+  it('falls back to the public site when the link cannot be read as a URL', () => {
+    const texto = convite({ link: 'nao-e-um-url' }).Content.Simple.Body.Text.Data;
+    assert.ok(texto.includes('AMRnet — https://amrnet.org'));
+  });
+
   it('escapes HTML in a name, so a quote or angle bracket cannot break the markup', () => {
     // Not expected in a curator's name, but the name comes from the command
     // line and ends up inside an HTML document.

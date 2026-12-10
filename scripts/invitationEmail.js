@@ -38,6 +38,11 @@ const run = promisify(execFile);
  */
 export function buildInvitationMessage({ name, username, scope, link, to, from, expiresHours }) {
   const subject = 'Your AMRnet curation account';
+  // The signature points at whichever AMRnet the invitation is for, not always
+  // the public site. An invitation to the dev dashboard that signed off with
+  // amrnet.org read as if the link were the wrong one — and production has no
+  // admin area to go to, so sending anyone there would be a dead end.
+  const site = siteOf(link);
   const text = [
     `Hello ${name},`,
     '',
@@ -55,7 +60,7 @@ export function buildInvitationMessage({ name, username, scope, link, to, from, 
     'If the link has expired by the time you use it, reply to this message and',
     'a new one will be sent.',
     '',
-    'AMRnet — https://amrnet.org',
+    `AMRnet — ${site}`,
   ].join('\n');
 
   // Kept close to the plain text on purpose. A short, plain message is easier
@@ -69,7 +74,7 @@ export function buildInvitationMessage({ name, username, scope, link, to, from, 
     ' Nobody else has seen a password for this account, because none was ever created for it.</p>',
     `<p><a href="${escapeHtml(link)}">Set your password</a></p>`,
     '<p>If the link has expired by the time you use it, reply to this message and a new one will be sent.</p>',
-    '<p>AMRnet — <a href="https://amrnet.org">amrnet.org</a></p>',
+    `<p>AMRnet — <a href="${escapeHtml(site)}">${escapeHtml(site.replace(/^https?:\/\//, ''))}</a></p>`,
   ].join('');
 
   return {
@@ -77,6 +82,20 @@ export function buildInvitationMessage({ name, username, scope, link, to, from, 
     Destination: { ToAddresses: [to] },
     Content: { Simple: { Subject: { Data: subject }, Body: { Text: { Data: text }, Html: { Data: html } } } },
   };
+}
+
+/**
+ * The site an invitation belongs to, taken from the link itself.
+ *
+ * @param {string} link The invitation link.
+ * @returns {string} Its origin, or the public site if the link cannot be read.
+ */
+function siteOf(link) {
+  try {
+    return new URL(String(link)).origin;
+  } catch {
+    return 'https://amrnet.org';
+  }
 }
 
 /** @param {string} value Text to place in HTML. @returns {string} Escaped. */
