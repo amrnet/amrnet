@@ -4,14 +4,7 @@
 // AMRnet, so the answer they give matches what the rest of the dashboard
 // sees.
 
-import {
-  drugRulesKP,
-  drugRulesNG,
-  drugRulesSA,
-  drugRulesSP,
-  drugRulesST,
-  statKeysECOLI,
-} from './drugClassesRules';
+import { drugRulesKP, drugRulesNG, drugRulesSA, drugRulesSP, drugRulesST, statKeysECOLI } from './drugClassesRules';
 import { countQuinoloneMarkers } from './quinoloneMarkers';
 
 // Two different reasons a key is withheld, which the old single list conflated.
@@ -19,14 +12,7 @@ import { countQuinoloneMarkers } from './quinoloneMarkers';
 // COMPOUND_FLAGS are not drugs at all — they are summary verdicts over several
 // drugs (MDR, XDR) or over the absence of any (Pansusceptible, Susceptible), or
 // a lineage (H58). Nothing can ever ask for them as a drug.
-export const COMPOUND_FLAGS = [
-  'MDR',
-  'XDR',
-  'Pansusceptible',
-  'Susceptible',
-  'Susceptible to cat I/II drugs',
-  'H58',
-];
+export const COMPOUND_FLAGS = ['MDR', 'XDR', 'Pansusceptible', 'Susceptible', 'Susceptible to cat I/II drugs', 'H58'];
 
 // NESTED_DRUG_KEYS are real, computable resistance calls that sit inside
 // another key: 'Ciprofloxacin R' is a subset of 'Ciprofloxacin NS', and
@@ -149,9 +135,7 @@ export function getResistantDrugs(genome, organism, { includeNested = false } = 
 
             // Exclude specific genes from marker counting
             if (rule.excludeGenes?.length) {
-              const remainingGenes = genes.filter(
-                gene => !rule.excludeGenes.includes(gene)
-              );
+              const remainingGenes = genes.filter(gene => !rule.excludeGenes.includes(gene));
 
               return remainingGenes.length > 0;
             }
@@ -234,4 +218,49 @@ export function getSupportedResistanceKeys(organism, { includeNested = false } =
   }
 
   return keys;
+}
+
+/**
+ * The determinants a genome carries, with PAARSNP's compound calls expanded.
+ *
+ * PAARSNP writes two substitutions in one gene as a single token —
+ * `gyrA_S84L/S85P` — while the marker rules list substitutions one by one.
+ * Compared exactly, such a token matches nothing, and the genome is dropped
+ * from the determinant composition view even though both of its substitutions
+ * are ones the rules know. Measured on the published collections: 6,827
+ * S. aureus variant occurrences and 63 S. pneumoniae ones, led by
+ * `gyrA_S84L/S85P` (1,855) and `grlA_S80F/E84K` (1,268). Splitting each
+ * compound and re-attaching the gene name recovers both parts; checked against
+ * the rules, every compound in the S. aureus data except the `dfrB_*` ones
+ * expands to substitutions the rules already list.
+ *
+ * The original token is kept as well, so a rule that spells a compound out in
+ * full still matches.
+ *
+ * This only affects which determinant a resistant genome is attributed to. The
+ * phenotype totals come from the PAARSNP phenotype columns and are untouched.
+ *
+ * @param {string} value An `Acquired` or `Variants` field.
+ * @returns {string[]} The determinants, compounds expanded.
+ */
+export function expandMarkers(value) {
+  if (typeof value !== 'string' || value === '') return [];
+  const out = [];
+  for (const raw of value.split(',')) {
+    const token = raw.trim();
+    if (token === '') continue;
+    out.push(token);
+    if (!token.includes('/')) continue;
+    const match = /^([A-Za-z0-9]+)_(.+)$/.exec(token);
+    if (!match) continue;
+    const [, gene, rest] = match;
+    for (const part of rest.split('/')) {
+      const piece = part.trim();
+      if (piece === '') continue;
+      // A part that already names its own gene is left alone; the rest take the
+      // gene from the front of the compound.
+      out.push(piece.includes('_') ? piece : `${gene}_${piece}`);
+    }
+  }
+  return out;
 }

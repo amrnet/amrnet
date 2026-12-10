@@ -1895,7 +1895,11 @@ export const markerRulesSP = {
       'parE_P454S',
     ],
   },
-  Kanamycin: { acquired: ['aph_3prime_III_1'], variants: [] },
+  // Both spellings: the rule was written 'aph_3prime_III_1' and the data says
+  // "aph_3'_III_1", so Kanamycin matched none of the 498 S. pneumoniae genomes
+  // that carry the gene. Keeping the old spelling too, in case a future
+  // download writes it that way.
+  Kanamycin: { acquired: ["aph_3'_III_1", 'aph_3prime_III_1'], variants: [] },
   Linezolid: { acquired: [], variants: [] },
   Tetracycline: {
     acquired: [

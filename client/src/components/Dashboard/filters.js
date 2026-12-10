@@ -38,6 +38,7 @@ import {
 } from '../../util/drugClassesRules';
 import { drugsSA, drugsSP, markersDrugsKP, markersDrugsSH } from '../../util/drugs';
 import { countQuinoloneMarkers, extractQuinoloneMarkers } from '../../util/quinoloneMarkers';
+import { expandMarkers } from '../../util/resistance';
 import { amrLikeOrganisms } from '../../util/organismsCards';
 
 /**
@@ -2438,8 +2439,8 @@ function getSAMarkerGatedData(data, rule) {
   if (!hasMarkersSA) return phenotypeResistant;
 
   return phenotypeResistant.filter(x => {
-    const acq = x.Acquired ? x.Acquired.split(',').map(s => s.trim()) : [];
-    const vrt = x.Variants ? x.Variants.split(',').map(s => s.trim()) : [];
+    const acq = expandMarkers(x.Acquired);
+    const vrt = expandMarkers(x.Variants);
     return saMarkers.acquired.some(g => acq.includes(g)) || saMarkers.variants.some(v => vrt.includes(v));
   });
 }
@@ -2460,16 +2461,8 @@ function getMarkerDrugClassData({ drugKey, dataToFilter, markerRules, fallbackDr
   let resistantCount = 0;
 
   dataToFilter.forEach(record => {
-    const acquiredGenes = record.Acquired
-      ? record.Acquired.split(',')
-          .map(s => s.trim())
-          .filter(Boolean)
-      : [];
-    const variantsList = record.Variants
-      ? record.Variants.split(',')
-          .map(s => s.trim())
-          .filter(Boolean)
-      : [];
+    const acquiredGenes = expandMarkers(record.Acquired);
+    const variantsList = expandMarkers(record.Variants);
 
     let isResistant = false;
 
