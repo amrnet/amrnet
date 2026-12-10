@@ -1016,6 +1016,39 @@ export function parsePaarsnp(report, details, genome) {
 }
 
 /**
+ * A substitution: a residue, its position, and what replaced it — `S84L`,
+ * `D87G`, or the lowercase `a2062g` of a ribosomal base. Anchored so it has to
+ * begin a part of the name, or `cat_pC194` would look like one.
+ */
+const SUBSTITUTION = /(^|[_/])[A-Za-z]\d+[A-Za-z](\b|[_/]|$)/;
+
+/** An insertion, deletion, truncation or promoter change, named as such. */
+const CHANGE = /(^|_)(ins|insert|del|dup|promoter|trunc|fs)/i;
+
+/**
+ * Whether a determinant is a mutation rather than an acquired gene.
+ *
+ * This used to ask whether the name contained an underscore, which is true of
+ * `gyrA_S84L` and worked for S. Typhi and N. gonorrhoeae, whose acquired genes
+ * are written `blaTEM-1D` and `mefA`. It is also true of S. pneumoniae's gene
+ * names — `tetM_12`, `mefA_10`, `cat_pC194`, `aph_3'_III_1` — so every
+ * acquired gene it has landed in `Variants`, and `Acquired` held only the
+ * handful without one. The published collection splits them correctly, and the
+ * dashboard reads `Acquired` for the AMR marker plots, so kanamycin had no
+ * marker at all: its determinant is `aph_3'_III_1`, in 477 of the 509
+ * kanamycin-resistant genomes.
+ *
+ * What a mutation actually looks like is the change written after the gene, so
+ * that is what this asks.
+ *
+ * @param {string} determinant One determinant, as PAARSNP names it.
+ * @returns {boolean} True when it describes a change rather than a gene.
+ */
+function isVariant(determinant) {
+  return SUBSTITUTION.test(determinant) || CHANGE.test(determinant);
+}
+
+/**
  * PAARSNP determinants: the genes and mutations behind the phenotypes.
  *
  * The published collections keep these apart — S. aureus has `Acquired`
@@ -1038,9 +1071,7 @@ export function parsePaarsnpSnpsGenes(report, details, genome) {
   if (column >= 0) {
     for (const cells of table.rows) {
       for (const found of determinants(cells[column])) {
-        // `gyrA_S84L`, `mtrR_promoter_a-57del`, `penA_ins346D/A501V/P551S`:
-        // a gene, an underscore, and what changed in it.
-        if (/_/.test(found)) variants.add(found);
+        if (isVariant(found)) variants.add(found);
         else acquired.add(found);
       }
     }

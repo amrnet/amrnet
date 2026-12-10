@@ -676,6 +676,58 @@ describe('parsePaarsnpSnpsGenes', () => {
   });
 });
 
+describe('isVariant, through parsePaarsnpSnpsGenes', () => {
+  // The determinants are what PAARSNP names them; only the split is tested.
+  const relatorio = nomes => ({
+    AMR: {
+      subsections: [
+        {
+          title: 'PAARSNP AMR',
+          tables: [
+            {
+              headers: ['Agent', 'Inferred resistance', 'Known determinants'],
+              rows: [['Erythromycin', 'Resistant', nomes.join(',')]],
+            },
+          ],
+        },
+      ],
+    },
+  });
+  const dividir = nomes => {
+    const row = parsePaarsnpSnpsGenes(relatorio(nomes), {}, GENOME);
+    return { acquired: row.Acquired.split(',').filter(Boolean), variants: row.Variants.split(',').filter(Boolean) };
+  };
+
+  it('keeps an acquired gene whose own name carries underscores out of Variants', () => {
+    // The whole reason this rule changed. S. pneumoniae writes its genes this
+    // way, and asking whether the name had an underscore put every one of them
+    // in Variants — so the AMR marker plots had no kanamycin marker, though
+    // aph_3'_III_1 is in 477 of the 509 kanamycin-resistant genomes.
+    const { acquired, variants } = dividir(["aph_3'_III_1", 'tetM_12', 'mefA_10', 'cat_pC194', 'ermB']);
+    assert.deepEqual(acquired.sort(), ["aph_3'_III_1", 'cat_pC194', 'ermB', 'mefA_10', 'tetM_12'].sort());
+    assert.deepEqual(variants, []);
+  });
+
+  it('still reads a substitution as a mutation', () => {
+    const { acquired, variants } = dividir(['gyrA_S81F', 'folA_I100L', 'parE_D435N', '23S_rRNA_a2062g']);
+    assert.deepEqual(variants.sort(), ['23S_rRNA_a2062g', 'folA_I100L', 'gyrA_S81F', 'parE_D435N'].sort());
+    assert.deepEqual(acquired, []);
+  });
+
+  it('reads an insertion, deletion or promoter change as a mutation', () => {
+    const { variants } = dividir(['folP_aa_insert_57-70', 'mtrR_promoter_a-57del', 'penA_ins346D/A501V/P551S']);
+    assert.equal(variants.length, 3);
+  });
+
+  it('does not mistake a plasmid or allele number for a substitution', () => {
+    // cat_pC194 ends in digits with a letter before them, and tetM_2 is a
+    // bare allele number; neither says anything changed.
+    const { acquired, variants } = dividir(['cat_pC194', 'tetM_2', "aac_6'_Ie_aph_2''_Ia", 'blaTEM-1D']);
+    assert.equal(variants.length, 0);
+    assert.equal(acquired.length, 4);
+  });
+});
+
 describe('parseGenotyphi', () => {
   it('reads the genotype, which is what the S. Typhi dashboard groups by', () => {
     assert.equal(parseGenotyphi(STYPHI, {}, GENOME).Genotype, '4.3.1.1.EA1');
