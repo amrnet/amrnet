@@ -11,8 +11,11 @@ const DB_NAME = 'amrnetdb';
 // serotype column and every AMR column, and again for the S. pneumoniae
 // reload that turned the PAARSNP phenotype words into the 0/1 flag — a cached
 // browser would otherwise still hold 'Resistant' where the rules look for 1,
-// and read every drug as 0% and Pansusceptible as 100%.
-const DB_VERSION = 41;
+// and read every drug as 0% and Pansusceptible as 100%. Bumped again for the
+// S. aureus and K. pneumoniae reload: S. aureus now counts inducible
+// clindamycin resistance as resistant, and K. pneumoniae gained
+// num_resistance_classes, which Pansusceptible and the convergence plot read.
+const DB_VERSION = 42;
 
 // List of all stores used by the app
 const OBJECT_STORES = [
