@@ -22,7 +22,13 @@ const DB_NAME = 'amrnetdb';
 // '(predicted)' marker from the serovar: a cached browser would still
 // offer 'Enteritidis' and 'Enteritidis (predicted)' as separate filter
 // entries, and Paratyphi A as three.
-const DB_VERSION = 44;
+//
+// Bumped again for the reload that follows reading the other spellings of
+// collection date and country: K. pneumoniae, S. aureus and S. pneumoniae all
+// gained genomes, and S. aureus and K. pneumoniae had already grown from their
+// completed downloads. A browser that has visited keeps serving the old counts
+// until this number moves, so the growth is invisible without it.
+const DB_VERSION = 45;
 
 // List of all stores used by the app
 const OBJECT_STORES = [
