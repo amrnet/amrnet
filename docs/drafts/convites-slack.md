@@ -4,10 +4,20 @@
 password on that account, so it is a credential. One link per person, and only
 to that person.
 
-The links expire **Sunday 13 December, 03:45 UTC**. Each works once. If someone
-misses the window, ask for a fresh one rather than reusing a link.
+The links expire **Sunday 13 December, 10:49 UTC** (`ltest`: 04:02). Each works
+once. If someone misses the window, ask for a fresh one rather than reusing a
+link.
 
 Paste each person's own link where `<LINK>` is.
+
+**Check the link has `/#/` in it before sending.** It must read
+
+    https://dev.amrnet.org/#/admin/set-password?token=...
+
+The first batch went out without the `#`, and every one of them opened the
+AMRnet home page instead of the invitation — the dashboard is a HashRouter, so
+a path without the hash never reaches the router. The tokens were fine. If you
+still have an old link, insert `/#` after `dev.amrnet.org` and it works.
 
 ---
 
