@@ -27,7 +27,7 @@ const goodRow = (overrides = {}) => {
     Country: 'United Kingdom',
     Collection_date: '2024-06-15',
     MLST_Achtman: '313',
-    'Serotype': 'Typhimurium',
+    Serotype: 'Typhimurium',
     'Lab Contact': 'Example Lab',
     ...overrides,
   };
@@ -121,7 +121,7 @@ describe('MLST and serovar rules', () => {
 
   it('excludes the SISTR1 values the board lists as unusable', () => {
     const values = ['-ve', 'NA', 'ND', '-:-:-', 'IIIb 8:r:z', 'IIIb 38:r:z:[z57]'];
-    const rows = values.map((v, i) => goodRow({ 'Serotype': v, Sample_accessions: `S${i}` }));
+    const rows = values.map((v, i) => goodRow({ Serotype: v, Sample_accessions: `S${i}` }));
     const { report } = run(rows);
     assert.equal(report.exclusions.find(e => e.id === 'serovar-invalid').count, values.length);
   });
@@ -684,5 +684,38 @@ describe('the dry-run report', () => {
   it('refuses an unknown organism rather than guessing a column map', () => {
     assert.throws(() => harmonise([], { organism: 'nosuchbug' }), /unknown organism/);
     assert.throws(() => harmonise([]), /organism is required/);
+  });
+});
+
+describe('the names the published collections use', () => {
+  it('publishes the resistance class count under the name the client reads', () => {
+    // engine/download/analyses.js writes Pathogenwatch's CSV header,
+    // resistance_class_count, and says the rename belongs to this stage.
+    // Kleborate's own module calls it num_resistance_classes, and the
+    // K. pneumoniae dashboard reads that name for Pansusceptible, the
+    // pansusceptible share by year and by genotype, the mean resistance
+    // classes, and the convergence plot's resistance axis.
+    const { rows } = harmonise([{ Name: 'g1', Country: 'Kenya', Date: '2019-01-01', resistance_class_count: '4' }], {
+      organism: 'kpneumo',
+    });
+    assert.equal(rows[0].num_resistance_classes, '4');
+    assert.ok(!('resistance_class_count' in rows[0]), 'the CSV name should not be published alongside it');
+  });
+
+  it('keeps a count of zero, which is what pansusceptible is read from', () => {
+    const { rows } = harmonise([{ Name: 'g2', Country: 'Kenya', Date: '2019-01-01', resistance_class_count: '0' }], {
+      organism: 'kpneumo',
+    });
+    // filters.js compares with === '0', so the string has to survive.
+    assert.strictEqual(rows[0].num_resistance_classes, '0');
+  });
+
+  it('leaves a genome Kleborate never ran on blank rather than calling it zero', () => {
+    // QC-failed assemblies carry no Kleborate output at all. Blank means
+    // unknown, not pansusceptible, and must not be read as no resistance.
+    const { rows } = harmonise([{ Name: 'g3', Country: 'Kenya', Date: '2019-01-01', resistance_class_count: '' }], {
+      organism: 'kpneumo',
+    });
+    assert.strictEqual(rows[0].num_resistance_classes, '');
   });
 });

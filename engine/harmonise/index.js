@@ -148,6 +148,29 @@ function findDuplicates(rows, columns) {
  * @param {number} [options.maxYear] Latest plausible collection year.
  * @returns {{rows: object[], report: object}} Cleaned rows and the dry-run report.
  */
+/**
+ * Names the published collections use, where they differ from the ones the
+ * download stage writes.
+ *
+ * engine/download/analyses.js deliberately writes Pathogenwatch's own CSV
+ * header, because that is what the published collections were built from, and
+ * says the handful that differ are renamed here. This one never was.
+ *
+ * Kleborate's own module returns the count as `num_resistance_classes`; only
+ * the CSV download calls it `resistance_class_count`. The K. pneumoniae
+ * dashboard reads Kleborate's name in five places — Pansusceptible, the
+ * pansusceptible share by year and by genotype, the mean number of resistance
+ * classes, and the convergence plot's resistance axis — so without this the
+ * column is absent and all five read a genome as having no resistance at all.
+ *
+ * The count itself is not renamed to match the published values, because those
+ * cannot be matched: for the same `Bla_chr` and `Omp_mutations` state the
+ * published collection is variously one higher, two higher, equal and one
+ * lower than Kleborate's rule, which is why resistanceCounts follows Kleborate
+ * instead. See the note on `Bla_chr` in engine/download/analyses.js.
+ */
+const PUBLISHED_NAMES = { resistance_class_count: 'num_resistance_classes' };
+
 export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {}) {
   if (!organism) {
     throw new Error('harmonise: an organism is required');
@@ -187,6 +210,12 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
     row.amrnet_exclusions = failures;
 
     // Fields the dashboard reads.
+    for (const [written, published] of Object.entries(PUBLISHED_NAMES)) {
+      if (written in row) {
+        row[published] = row[written];
+        delete row[written];
+      }
+    }
     row[AMRNET_FIELDS.country] = rawCountry === '' ? '' : getCountryDisplayName(rawCountry);
     row[AMRNET_FIELDS.date] = year;
     row[AMRNET_FIELDS.genotype] = genotype(organism, row, columns);
