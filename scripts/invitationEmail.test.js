@@ -34,10 +34,13 @@ describe('buildInvitationMessage', () => {
   });
 
   it('tells the curator who they are and what they curate', () => {
-    const texto = convite().Content.Simple.Body.Text.Data;
+    const m = convite();
+    const texto = m.Content.Simple.Body.Text.Data;
     assert.ok(texto.includes('ncouto'));
-    assert.ok(texto.includes('S. aureus, S. pneumoniae'));
     assert.ok(texto.includes('Natacha Couto'));
+    // The label is Louise's wording, pinned here so it is not quietly reworded.
+    assert.ok(texto.includes('You curate the DB: S. aureus, S. pneumoniae'));
+    assert.ok(m.Content.Simple.Body.Html.Data.includes('You curate the DB:'));
   });
 
   it('says how long the link lasts, using the configured value', () => {
