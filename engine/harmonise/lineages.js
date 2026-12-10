@@ -56,9 +56,18 @@ export function intsLineage(row) {
   if (hc150 === null) return null;
   const hc50 = clusterId(row?.HC50);
 
+  // HC50 is a tiebreak, not a requirement. docs/sentericaints.rst defines
+  // iTYM ST313-L2 as HC150=728 *and* HC50=728, and that rule is honoured when
+  // the column is there. But the published sentericaints collection carries no
+  // HC50 column at all, and across its 3,535 ST313-L2 genomes HC150=728 maps
+  // to that lineage one-to-one. Requiring HC50 unconditionally would label
+  // none of them. So: apply the tiebreak when the row has an HC50, and fall
+  // back to HC150 alone when it does not, recording that it was unavailable.
+  const hc50Known = hc50 !== null;
+
   for (const lineage of INTS_LINEAGES) {
     if (lineage.hc150 !== hc150) continue;
-    if (lineage.hc50 !== undefined && lineage.hc50 !== hc50) continue;
+    if (lineage.hc50 !== undefined && hc50Known && lineage.hc50 !== hc50) continue;
     return lineage.name;
   }
   return null;

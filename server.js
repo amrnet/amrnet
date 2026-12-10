@@ -69,7 +69,10 @@ app.use(function (req, res, next) {
 // the WHO data terms (https://www.who.int/about/policies/publishing/data-policy/terms-and-conditions).
 // GLASS AMU/AMR is now sourced only from the WHO GHO OData API via /api/gho/:indicator.
 
-// GLASS data from MongoDB (populated by scripts/check-glass-data.js)
+// GLASS data from MongoDB (populated by scripts/check-glass-data.js).
+// Dormant: its only callers are AMR Insights tabs, hidden on every deployed
+// host now that the analysis lives in the separate antibiotic-use dashboard.
+// Kept so the tab still works on a local dev server.
 app.get('/api/glass-mongodb', async (req, res) => {
   try {
     const client = await connectDB();

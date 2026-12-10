@@ -31,6 +31,7 @@ export const ORGANISM_COLLECTIONS = {
   shige: { dbName: 'shige', collectionName: 'amrnetdb_shige' },
   senterica: { dbName: 'senterica', collectionName: 'amrnetdb_senterica' },
   sentericaints: { dbName: 'sentericaints', collectionName: 'amrnetdb_ints' },
+  sentericaparatyphia: { dbName: 'sentericaparatyphia', collectionName: 'amrnetdb_spa' },
   unr: { dbName: 'unr', collectionName: 'unr' },
   saureus: { dbName: 'saureus', collectionName: 'amrnetdb_saureus' },
   strepneumo: { dbName: 'strepneumo', collectionName: 'amrnetdb_spneumo' },

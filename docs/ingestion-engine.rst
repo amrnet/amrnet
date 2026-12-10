@@ -353,6 +353,119 @@ Before reusing this code
    ``AMRNET_ADMIN_KEY`` are read from the environment with no default, and the
    application fails closed when they are unset.
 
+Output field names
+------------------
+
+.. danger::
+
+   The names the engine writes are **not** the names the published collections
+   use, and publishing before this is reconciled would hide every genome it
+   wrote. Checked against the live collections on 2026-12-08:
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Engine writes
+        - Published collections hold
+      * - ``amrnet_dashboard_view: 'Include' | 'Exclude'``
+        - ``dashboard view: 'include' | 'exclude'`` — a space, and lower case
+      * - ``amrnet_id`` everywhere
+        - ``amrnet_id`` in the five Enterobase collections, ``Amrnet_id`` in
+          styphi, kpneumo, ngono and strepneumo, and **no id at all** in
+          saureus
+      * - ``NAME`` everywhere
+        - ``NAME`` in the Pathogenwatch collections, ``Name`` in the
+          Enterobase ones
+      * - ``LINEAGE``
+        - no such field; the lineage label lives in ``GENOTYPE``, and the
+          clustering columns are ``LINcode`` (E. coli, Shigella) or
+          ``lincode`` (kpneumo)
+      * - ``HC150``, ``HC2850`` (the ``d`` prefix rewritten)
+        - ``HC_d150``, ``HC_d200``, ``HC_d2850``, ``HC_d400`` — the ``d`` kept
+      * - ``year``, ``month``, ``day``, ``collection``, ``unique_sample``,
+          ``amrnet_exclusions``
+        - absent from every published collection
+
+   Every API query filters on ``{'dashboard view': 'include'}``
+   (``routes/api/optimized.js``, ``aggregations.js``, ``publicApi.js``), so a
+   published document without that exact field and value is invisible to the
+   dashboard.
+
+   ``COUNTRY_ONLY``, ``DATE`` and ``GENOTYPE`` do match, which is why those
+   three renames are the ones already documented.
+
+   The live data also carries its own versioning — ``amrnet_version``,
+   ``amrnetdb_version``, ``amrnetdb_date`` — which the ``releases`` collection
+   duplicates in a different place rather than reading.
+
+.. note::
+
+   ``sentericaints`` is where this was easiest to confirm. Its ``GENOTYPE``
+   holds exactly the seven published lineage names and nothing else, and
+   ``HC_d150`` maps to them one-to-one: 48 → iTYM ST19-L4 (28,976 genomes),
+   305 → ST19-L1 (12,022), 728 → ST313-L2 (3,535), 1547 → ST19-L3 (1,568),
+   2452 → iENT WAC (588), 12675 → iENT CEAC (530). There is no ``HC50``
+   column, so ``intsLineage`` applies the documented HC50 tiebreak only when
+   the column is present — see ``engine/harmonise/lineages.js``.
+
+Resistance phenotypes
+---------------------
+
+.. container:: justify-text
+
+   Pathogenwatch's PAARSNP analysis reports an inferred phenotype per agent as
+   a word. Every published AMRnet collection stores ``1`` and ``0`` instead,
+   and the dashboard rules compare against the number, so
+   ``engine/download/analyses.js`` maps the word as it reads the report. The
+   organisms this applies to are the ones with a PAARSNP library:
+   *S.* Typhi, *N. gonorrhoeae*, *S. aureus* and *S. pneumoniae*.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - PAARSNP reports
+        - AMRnet stores
+        - Why
+      * - ``Resistant``
+        - ``1``
+        - A resistance determinant is present.
+      * - ``Inducible``
+        - ``1``
+        - *S. aureus* inducible clindamycin resistance — the *erm*-mediated
+          MLSb phenotype a D-test detects. CLSI and IDSA both say to report it
+          as clindamycin resistant, because clindamycin therapy selects for
+          the constitutive phenotype and treatment fails. See
+          :doc:`saureus`.
+      * - ``Intermediate``
+        - ``0``
+        - A curated effect in the Pathogenwatch library, assigned where the
+          evidence puts an isolate between susceptible and resistant. Counted
+          as not resistant: AMRnet's curators weighed it against ``Inducible``
+          in December 2026 and kept it susceptible, which is also what AMRnet
+          has always published. See :doc:`strepneumo`.
+      * - ``None``
+        - ``0``
+        - No determinant for that agent.
+
+   The library's own vocabulary is narrower than the report's: ``RESISTANT``,
+   ``INTERMEDIATE`` and ``INTERMEDIATE_ADDITIVE`` are the only effects
+   `FORMAT.md <https://github.com/pathogenwatch/amr-libraries/blob/main/FORMAT.md>`_
+   defines, and ``INTERMEDIATE_ADDITIVE`` means intermediate when one member of
+   a mechanism is present and full resistance when all are. The per-organism
+   libraries are public — *S. pneumoniae* is
+   `1313.toml <https://github.com/pathogenwatch/amr-libraries/blob/main/1313.toml>`_,
+   *S. aureus* ``1280.toml`` — and list both the agents each organism is called
+   for and the determinant behind every call.
+
+.. warning::
+
+   β-lactam columns for *S. pneumoniae* are **not** phenotype words and are not
+   mapped. ``Penicillin``, ``Amoxicillin``, ``Cefotaxime``, ``Ceftriaxone``,
+   ``Cefuroxime`` and ``Meropenem`` come from the separate PBP analysis as
+   predicted MICs — ``'<= 0.03'``, ``'= 0.25'``, ``'= 2'`` — read by
+   ``parseSpnPbpAmr``. Nothing in the dashboard interprets them yet, and the
+   published collection does not carry them.
+
 Open decisions
 --------------
 

@@ -37,6 +37,8 @@
  */
 
 import { collectionFor } from '../../shared/organismCollections.js';
+import { CANONICAL, DASHBOARD_VIEW } from '../../shared/fieldNames.js';
+import { CURRENT, versionStamp } from '../../config/dataVersion.js';
 import {
   ensureReleaseIndexes,
   listReleases,
@@ -110,7 +112,10 @@ async function copyOver(db, from, to) {
  * @param {number} [options.keep] Superseded versions to retain.
  * @returns {Promise<object>} The recorded release.
  */
-export async function publish(client, { organism, rows, publishedBy, artifact = null, keep = KEEP_VERSIONS } = {}) {
+export async function publish(
+  client,
+  { organism, rows, publishedBy, artifact = null, keep = KEEP_VERSIONS, dataVersion = CURRENT, date } = {},
+) {
   if (!organism) throw new Error('publish: an organism is required');
   if (!Array.isArray(rows)) throw new Error('publish: rows must be an array');
   if (!publishedBy) throw new Error('publish: publishedBy is required, so the history says who did it');
@@ -120,8 +125,14 @@ export async function publish(client, { organism, rows, publishedBy, artifact = 
 
   await ensureReleaseIndexes(client);
 
-  const included = rows.filter(row => row.amrnet_dashboard_view !== 'Exclude');
+  const included = rows.filter(row => row[CANONICAL.dashboardView] !== DASHBOARD_VIEW.exclude);
   const excluded = rows.length - included.length;
+
+  // Stamp every document with the version that wrote it. The release record
+  // below carries the same stamp, so a figure that looks wrong on the
+  // dashboard leads back to the run, and the run to its artifact.
+  const stamp = versionStamp({ version: dataVersion, date });
+  for (const row of included) Object.assign(row, stamp);
   const version = await nextVersion(client, organism);
   const previous = await liveRelease(client, organism);
 
@@ -170,6 +181,9 @@ export async function publish(client, { organism, rows, publishedBy, artifact = 
     included: included.length,
     excluded,
     artifact,
+    // Same stamp as the documents this release wrote.
+    dataVersion,
+    amrnetdb_date: stamp.amrnetdb_date,
   });
 
   await prune(client, organism, keep);

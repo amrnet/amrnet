@@ -2,8 +2,33 @@ import * as compressJson from 'compress-json';
 import { IDBPDatabase, openDB } from 'idb';
 
 const DB_NAME = 'amrnetdb';
-// Bump version when schema changes (e.g., new indexes)
-const DB_VERSION = 39;
+// Bump version when the schema changes (e.g. new indexes) — and after a data
+// reload, because nothing else invalidates this cache. It stores whole
+// genome records and never compares them against amrnetdb_version or
+// amrnetdb_date, so a browser that has visited before keeps serving the
+// previous release's numbers until this number moves. Bumped for the
+// December 2026 Enterobase reload, which changed the Pathovar spelling, the
+// serotype column and every AMR column, and again for the S. pneumoniae
+// reload that turned the PAARSNP phenotype words into the 0/1 flag — a cached
+// browser would otherwise still hold 'Resistant' where the rules look for 1,
+// and read every drug as 0% and Pansusceptible as 100%. Bumped again for the
+// S. aureus and K. pneumoniae reload: S. aureus now counts inducible
+// clindamycin resistance as resistant, and K. pneumoniae gained
+// num_resistance_classes, which Pansusceptible and the convergence plot read.
+// Bumped again because the determinant split was corrected: the acquired
+// genes of both organisms had been landing in Variants, so a cached browser
+// would still show no kanamycin marker for S. pneumoniae.
+// Bumped again for the Salmonella reload that drops Enterobase's
+// '(predicted)' marker from the serovar: a cached browser would still
+// offer 'Enteritidis' and 'Enteritidis (predicted)' as separate filter
+// entries, and Paratyphi A as three.
+//
+// Bumped again for the reload that follows reading the other spellings of
+// collection date and country: K. pneumoniae, S. aureus and S. pneumoniae all
+// gained genomes, and S. aureus and K. pneumoniae had already grown from their
+// completed downloads. A browser that has visited keeps serving the old counts
+// until this number moves, so the growth is invisible without it.
+const DB_VERSION = 45;
 
 // List of all stores used by the app
 const OBJECT_STORES = [
@@ -101,8 +126,16 @@ export const initDB = async () => {
 
         // Base organism stores that benefit from a DATE index for range queries
         const ORGANISM_STORES = new Set([
-          'styphi', 'kpneumo', 'ngono', 'ecoli', 'decoli',
-          'shige', 'senterica', 'sentericaints', 'saureus', 'strepneumo',
+          'styphi',
+          'kpneumo',
+          'ngono',
+          'ecoli',
+          'decoli',
+          'shige',
+          'senterica',
+          'sentericaints',
+          'saureus',
+          'strepneumo',
         ]);
 
         // Recreate object stores with the updated schema
@@ -262,7 +295,9 @@ export const bulkAddItems = async (storeName: string, items: any, clearStore: bo
       }
     }
 
-    console.info(`bulkAddItems summary for store ${storeName}: attempted=${successCount + failureCount}, success=${successCount}, failure=${failureCount}`);
+    console.info(
+      `bulkAddItems summary for store ${storeName}: attempted=${successCount + failureCount}, success=${successCount}, failure=${failureCount}`,
+    );
   } catch (error) {
     console.error(`Error bulk adding items to ${storeName}:`, error);
   }

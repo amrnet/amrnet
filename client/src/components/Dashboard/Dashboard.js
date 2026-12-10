@@ -116,7 +116,7 @@ import {
   markersDrugsKP,
   markersDrugsSH,
 } from '../../util/drugs';
-import { isProduction } from '../../util/env';
+import { isProduction, showAmrInsights } from '../../util/env';
 import { shigeGenotypeLabel } from '../../util/shigeLincode';
 import { getContinentGraphCard } from '../../util/graphCards';
 import { DEV_ONLY_ORGANISMS } from '../../util/organismsCards';
@@ -420,8 +420,8 @@ export const DashboardPage = () => {
 
       // pathovar and serotype
       if (['sentericaints'].includes(organism)) {
-        if (x.seqsero2 && x.seqsero2 !== '') {
-          pathovarSet.add(x.seqsero2);
+        if (x.Serotype && x.Serotype !== '') {
+          pathovarSet.add(x.Serotype);
         }
       }
       if (['ecoli', 'shige', 'decoli'].includes(organism)) {
@@ -430,8 +430,8 @@ export const DashboardPage = () => {
         }
       }
       if (['senterica'].includes(organism)) {
-        if (x.seqsero2 && x.seqsero2 !== '') {
-          pathovarSet.add(x.seqsero2);
+        if (x.Serotype && x.Serotype !== '') {
+          pathovarSet.add(x.Serotype);
         }
       }
       if (['decoli', 'ecoli', 'shige'].includes(organism)) {
@@ -569,7 +569,7 @@ export const DashboardPage = () => {
       sentericaints: drugsECOLI,
       ecoli: drugsECOLI,
       decoli: drugsECOLI,
-      // Shigella also offers the 'Difficult to treat' category.
+      // Shigella also offers its own computed 'XDR' category.
       shige: drugsShige,
       saureus: defaultDrugsForDrugResistanceGraphSA,
       strepneumo: drugsSP,
@@ -2026,8 +2026,9 @@ export const DashboardPage = () => {
         {/* <SelectCountry /> */}
         <Graphs />
         <ContinentGraphs />
-        {/* AMR Insights tab is dev-only until validated for production. */}
-        {!isProduction() && <AMRInsights />}
+        {/* AMR Insights is not for release: hidden on every deployed host,
+            dev.amrnet.org included. See showAmrInsights in util/env.js. */}
+        {showAmrInsights() && <AMRInsights />}
         {/* <ContinentPathotypeGraphs /> */}
         <DownloadData />
         {/* <Footer /> */}

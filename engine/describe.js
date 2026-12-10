@@ -34,7 +34,7 @@ const DERIVED_COLUMNS = [
   { name: 'DATE', description: 'Collection year, as the dashboard reads it.' },
   { name: 'collection', description: 'Lab contact and year, for grouping.' },
   { name: 'unique_sample', description: "'no' when another genome shares the accession." },
-  { name: 'amrnet_dashboard_view', description: "'Include' or 'Exclude' — what the dashboard honours." },
+  { name: 'dashboard view', description: "'include' or 'exclude' — what the dashboard honours." },
   { name: 'amrnet_exclusions', description: 'Why a genome was excluded, rule by rule.' },
 ];
 

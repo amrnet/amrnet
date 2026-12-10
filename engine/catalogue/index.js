@@ -30,7 +30,8 @@
  */
 
 import { ENTEROBASE_DATABASES, columnsFor } from '../harmonise/columns.js';
-import { ENTEROBASE_COLLECTIONS, PATHOGENWATCH_COLLECTIONS } from './collections.js';
+import { ENTEROBASE_COLLECTIONS, PATHOGENWATCH_COLLECTIONS, canonicalPathovar } from './collections.js';
+import { CANONICAL, DASHBOARD_VIEW } from '../../shared/fieldNames.js';
 
 /** The field the dashboard reads a genome's lineage from. */
 export const LINEAGE_FIELD = 'LINEAGE';
@@ -43,7 +44,7 @@ export const LINEAGE_FIELD = 'LINEAGE';
  * it last. Call `catalogue` once per collection if you need to keep two
  * different lineages for the same genome.
  *
- * Excluded rows (``amrnet_dashboard_view: 'Exclude'``) are catalogued too, so
+ * Excluded rows (``'dashboard view': 'exclude'``) are catalogued too, so
  * a curator can see which collection an excluded genome would have joined.
  * They are counted separately in the report.
  *
@@ -74,14 +75,33 @@ export function catalogue(rows, { database, columns: overrides } = {}) {
   const collections = Object.fromEntries(members.map(name => [name, { rows: [], included: 0, excluded: 0 }]));
 
   for (const row of rows) {
+    // One label for EIEC however it was identified. The row object is shared
+    // between collections, so this is written once, here, rather than per
+    // collection — see the note above about rows not being copied.
+    if (columns.pathovar) {
+      const canonical = canonicalPathovar(row, columns);
+      if (canonical !== null) row[columns.pathovar] = canonical;
+    }
+
     for (const name of members) {
       const definition = ENTEROBASE_COLLECTIONS[name];
       if (!definition.belongs(row, columns)) continue;
 
-      row[LINEAGE_FIELD] = definition.lineage(row, columns);
+      // A collection that rewrites any published column gets its own copy:
+      // the row object is shared between collections, and sentericaints
+      // wants the lineage in GENOTYPE and a serovar read off that lineage
+      // where senterica wants the ST and SISTR's own call.
+      const member = definition.overrides ? { ...row } : row;
+      member[LINEAGE_FIELD] = definition.lineage(row, columns);
+      if (definition.overrides) {
+        for (const [column, value] of Object.entries(definition.overrides(row, columns))) {
+          if (column && value !== null) member[column] = value;
+        }
+      }
+
       const bucket = collections[name];
-      bucket.rows.push(row);
-      if (row.amrnet_dashboard_view === 'Exclude') {
+      bucket.rows.push(member);
+      if (member[CANONICAL.dashboardView] === DASHBOARD_VIEW.exclude) {
         bucket.excluded += 1;
       } else {
         bucket.included += 1;
@@ -103,8 +123,8 @@ function passThrough(rows, name) {
   const collections = {
     [name]: {
       rows,
-      included: rows.filter(row => row.amrnet_dashboard_view !== 'Exclude').length,
-      excluded: rows.filter(row => row.amrnet_dashboard_view === 'Exclude').length,
+      included: rows.filter(row => row[CANONICAL.dashboardView] !== DASHBOARD_VIEW.exclude).length,
+      excluded: rows.filter(row => row[CANONICAL.dashboardView] === DASHBOARD_VIEW.exclude).length,
     },
   };
   return { collections, report: reportFor(name, collections) };

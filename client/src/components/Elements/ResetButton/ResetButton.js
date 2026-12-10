@@ -9,6 +9,10 @@ import {
   setActualTimeInitial,
   setCanFilterData,
   setCanGetData,
+  setFrequenciesGraphSelectedGenotypes,
+  setGenotypesForFilterSelected,
+  setGenotypesForFilterSelectedRD,
+  setKOForFilterSelected,
   setSelectedLineages,
 } from '../../../stores/slices/dashboardSlice';
 import {
@@ -74,6 +78,7 @@ export const ResetButton = () => {
   const yearsCompleteListToShowInGlobalFilter = useAppSelector(
     state => state.dashboard.yearsCompleteListToShowInGlobalFilter,
   );
+  const uniqueGenotypes = useAppSelector(state => state.dashboard.uniqueGenotypes);
 
   async function handleClick() {
     dispatch(setResetBool(true));
@@ -89,6 +94,19 @@ export const ResetButton = () => {
     dispatch(setPosition({ coordinates: [0, 0], zoom: 1 }));
     dispatch(setActualRegion('All'));
     dispatch(setActualCountry('All'));
+
+    // The per-plot selections. Reset restored the global filters and the graph
+    // view options but never these, so a genotype or K/O locus chosen inside a
+    // plot survived the reset and the dashboard came back still filtered —
+    // which reads as the button not working. They all start empty.
+    dispatch(setGenotypesForFilterSelected([]));
+    dispatch(setGenotypesForFilterSelectedRD([]));
+    dispatch(setKOForFilterSelected([]));
+    // Not empty: the frequencies plot opens on the ten commonest genotypes, and
+    // dashboardSlice only refills an empty selection when it next receives the
+    // genotype list. Setting the ten here does not wait for that, so the plot
+    // comes back populated instead of blank.
+    dispatch(setFrequenciesGraphSelectedGenotypes((uniqueGenotypes || []).slice(0, 10)));
 
     // const storeData = await getItems(organism);
     // const ngmastData = getNgmastData({ data: storeData, ngmast, organism });
@@ -145,7 +163,6 @@ export const ResetButton = () => {
     dispatch(setBubbleKOHeatmapGraphVariable('GENOTYPE'));
     dispatch(setBubbleKOYAxisType('O_locus'));
     dispatch(setBubbleMarkersHeatmapGraphVariable('GENOTYPE'));
-    
 
     if (organism === 'ngono') {
       dispatch(setCurrentSliderValueRD(maxSliderValueRD));
@@ -173,7 +190,6 @@ export const ResetButton = () => {
 
   return (
     <div className={classes.resetButton}>
-        
       <Tooltip title="APIs (api.amrnet.org)" placement="left">
         <span>
           <IconButton

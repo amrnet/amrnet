@@ -15,7 +15,7 @@ import { countStrains, fetchStrainData } from './enterobase.js';
 import { enterobaseToken, pathogenwatchKey, required } from './config.js';
 import { fetchJson } from './http.js';
 import { countUpstream, databaseFor, download } from './index.js';
-import { countGenomes, fetchGenomeIds, passedQc } from './pathogenwatch.js';
+import { countGenomes, fetchGenomeIds, fetchGenomeSummaries, fetchGenomes, passedQc } from './pathogenwatch.js';
 
 const ENV = {
   PATHOGENWATCH_API_KEY: 'test-key',
@@ -120,10 +120,13 @@ describe('pathogenwatch', () => {
     assert.match(impl.calls[0].url, /limit=1/);
   });
 
-  it('restricts K. pneumoniae to the Always-on folder', async () => {
+  it('sends no project filter, because the API ignores one', async () => {
+    // folders: [2], projectId: 2 and project: "Archive" all came back with the
+    // same 148,535 rows for organism 573, so a filter in the body would only
+    // tell the next reader something untrue.
     const impl = fakeFetch([{ match: /search\/genomes/, reply: { meta: { count: 1 }, genomes: [] } }]);
     await countGenomes('kpneumo', { fetchImpl: impl, env: ENV });
-    assert.deepEqual(JSON.parse(impl.calls[0].body), { organismId: '573', folders: [1] });
+    assert.deepEqual(JSON.parse(impl.calls[0].body), { organismId: '573' });
   });
 
   it('sends no folder filter for an organism that has no folder split', async () => {
@@ -253,7 +256,11 @@ describe('enterobase', () => {
         match: /straindata/,
         reply: {
           straindata: { A: {} },
-          links: { paging: { next: 'https://enterobase.warwick.ac.uk/api/v2.0/senterica/straindata?assembly_status=Assembled&limit=5000' } },
+          links: {
+            paging: {
+              next: 'https://enterobase.warwick.ac.uk/api/v2.0/senterica/straindata?assembly_status=Assembled&limit=5000',
+            },
+          },
         },
       },
     ]);
@@ -312,7 +319,7 @@ describe('countUpstream', () => {
     const check = await countUpstream('sentericaints', { fetchImpl: impl, env: ENV });
     assert.equal(check.scope, 'database');
     assert.equal(check.database, 'senterica');
-    assert.deepEqual(check.covers, ['senterica', 'sentericaints']);
+    assert.deepEqual(check.covers, ['senterica', 'sentericaints', 'sentericaparatyphia']);
     // Not a figure to subtract a single collection's live total from.
     assert.equal(check.approximate, true);
   });
@@ -325,7 +332,10 @@ describe('countUpstream', () => {
 describe('download', () => {
   it('drops failed-QC genomes for K. pneumoniae and counts them', async () => {
     const impl = fakeFetch([
-      { match: /search\/genomes/, reply: { meta: { count: 3, endCursor: null }, genomes: [{ uuid: 'a' }, { uuid: 'b' }, { uuid: 'c' }] } },
+      {
+        match: /search\/genomes/,
+        reply: { meta: { count: 3, endCursor: null }, genomes: [{ uuid: 'a' }, { uuid: 'b' }, { uuid: 'c' }] },
+      },
       { match: /genomes\/details\?id=b/, reply: { qc: false } },
       { match: /genomes\/details/, reply: { qc: true } },
       { match: /genomes\/report/, reply: {} },
@@ -333,12 +343,15 @@ describe('download', () => {
     const { rows, report } = await download('kpneumo', { fetchImpl: impl, env: ENV });
     assert.equal(rows.length, 2);
     assert.equal(report.failedQc, 1);
-    assert.deepEqual(report.filters, ['folder: Always-on', 'QC: Passed']);
+    assert.deepEqual(report.filters, ['project: Always-on', 'QC: Passed']);
   });
 
   it('keeps every genome for an organism with no QC rule', async () => {
     const impl = fakeFetch([
-      { match: /search\/genomes/, reply: { meta: { count: 2, endCursor: null }, genomes: [{ uuid: 'a' }, { uuid: 'b' }] } },
+      {
+        match: /search\/genomes/,
+        reply: { meta: { count: 2, endCursor: null }, genomes: [{ uuid: 'a' }, { uuid: 'b' }] },
+      },
       { match: /genomes\/details/, reply: { qc: false } },
       { match: /genomes\/report/, reply: {} },
     ]);
@@ -353,5 +366,289 @@ describe('download', () => {
     assert.equal(rows.length, 2);
     assert.equal(report.database, 'ecoli');
     assert.deepEqual(report.covers, ['ecoli', 'decoli', 'shige']);
+  });
+});
+
+describe('downloading at the scale the live APIs actually serve', () => {
+  // These cover what a run against the real endpoints showed on 8 December
+  // 2026, after the clients had only ever been driven by fakes.
+
+  it('follows the next link over https when Enterobase answers with http', async () => {
+    // Enterobase builds its paging links with an http scheme. That URL 301s to
+    // https, and fetch drops the Authorization header across the origin
+    // change, so the redirected request comes back with no strains. Followed
+    // verbatim, a download stops after one page and calls itself finished.
+    const impl = fakeFetch([
+      { match: /^http:\/\//, reply: () => assert.fail('an http link was followed verbatim') },
+      { match: /offset=2/, reply: { straindata: { SAL003: {} } } },
+      {
+        match: /straindata\?/,
+        reply: {
+          straindata: { SAL001: {}, SAL002: {} },
+          links: { paging: { next: 'http://enterobase.warwick.ac.uk/api/v2.0/senterica/straindata?offset=2' } },
+        },
+      },
+    ]);
+    const { rows } = await fetchStrainData('senterica', { fetchImpl: impl, env: ENV });
+    assert.equal(rows.length, 3);
+  });
+
+  it('refuses to pass off the database total as the assembled count', async () => {
+    // Observed: Salmonella answers links.total____records = 3,383,844 to a
+    // request filtered to assembled strains, while paging runs out of them
+    // between offsets 600,000 and 700,000. Reported as the upstream total it
+    // would show the curator two and a half million genomes that do not exist.
+    const impl = fakeFetch([
+      { match: /straindata/, reply: { straindata: { b1: {} }, links: { records: 1, total____records: 3_383_844 } } },
+    ]);
+    const result = await countStrains('senterica', { fetchImpl: impl, env: ENV });
+    assert.equal(result.count, null);
+    assert.equal(result.databaseTotal, 3_383_844);
+    assert.match(result.reason, /ignores the assembly_status filter/);
+  });
+
+  it('hands Enterobase pages over as they arrive instead of holding them', async () => {
+    const seen = [];
+    const impl = fakeFetch([
+      { match: /offset=2/, reply: { straindata: { SAL003: {} } } },
+      {
+        match: /straindata\?/,
+        reply: {
+          straindata: { SAL001: {}, SAL002: {} },
+          links: { paging: { next: 'https://enterobase.warwick.ac.uk/api/v2.0/senterica/straindata?offset=2' } },
+        },
+      },
+    ]);
+    const { rows, report } = await fetchStrainData('senterica', {
+      fetchImpl: impl,
+      env: ENV,
+      onBatch: (batch, meta) => seen.push({ count: batch.length, next: meta.next }),
+    });
+    assert.deepEqual(
+      seen.map(page => page.count),
+      [2, 1],
+    );
+    // The next link travels with the page, so a caller can checkpoint the two
+    // together and resume exactly where it stopped.
+    assert.match(seen[0].next, /offset=2/);
+    assert.equal(seen[1].next, null);
+    assert.equal(rows.length, 0, 'streaming must not also accumulate');
+    assert.equal(report.fetched, 3);
+  });
+
+  it('resumes an Enterobase download from a checkpointed link', async () => {
+    const impl = fakeFetch([{ match: /offset=250000/, reply: { straindata: { SAL250001: {} } } }]);
+    const { rows } = await fetchStrainData('senterica', {
+      fetchImpl: impl,
+      env: ENV,
+      startUrl: 'https://enterobase.warwick.ac.uk/api/v2.0/senterica/straindata?offset=250000',
+    });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0]._barcode, 'SAL250001');
+  });
+
+  it('reads the report into data rather than storing its markup', async () => {
+    // The details endpoint carries none of this. Measured on a real report,
+    // the markup is 64,108 bytes and what comes out of it is 2,816 — keeping
+    // the subsections and the library versions, so no repeated key is lost.
+    const impl = fakeFetch([
+      { match: /genomes\/details/, reply: { qc: true } },
+      {
+        match: /genomes\/report/,
+        reply: {
+          name: 'g1',
+          reportAST: [
+            {
+              type: 'element',
+              tagName: 'section',
+              properties: { dataLabel: 'Typing' },
+              children: [
+                {
+                  type: 'element',
+                  tagName: 'dl',
+                  children: [
+                    {
+                      type: 'element',
+                      tagName: 'div',
+                      children: [
+                        { type: 'element', tagName: 'dt', children: [{ type: 'text', value: 'LIN code' }] },
+                        { type: 'element', tagName: 'dd', children: [{ type: 'text', value: '0_0_197_0' }] },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ]);
+    const { genomes } = await fetchGenomes('saureus', { fetchImpl: impl, env: ENV, uuids: ['a'] });
+    assert.deepEqual(genomes[0].report, { Typing: { pairs: [['LIN code', '0_0_197_0']] } });
+    assert.equal(impl.calls.length, 2, 'details and report');
+  });
+
+  it('skips the report when a caller says not to', async () => {
+    const impl = fakeFetch([
+      { match: /genomes\/details/, reply: { qc: true } },
+      { match: /genomes\/report/, reply: () => assert.fail('the report was fetched after being turned off') },
+    ]);
+    const { genomes } = await fetchGenomes('saureus', {
+      fetchImpl: impl,
+      env: ENV,
+      uuids: ['a'],
+      withReport: false,
+    });
+    assert.equal(genomes[0].report, null);
+    assert.equal(passedQc(genomes[0]), true, 'QC reads from details either way');
+  });
+
+  it('hands Pathogenwatch genomes over in batches instead of holding them', async () => {
+    const seen = [];
+    const impl = fakeFetch([
+      { match: /genomes\/details/, reply: { qc: true } },
+      { match: /genomes\/report/, reply: {} },
+    ]);
+    const { genomes, report } = await fetchGenomes('saureus', {
+      fetchImpl: impl,
+      env: ENV,
+      uuids: ['a', 'b', 'c'],
+      concurrency: 2,
+      onBatch: batch => seen.push(batch.map(genome => genome.uuid)),
+    });
+    assert.deepEqual(seen, [['a', 'b'], ['c']]);
+    assert.equal(genomes.length, 0, 'streaming must not also accumulate');
+    assert.equal(report.fetched, 3);
+  });
+});
+
+describe('which Pathogenwatch project AMRnet publishes', () => {
+  // Measured on 8 December 2026 by comparing every search row with the live
+  // collections. Always-on is what AMRnet publishes, and the curators' totals
+  // after QC are 95,595 kpneumo, 98,988 saureus and 81,196 strepneumo. The
+  // live collections match Archive instead — exactly for saureus and
+  // strepneumo, to within one genome for kpneumo — because Archive is the
+  // snapshot they were last built from.
+
+  it('tallies the projects a search spans and filters none of them', async () => {
+    // Downloading keeps every project: the genomes AMRnet does not publish yet
+    // are exactly the ones a curator needs counted as new.
+    const impl = fakeFetch([
+      {
+        match: /search\/genomes/,
+        reply: {
+          meta: { count: 3, endCursor: null },
+          genomes: [
+            { uuid: 'alwayson', projectId: 1, project: 'Always-on' },
+            { uuid: 'archive', projectId: 2, project: 'Archive' },
+            { uuid: 'other', projectId: 6521, project: 'Unnamed project' },
+          ],
+        },
+      },
+    ]);
+    const { summaries, report } = await fetchGenomeSummaries('kpneumo', { fetchImpl: impl, env: ENV });
+    assert.equal(summaries.length, 3);
+    assert.equal(report.listed, 3);
+    assert.deepEqual(report.projects, { '1:Always-on': 1, '2:Archive': 1, '6521:Unnamed project': 1 });
+    assert.equal(report.publishes, 'project: Always-on');
+  });
+
+  it("carries each genome's project through the download", async () => {
+    // The details endpoint does not report the project, so without this a
+    // later stage cannot tell an Always-on genome from an Archive one.
+    const impl = fakeFetch([
+      { match: /genomes\/details/, reply: { qc: true } },
+      { match: /genomes\/report/, reply: { reportAST: [] } },
+    ]);
+    const { genomes } = await fetchGenomes('kpneumo', {
+      fetchImpl: impl,
+      env: ENV,
+      summaries: [{ uuid: 'a', projectId: 1, project: 'Always-on' }],
+    });
+    assert.equal(genomes[0].projectId, 1);
+    assert.equal(genomes[0].project, 'Always-on');
+  });
+
+  it('publishes only Always-on, counting what it leaves out', async () => {
+    const impl = fakeFetch([
+      { match: /genomes\/details/, reply: { qc: true } },
+      { match: /genomes\/report/, reply: { reportAST: [] } },
+    ]);
+    const { rows, report } = await download('saureus', {
+      fetchImpl: impl,
+      env: ENV,
+      summaries: [
+        { uuid: 'alwayson', projectId: 1, project: 'Always-on' },
+        { uuid: 'archive', projectId: 2, project: 'Archive' },
+      ],
+    });
+    assert.deepEqual(
+      rows.map(row => row.uuid),
+      ['alwayson'],
+    );
+    assert.equal(report.otherProject, 1);
+    assert.deepEqual(report.filters, ['project: Always-on', 'QC: Passed']);
+  });
+
+  it('drops failed QC for saureus and strepneumo too, not only kpneumo', async () => {
+    // The curators' expected totals are figures after QC, two to five per cent
+    // below the Always-on counts. Only kpneumo used to be filtered.
+    for (const organism of ['saureus', 'strepneumo']) {
+      const impl = fakeFetch([
+        { match: /genomes\/details\?id=good/, reply: { qc: true } },
+        { match: /genomes\/details\?id=bad/, reply: { qc: false } },
+        { match: /genomes\/report/, reply: { reportAST: [] } },
+      ]);
+      const { rows, report } = await download(organism, {
+        fetchImpl: impl,
+        env: ENV,
+        summaries: [
+          { uuid: 'good', projectId: 1, project: 'Always-on' },
+          { uuid: 'bad', projectId: 1, project: 'Always-on' },
+        ],
+      });
+      assert.deepEqual(
+        rows.map(row => row.uuid),
+        ['good'],
+        organism,
+      );
+      assert.equal(report.failedQc, 1, organism);
+    }
+  });
+
+  it('keeps a genome whose project is missing rather than dropping it silently', async () => {
+    // A row with no projectId means the search changed shape. Dropping it
+    // would take genomes off the dashboard with nothing to explain it.
+    const impl = fakeFetch([
+      { match: /genomes\/details/, reply: { qc: true } },
+      { match: /genomes\/report/, reply: { reportAST: [] } },
+    ]);
+    const { rows, report } = await download('kpneumo', {
+      fetchImpl: impl,
+      env: ENV,
+      summaries: [{ uuid: 'shapeless' }],
+    });
+    assert.deepEqual(
+      rows.map(row => row.uuid),
+      ['shapeless'],
+    );
+    assert.equal(report.otherProject, 0);
+  });
+
+  it('filters no project for an organism that has none configured', async () => {
+    const impl = fakeFetch([
+      { match: /genomes\/details/, reply: { qc: false } },
+      { match: /genomes\/report/, reply: { reportAST: [] } },
+    ]);
+    const { rows, report } = await download('styphi', {
+      fetchImpl: impl,
+      env: ENV,
+      summaries: [
+        { uuid: 'a', projectId: 1, project: 'Always-on' },
+        { uuid: 'b', projectId: 2, project: 'Archive' },
+      ],
+    });
+    assert.equal(rows.length, 2, 'styphi publishes every project, and its QC is not filtered');
+    assert.deepEqual(report.filters, []);
   });
 });

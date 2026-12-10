@@ -16,6 +16,7 @@ import { HashRouter, Route, Routes } from 'react-router-dom';
 import { store } from './stores/store.js';
 import { IndexedDBProvider } from './context/IndexedDBContext';
 import { HomePage } from './components/Home';
+import SetPassword from './components/Admin/SetPassword';
 
 const theme = createTheme({
   palette: {
@@ -61,6 +62,12 @@ root.render(
                     /admin is the curation dashboard, which is what a curator comes
                     here for; the per-record CSV editor sits behind it at
                     /admin/records, reached from the dashboard's "Edit records". */}
+                {/* Outside RequireCurator on purpose: this is where an
+                    invitation link lands, and the curator has no session
+                    yet — requiring one would send them to a login form
+                    they have no password for. The token in the URL is the
+                    credential, and the server is what checks it. */}
+                <Route path="/admin/set-password" element={<SetPassword />} />
                 <Route
                   path="/admin"
                   element={

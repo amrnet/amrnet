@@ -72,8 +72,10 @@ const getHyphenFieldFrom = (fieldName, inputExpr) => ({
  * use gene-name regex matching within the semicolon-separated cell value.
  */
 // Gene patterns (must match client/src/util/drugClassesRules.js)
-const BL_CARBAPENEMASE = 'bla(KPC|NDM|IMP|VIM|GES|SPM|IMI|SME|FRI|OXA-(23|24|40|48|58|72|162|181|204|232|244|252|436|484|517|519|538|681))';
-const BL_ESBL = 'bla(CTX-M|CMY|DHA|ACC|FOX|MOX|LAT|MIR|ACT|CFE|OXY-2|OXY-5|PER|VEB|BES|TLA|SFO|BEL|SHV-(2|5|12|14|18|27|28|30|31|32|38|52|55))';
+const BL_CARBAPENEMASE =
+  'bla(KPC|NDM|IMP|VIM|GES|SPM|IMI|SME|FRI|OXA-(23|24|40|48|58|72|162|181|204|232|244|252|436|484|517|519|538|681))';
+const BL_ESBL =
+  'bla(CTX-M|CMY|DHA|ACC|FOX|MOX|LAT|MIR|ACT|CFE|OXY-2|OXY-5|PER|VEB|BES|TLA|SFO|BEL|SHV-(2|5|12|14|18|27|28|30|31|32|38|52|55))';
 const MACROLIDE_RES = '(mph\\(A\\)|acrB_R717)';
 
 // Count ciprofloxacin resistance markers in a ';'-separated Quinolone cell.
@@ -118,10 +120,7 @@ function buildEcoliConditions(cipro = 'single') {
   const fieldExpr = col => (col === 'Beta-lactam' ? { $getField: 'Beta-lactam' } : `$${col}`);
 
   const isResistant = col => ({
-    $and: [
-      { $ne: [{ $ifNull: [fieldExpr(col), ''] }, ''] },
-      { $ne: [{ $ifNull: [fieldExpr(col), '-'] }, '-'] },
-    ],
+    $and: [{ $ne: [{ $ifNull: [fieldExpr(col), ''] }, ''] }, { $ne: [{ $ifNull: [fieldExpr(col), '-'] }, '-'] }],
   });
 
   // Resistant if the cell has ≥1 gene that is not in `excluded` and not empty.
@@ -148,10 +147,7 @@ function buildEcoliConditions(cipro = 'single') {
   });
 
   const isSusceptible = col => ({
-    $or: [
-      { $eq: [{ $ifNull: [fieldExpr(col), ''] }, ''] },
-      { $eq: [fieldExpr(col), '-'] },
-    ],
+    $or: [{ $eq: [{ $ifNull: [fieldExpr(col), ''] }, ''] }, { $eq: [fieldExpr(col), '-'] }],
   });
 
   // Susceptible variant for columns where some values are known wildtype SNPs.
@@ -198,7 +194,7 @@ function buildEcoliConditions(cipro = 'single') {
     // CipNS: ≥1 marker (qnr / QRDR mutation / aac(6')-Ib-cr)
     conditions['Ciprofloxacin NS'] = { $gte: [quinoloneMarkerCountExpr(), 1] };
     // CipR: ≥2 markers (multiple mechanisms)
-    conditions['Ciprofloxacin R']  = { $gte: [quinoloneMarkerCountExpr(), 2] };
+    conditions['Ciprofloxacin R'] = { $gte: [quinoloneMarkerCountExpr(), 2] };
   } else {
     // Shige / E. coli: single 'Ciprofloxacin' (≥1 marker in Quinolone column)
     conditions.Ciprofloxacin = isResistant('Quinolone');
@@ -208,10 +204,7 @@ function buildEcoliConditions(cipro = 'single') {
   conditions.Ampicillin = isResistant('Beta-lactam');
   conditions.Carbapenems = matchesPattern('Beta-lactam', BL_CARBAPENEMASE);
   conditions.ESBL = {
-    $or: [
-      matchesPattern('Beta-lactam', BL_ESBL),
-      matchesPattern('Beta-lactam', BL_CARBAPENEMASE),
-    ],
+    $or: [matchesPattern('Beta-lactam', BL_ESBL), matchesPattern('Beta-lactam', BL_CARBAPENEMASE)],
   };
 
   // ── Macrolide: specific genes only ──
@@ -225,13 +218,19 @@ function buildEcoliConditions(cipro = 'single') {
   // ── Pansusceptible: no markers in any relevant column ──
   // Fosfomycin uses the excluding variant so that rows containing only
   // glpT_E448K (a wildtype SNP) still count as susceptible.
-  const panColumns = ['Aminoglycoside', 'Phenicol', 'Quinolone', 'Colistin',
-                      'Tetracycline', 'Trimethoprim', 'Beta-lactam', 'Macrolide', 'Sulfonamide'];
+  const panColumns = [
+    'Aminoglycoside',
+    'Phenicol',
+    'Quinolone',
+    'Colistin',
+    'Tetracycline',
+    'Trimethoprim',
+    'Beta-lactam',
+    'Macrolide',
+    'Sulfonamide',
+  ];
   conditions.Pansusceptible = {
-    $and: [
-      ...panColumns.map(col => isSusceptible(col)),
-      isSusceptibleExcluding('Fosfomycin', ['glpT_E448K']),
-    ],
+    $and: [...panColumns.map(col => isSusceptible(col)), isSusceptibleExcluding('Fosfomycin', ['glpT_E448K'])],
   };
 
   return conditions;
@@ -478,7 +477,7 @@ function buildMatchStage(organism, query) {
       .split(',')
       .map(s => s.trim())
       .filter(Boolean);
-    match.seqsero2 = list.length === 1 ? { $regex: list[0], $options: 'i' } : { $in: list };
+    match.Serotype = list.length === 1 ? { $regex: list[0], $options: 'i' } : { $in: list };
   }
 
   // Kpneumo dataset filter — must carry a non-'-' value in the specified column

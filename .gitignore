@@ -314,3 +314,7 @@ $RECYCLE.BIN/
 CODE_REVIEW_STAGING.md
 DRUG_AUDIT.md
 SECURITY.md
+
+# Downloaded upstream genomes: large, regenerable, never committed
+data/downloads/
+data/exports/

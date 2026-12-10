@@ -79,13 +79,19 @@ export const defaultDrugsForDrugResistanceGraphNG = [
 
 // List of Klebsiella drugs
 export const drugsKP = statKeysKP.map(x => x.name);
+// Entries a marker view must not offer, because they have no determinants of
+// their own: Pansusceptible is the absence of resistance, and MDR/XDR are
+// counts of resistant categories. Picking one asks for the markers behind
+// something that has none. See markersDrugsSA/markersDrugsSP for the same rule
+// applied to the S. aureus and S. pneumoniae lists.
+const WITHOUT_OWN_MARKERS = ['Pansusceptible', 'MDR', 'XDR'];
 export const markersDrugsKP = [
-  ...drugsKP.filter(x => !['Pansusceptible'].includes(x)),
+  ...drugsKP.filter(x => !WITHOUT_OWN_MARKERS.includes(x)),
   ...statKeysKPOnlyMarkers.map(x => x.name),
 ].sort();
 export const markersDrugsST = [...drugRulesST.map(x => x.name)].sort();
-export const markersDrugsSH = statKeysECOLI.map(x => x.name).filter(x => !['Pansusceptible'].includes(x));
-export const markersDrugsINTS = statKeysECOLI.map(x => x.name).filter(x => !['Pansusceptible'].includes(x));
+export const markersDrugsSH = statKeysECOLI.map(x => x.name).filter(x => !WITHOUT_OWN_MARKERS.includes(x));
+export const markersDrugsINTS = statKeysECOLI.map(x => x.name).filter(x => !WITHOUT_OWN_MARKERS.includes(x));
 
 // List of Salmonella Typhi drug classes
 export const drugClassesST = [
@@ -109,19 +115,29 @@ export const drugClassesNG = Object.keys(drugClassesRulesNG).sort();
 // S. aureus drug list
 export const drugsSA = drugRulesSA.map(x => x.key);
 
-export const defaultDrugsForDrugResistanceGraphSA = [
-  'Daptomycin',
-  'Fusidic Acid',
-  'Linezolid',
-  'Methicillin',
-  'Moxifloxacin',
-  'Mupirocin',
-  'Vancomycin',
-  'Pansusceptible',
-];
+// Methicillin alone, as S. pneumoniae opens on Erythromycin alone. The eight
+// drugs this replaced were mostly flat: of the 86,634 S. aureus genomes on the
+// dashboard, Moxifloxacin had 0 resistant, Vancomycin 14, Linezolid 73 and
+// Daptomycin 100, while Penicillin (85.96%), Erythromycin (43.92%) and
+// Ciprofloxacin (35.16%) were not selected at all. MRSA is the standard
+// surveillance indicator and plots meaningfully at 58.12%.
+export const defaultDrugsForDrugResistanceGraphSA = ['Methicillin'];
 
 // S. pneumoniae drug list
 export const drugsSP = drugRulesSP.map(x => x.key);
+
+// The 'Resistance marker' views ask which determinants sit behind a drug, so
+// they must not offer an entry that has no determinants of its own.
+// Pansusceptible is the absence of resistance, and MDR is a count of resistant
+// classes; picking either one asks for the markers of something that has none.
+// Derived from the rules rather than a name list, so a computed rule added
+// later is excluded here too. `drugsSA`/`drugsSP` keep both, because
+// DrugResistanceGraph plots them as their own series.
+// Mirrors markersDrugsKP/markersDrugsSH/markersDrugsINTS, which drop
+// Pansusceptible for the same reason.
+const hasOwnMarkers = rule => !rule.pansusceptible && !rule.computed;
+export const markersDrugsSA = drugRulesSA.filter(hasOwnMarkers).map(x => x.key);
+export const markersDrugsSP = drugRulesSP.filter(hasOwnMarkers).map(x => x.key);
 
 // Per review, the S. pneumoniae AMR trends plot opens on Erythromycin. Keep
 // this a single drug: `drugsSP` includes Pansusceptible, which DrugResistanceGraph
@@ -230,7 +246,7 @@ export const ciproAcronyms = {
 // export const drugsINTS = [...drugRulesINTS.map(x => x.key), 'CipNS', 'CipR', 'QRDR mutations', 'MDR', 'XDR', 'PDR'];
 export const drugsECOLI = statKeysECOLI.map(x => x.name);
 
-// Shigella is the shared ECOLI list plus the 'Difficult to treat' category
+// Shigella is the shared ECOLI list plus its own computed 'XDR' category
 // agreed at the 7 Dec 2026 meeting. Kept separate so E. coli and diarrhoeagenic
 // E. coli, which the definition was not agreed for, do not pick it up.
 export const drugsShige = statKeysShige.map(x => x.name);

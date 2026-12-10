@@ -30,8 +30,42 @@ Abbreviations
    - **IPD**: invasive pneumococcal disease.
    - **PCV7 / PCV10 / PCV13 / PCV15 / PCV20**: pneumococcal conjugate vaccines and their serotype compositions.
    - **PNSP**: penicillin non-susceptible pneumococcus (MIC ≥ 0.12 mg/L by CLSI meningitis breakpoints).
-   - **MDR**: resistant to three or more antimicrobial classes.
+   - **MDR**: resistant to three or more of the seven antimicrobial classes scored here. This is the AMRnet team's own rule, agreed in the March 2026 review: the Magiorakos consensus used for the other dashboards covers *S. aureus*, *Enterococcus*, *Enterobacteriaceae*, *Pseudomonas aeruginosa* and *Acinetobacter*, but not *S. pneumoniae*. See :ref:`Combined resistance definitions <combined-resistance-definitions>`.
    - **GPSC**: Global Pneumococcal Sequence Cluster.
+
+Resistance calls
+~~~~~~~~~~~~~~~~
+
+.. container:: justify-text
+
+   Pathogenwatch calls *S. pneumoniae* for ten agents — chloramphenicol,
+   clindamycin, erythromycin, fluoroquinolones, kanamycin, linezolid,
+   tetracycline, trimethoprim, sulfamethoxazole and co-trimoxazole — and
+   reports each as ``Resistant``, ``Intermediate`` or ``None``. **AMRnet counts**
+   ``Intermediate`` **as not resistant**, which is what it has always published.
+
+   ``Intermediate`` is a curated effect in the Pathogenwatch library, assigned
+   where the evidence places carriers between susceptible and resistant rather
+   than at either end. It is not rare: in a December 2026 download, 1,310 of
+   8,000 genomes carried at least one, most of them co-trimoxazole. Some of
+   those assignments are explicitly provisional — ``tetM_4`` is marked
+   intermediate on curator judgement, from a validation cohort of 16
+   intermediate, 7 resistant and 13 susceptible phenotypes among 36 carriers,
+   with a note to revisit it.
+
+   Counting ``Intermediate`` as resistant was considered in December 2026, at
+   the same time as the decision to count *S. aureus* ``Inducible`` as
+   resistant, and rejected: unlike inducible clindamycin resistance, no
+   standard directs that an intermediate call be reported as resistant, and
+   several of the assignments behind it are provisional. It would move
+   co-trimoxazole from 24.4% to 38.2%. Should that be revisited, the change
+   belongs in the ingestion engine, where the mapping is applied once; see
+   :doc:`ingestion-engine`.
+
+   The β-lactams are different. ``Penicillin``, ``Amoxicillin``,
+   ``Cefotaxime``, ``Ceftriaxone``, ``Cefuroxime`` and ``Meropenem`` come from
+   the PBP analysis as predicted MICs rather than as a resistant-or-not call,
+   and the dashboard does not yet interpret them.
 
 Data source
 ~~~~~~~~~~~
