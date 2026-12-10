@@ -184,6 +184,22 @@ describe('MLST and serovar rules', () => {
     assert.equal(report.exclusions.find(e => e.id === 'serovar-invalid').count, values.length);
   });
 
+  it('excludes a serovar whose callers disagree', () => {
+    // The one row of 522,200 Louise asked to exclude: SISTR read Kentucky,
+    // NCBI read Infantis. The marker is stripped first, so the rule sees
+    // 'Kentucky (NCBI prediction Infantis)'.
+    const { report } = run([goodRow({ Serotype: 'Kentucky (Predicted) (NCBI prediction Infantis)' })]);
+    assert.equal(report.exclusions.find(e => e.id === 'serovar-disagreement').count, 1);
+  });
+
+  it('keeps a serovar whose second note is not a disagreement', () => {
+    // '47:k:- (Monophasic Dahomey)' names one serovar twice over, so the rule
+    // must not read every second parenthesis as a conflict.
+    const { report } = run([goodRow({ Serotype: '47:k:- (predicted) (Monophasic Dahomey)' })]);
+    assert.ok(!report.exclusions.some(e => e.id === 'serovar-disagreement'));
+    assert.equal(report.included, 1);
+  });
+
   it('does not apply the serovar rule to a Pathogenwatch organism', () => {
     const { report } = harmonise([pathogenwatchRow()], { organism: 'kpneumo', maxYear: 2026 });
     assert.equal(report.included, 1);

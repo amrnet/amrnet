@@ -146,6 +146,25 @@ const NOT_A_PATHOVAR = new Set(['e. albertii', 'clade v', 'cladev', 'e. coli - e
 /** SISTR1 serovar values that carry no serovar. */
 const INVALID_SEROVARS = new Set(['-ve', 'na', 'nd', '-:-:-', '']);
 
+/**
+ * A serovar that carries a second, conflicting call rather than a note.
+ *
+ * One row of 522,200: 'Kentucky (Predicted) (NCBI prediction Infantis)', where
+ * SISTR read Kentucky and NCBI read Infantis. Louise's decision is to exclude
+ * it — a contested serovar is the one field the senterica collection leans on,
+ * and the dashboard cannot show two answers.
+ *
+ * Narrow on purpose. A second parenthesis is not itself a disagreement:
+ * '47:k:- (predicted) (Monophasic Dahomey)', the only other such value, names
+ * the same serovar twice over — Dahomey with no phase 2 — and stays.
+ *
+ * Unlike serovar-invalid this does not spare a genome that has an invasive
+ * lineage. No such genome exists today, and inventing an untested escape for
+ * one would be guessing at which answer to believe; excluding is what was
+ * asked. Reverse it by returning null when intsLineage(row) !== null.
+ */
+const SEROVAR_DISAGREEMENT = /\(\s*NCBI\s+prediction\s/i;
+
 /** Subspecies IIIb patterns the board lists as unusable, e.g. 'IIIb 8:r:z'. */
 const IIIB_SEROVAR = /^IIIb\s/i;
 
@@ -328,6 +347,17 @@ export const VALIDATORS = [
 
       if (INVALID_SEROVARS.has(raw.toLowerCase())) return `serovar '${raw || '(blank)'}' carries no serovar`;
       return IIIB_SEROVAR.test(raw) ? `serovar '${raw}' is an unusable subspecies IIIb call` : null;
+    },
+  },
+  {
+    id: 'serovar-disagreement',
+    label: 'Serovar callers disagree',
+    appliesTo: ['senterica', 'sentericaints'],
+    evaluate(row, { columns }) {
+      if (!columns.serovar) return null;
+      const raw = str(readColumn(row, columns.serovar));
+      if (!SEROVAR_DISAGREEMENT.test(raw)) return null;
+      return `serovar '${raw}' records a second, conflicting call`;
     },
   },
   {
