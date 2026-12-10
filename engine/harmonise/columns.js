@@ -171,9 +171,22 @@ export const SOURCE_COLUMNS = {
     // biological sample, and the board asked for those to be flagged rather
     // than deleted. Whichever of the two is filled, the better-filled first.
     accession: ['Sample accession', 'Secondary sample accession'],
-    // Either column, whichever is filled: they are never both.
-    country: ['Country', 'Country Code'],
-    collectionDate: 'Date',
+    // Either column, whichever is filled: they are never both. 'country' in
+    // lower case is a third spelling that some submissions use and the others
+    // leave empty: it names a country for 696 K. pneumoniae genomes that the
+    // country rule was excluding, and they are mostly the places this project
+    // exists for — Zambia 256, Ethiopia 95, Nigeria 83, Pakistan 67, Rwanda
+    // 20, Malawi 15, The Gambia 8. 'region' and 'city/region' are left out:
+    // a region is not a country.
+    country: ['Country', 'Country Code', 'country'],
+    // 'Date' first, so a genome that has it reads exactly as before.
+    //
+    // 'Collection date' is a second spelling, and it is not rare: of the 70,527
+    // K. pneumoniae genomes the date rule excluded, 38,408 have one and 37,705
+    // of those parse, with ordinary surveillance years (2018=4,740, 2019=4,027,
+    // 2016=3,962). Reading only 'Date' is what made nearly half the collection
+    // look undated. 'collection date' in lower case adds 568 more.
+    collectionDate: ['Date', 'Collection date', 'collection date'],
     mlst: 'ST',
     // serotype.csv does carry a Serotype for S. pneumoniae, but the serovar
     // rule is Salmonella's — it reads the SISTR Serotype to settle a serovar

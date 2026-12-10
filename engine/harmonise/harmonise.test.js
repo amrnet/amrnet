@@ -38,6 +38,20 @@ const goodRow = (overrides = {}) => {
 const run = (rows, organism = 'senterica') => harmonise(rows, { organism, maxYear: 2026 });
 
 describe('parseCollectionDate', () => {
+  it('reads a slash-separated date the same as a hyphenated one', () => {
+    // 1,020 kpneumo genomes were rejected for nothing but the separator.
+    assert.deepEqual(parseCollectionDate('2015/06/12', 2026), { year: 2015, month: 6, day: 12 });
+    assert.deepEqual(parseCollectionDate('2015/6/9', 2026), { year: 2015, month: 6, day: 9 });
+    assert.deepEqual(parseCollectionDate('2015/06', 2026), { year: 2015, month: 6, day: null });
+  });
+
+  it('still refuses a year range', () => {
+    // '2015/2016' means the year is uncertain. Accepting the slash must not
+    // turn that into a confident 2015: the second part is four digits, so the
+    // whole value fails and the genome keeps its exclusion.
+    assert.deepEqual(parseCollectionDate('2015/2016', 2026), { year: null, month: null, day: null });
+  });
+
   it('accepts a full date, a year-month and a bare year', () => {
     assert.deepEqual(parseCollectionDate('2024-06-15', 2026), { year: 2024, month: 6, day: 15 });
     assert.deepEqual(parseCollectionDate('2024-06', 2026), { year: 2024, month: 6, day: null });

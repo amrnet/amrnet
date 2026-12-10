@@ -211,7 +211,13 @@ export function parseCollectionDate(value, maxYear = new Date().getUTCFullYear()
   const empty = { year: null, month: null, day: null };
   if (!text) return empty;
 
-  const match = /^(\d{4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/.exec(text);
+  // Either separator. Pathogenwatch writes both: 1,020 of the 1,097 kpneumo
+  // genomes the rule rejected for an unreadable date were slash-separated
+  // ('2015/6/9', '2015/06/12'), and the only thing wrong with them was the
+  // slash. A range such as '2015/2016' still fails, because a four-digit
+  // second part does not match \d{1,2} — an uncertain year stays uncertain
+  // rather than quietly becoming 2015.
+  const match = /^(\d{4})(?:[-/](\d{1,2}))?(?:[-/](\d{1,2}))?$/.exec(text);
   if (!match) return empty;
 
   const year = Number(match[1]);
