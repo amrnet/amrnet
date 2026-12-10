@@ -5,6 +5,7 @@
 // sees.
 
 import {
+  ALWAYS_MDR_DRUG,
   drugRulesKP,
   drugRulesNG,
   drugRulesSA,
@@ -330,8 +331,21 @@ export function scorableDrugClassCount(organism) {
  * agreed yet, and returns false here rather than inventing one.
  */
 export function isMDRByClassCount(genome, organism) {
-  if (!MDR_DRUG_CLASSES[organism]) return false;
-  return resistantDrugClasses(genome, organism).size >= MDR_CLASS_THRESHOLD;
+  const classes = MDR_DRUG_CLASSES[organism];
+  if (!classes) return false;
+  const drugs = getResistantDrugs(genome, organism, { includeNested: true });
+
+  // Magiorakos criterion (i), S. aureus only: an MRSA is MDR by virtue of being
+  // an MRSA, whatever its category count. Deliberately not applied to XDR,
+  // which the paper leaves as the plain category rule.
+  const always = ALWAYS_MDR_DRUG[organism];
+  if (always && drugs.has(always)) return true;
+
+  const found = new Set();
+  for (const drug of drugs) {
+    if (classes[drug]) found.add(classes[drug]);
+  }
+  return found.size >= MDR_CLASS_THRESHOLD;
 }
 
 /**

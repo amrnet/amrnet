@@ -1629,10 +1629,37 @@ const ENTEROBACTERALES_CLASSES = {
 // XDR is "non-susceptible to >=1 agent in all but <=2 categories".
 export const XDR_SPARED_CATEGORIES = 2;
 
+// Magiorakos gives S. aureus an MDR criterion the other organisms do not have.
+// Table 1, verbatim: "MDR (one or more of these have to apply): (i) an MRSA is
+// always considered MDR by virtue of being an MRSA, (ii) non-susceptible to >=1
+// agent in >3 antimicrobial categories." Methicillin resistance alone is
+// therefore MDR, whatever the category count. Keyed by the drug whose
+// resistance call stands for it, so this reads the same Methicillin series the
+// dashboard plots instead of re-deriving MRSA from the mec genes.
+//
+// On that ">3": the paper's own abstract says "three or more", and the later
+// literature cites three or more, so the table's ">" is a slip. We use three or
+// more — the same reading Natacha confirmed for the March review.
+export const ALWAYS_MDR_DRUG = { saureus: 'Methicillin' };
+
 export const MDR_DRUG_CLASSES = {
+  // Magiorakos Table 1 (S. aureus) names the categories below. Three places
+  // where AMRnet and that table do not line up exactly:
+  //  - There is no separate 'Penicillins' category for S. aureus. The only
+  //    beta-lactam category is the anti-staphylococcal one, tested with
+  //    oxacillin/cefoxitin, whose footnote (a) says that agent "represents all
+  //    other beta-lactams". Penicillin resistance is folded into it rather than
+  //    counted apart, which is what the old name already did in effect.
+  //  - Mupirocin is not in the table at all. It stays a category because AMRnet
+  //    scores it and it is real resistance: dropping it would make a
+  //    mupirocin-resistant genome count towards nothing. It is the one category
+  //    here that is ours rather than the paper's.
+  //  - Six of the table's categories have no AMRnet determinant (anti-MRSA
+  //    cephalosporins, folate pathway inhibitors, glycylcyclines, phenicols,
+  //    phosphonic acids, streptogramins), so we score 12 of its 17.
   saureus: {
-    Penicillin: 'Beta-lactams',
-    Methicillin: 'Beta-lactams',
+    Penicillin: 'Anti-staphylococcal beta-lactams',
+    Methicillin: 'Anti-staphylococcal beta-lactams',
     Amikacin: 'Aminoglycosides',
     Gentamicin: 'Aminoglycosides',
     Kanamycin: 'Aminoglycosides',
@@ -1645,8 +1672,8 @@ export const MDR_DRUG_CLASSES = {
     Vancomycin: 'Glycopeptides',
     Linezolid: 'Oxazolidinones',
     Daptomycin: 'Lipopeptides',
-    Rifampicin: 'Rifamycins',
-    'Fusidic Acid': 'Fusidic acid',
+    Rifampicin: 'Ansamycins',
+    'Fusidic Acid': 'Fucidanes',
     Mupirocin: 'Mupirocin',
   },
   strepneumo: {
@@ -1690,6 +1717,7 @@ export const statKeysSA = [
   { name: 'Tobramycin', column: 'Tobramycin', key: '1', resistanceView: true },
   { name: 'Vancomycin', column: 'Vancomycin', key: '1', resistanceView: true },
   { name: 'MDR', column: null, key: null, resistanceView: true, computed: true },
+  { name: 'XDR', column: null, key: null, resistanceView: true, computed: true },
 ];
 
 export const statKeysSP = [
@@ -1757,6 +1785,7 @@ export const drugRulesSA = [
   { key: 'Tobramycin', columnID: 'Tobramycin', values: ['1'] },
   { key: 'Vancomycin', columnID: 'Vancomycin', values: ['1'] },
   { key: 'MDR', columnID: null, values: [], computed: true },
+  { key: 'XDR', columnID: null, values: [], computed: true },
   { key: 'Pansusceptible', columnID: null, values: [], pansusceptible: true },
 ];
 

@@ -128,6 +128,10 @@ export const FrequenciesGraph = ({ showFilter, setShowFilter, filterButtonRef })
       // definition was available.
       case 'shige':
         return 'XDR, extensively drug resistant (non-susceptible to an extended-spectrum cephalosporin [an ESBL or a carbapenemase], a fluoroquinolone [two or more ciprofloxacin determinants] and a macrolide [mph(A) or acrB_R717])';
+      case 'saureus':
+        return 'XDR, extensively drug resistant (non-susceptible to at least one agent in all but two of the drug categories scored here — Magiorakos et al. 2012)';
+      case 'kpneumo':
+        return 'XDR, extensively drug resistant (non-susceptible to at least one agent in all but two of the drug categories scored here — Magiorakos et al. 2012)';
       default:
         return;
     }
@@ -142,7 +146,7 @@ export const FrequenciesGraph = ({ showFilter, setShowFilter, filterButtonRef })
       // Natacha confirming "3 or more" against Kat's query. The count is over
       // classes, so the four aminoglycosides count once between them.
       case 'saureus':
-        return 'MDR, multidrug resistant (resistant to three or more drug classes)';
+        return 'MDR, multidrug resistant (resistant to three or more drug categories, or any MRSA — Magiorakos et al. 2012 counts an MRSA as MDR by virtue of being an MRSA)';
       case 'strepneumo':
         return 'MDR, multidrug resistant (resistant to three or more drug classes)';
       default:

@@ -1145,8 +1145,10 @@ export function getYearsData({ data, years, organism, getUniqueGenotypes = false
       } else if (organism === 'saureus') {
         calculateDrugStats(drugRulesSA);
         const nonPanRulesSA = drugRulesSA.filter(r => !r.pansusceptible && !r.computed);
-        // MDR: three or more resistant drug classes (March 2026 review).
+        // Magiorakos: MDR at three or more categories, or any MRSA by criterion
+        // (i); XDR at all but two of the twelve categories we can score.
         drugStats['MDR'] = yearData.filter(x => isMDRByClassCount(x, organism)).length;
+        drugStats['XDR'] = yearData.filter(x => isXDRByClassCount(x, organism)).length;
         drugStats['Pansusceptible'] = yearData.filter(x =>
           nonPanRulesSA.every(r => x[r.columnID]?.toString() !== '1'),
         ).length;
@@ -1167,12 +1169,15 @@ export function getYearsData({ data, years, organism, getUniqueGenotypes = false
             // has no determinants of its own, so it gets a count and no gene
             // breakdown. getMarkerDrugClassData would otherwise fall back to
             // the drugRules entry, read its null columnID and report zero.
-            const mdrCount = yearData.filter(x => isMDRByClassCount(x, organism)).length;
+            const computedCount =
+              rule.key === 'XDR'
+                ? yearData.filter(x => isXDRByClassCount(x, organism)).length
+                : yearData.filter(x => isMDRByClassCount(x, organism)).length;
             const item = {
               ...response,
               ...filteredGenotypes,
-              None: count - mdrCount,
-              resistantCount: mdrCount,
+              None: count - computedCount,
+              resistantCount: computedCount,
               totalCount: count,
             };
             delete item.count;
@@ -1226,12 +1231,15 @@ export function getYearsData({ data, years, organism, getUniqueGenotypes = false
             // has no determinants of its own, so it gets a count and no gene
             // breakdown. getMarkerDrugClassData would otherwise fall back to
             // the drugRules entry, read its null columnID and report zero.
-            const mdrCount = yearData.filter(x => isMDRByClassCount(x, organism)).length;
+            const computedCount =
+              rule.key === 'XDR'
+                ? yearData.filter(x => isXDRByClassCount(x, organism)).length
+                : yearData.filter(x => isMDRByClassCount(x, organism)).length;
             const item = {
               ...response,
               ...filteredGenotypes,
-              None: count - mdrCount,
-              resistantCount: mdrCount,
+              None: count - computedCount,
+              resistantCount: computedCount,
               totalCount: count,
             };
             delete item.count;
@@ -1553,8 +1561,14 @@ export function getDrugsCountriesData({ data, items, organism, type = 'country' 
           if (rule) {
             if (rule.computed) {
               // MDR: a class count, with no determinants of its own.
-              const mdrCount = itemData.filter(x => isMDRByClassCount(x, organism)).length;
-              Object.assign(drugClassData, { None: itemData.length - mdrCount, resistantCount: mdrCount });
+              const computedCount =
+                rule.key === 'XDR'
+                  ? itemData.filter(x => isXDRByClassCount(x, organism)).length
+                  : itemData.filter(x => isMDRByClassCount(x, organism)).length;
+              Object.assign(drugClassData, {
+                None: itemData.length - computedCount,
+                resistantCount: computedCount,
+              });
             } else if (rule.pansusceptible) {
               const nonPanRules = drugRulesSA.filter(r => !r.pansusceptible && !r.computed);
               const panCount = itemData.filter(x => nonPanRules.every(r => x[r.columnID]?.toString() !== '1')).length;
@@ -1576,8 +1590,14 @@ export function getDrugsCountriesData({ data, items, organism, type = 'country' 
           if (rule) {
             if (rule.computed) {
               // MDR: a class count, with no determinants of its own.
-              const mdrCount = itemData.filter(x => isMDRByClassCount(x, organism)).length;
-              Object.assign(drugClassData, { None: itemData.length - mdrCount, resistantCount: mdrCount });
+              const computedCount =
+                rule.key === 'XDR'
+                  ? itemData.filter(x => isXDRByClassCount(x, organism)).length
+                  : itemData.filter(x => isMDRByClassCount(x, organism)).length;
+              Object.assign(drugClassData, {
+                None: itemData.length - computedCount,
+                resistantCount: computedCount,
+              });
             } else if (rule.pansusceptible) {
               const nonPanRules = drugRulesSP.filter(r => !r.pansusceptible && !r.computed);
               const panCount = itemData.filter(x => nonPanRules.every(r => x[r.columnID]?.toString() !== '1')).length;
@@ -1828,7 +1848,10 @@ export function getGenotypesData({
       drugRulesSA.forEach(rule => {
         if (rule.computed) {
           // See the note in getYearsData: a class count, with no determinants.
-          response[rule.key] = genotypeData.filter(x => isMDRByClassCount(x, organism)).length;
+          response[rule.key] =
+            rule.key === 'XDR'
+              ? genotypeData.filter(x => isXDRByClassCount(x, organism)).length
+              : genotypeData.filter(x => isMDRByClassCount(x, organism)).length;
           return;
         }
 
@@ -1864,7 +1887,10 @@ export function getGenotypesData({
       drugRulesSP.forEach(rule => {
         if (rule.computed) {
           // See the note in getYearsData: a class count, with no determinants.
-          response[rule.key] = genotypeData.filter(x => isMDRByClassCount(x, organism)).length;
+          response[rule.key] =
+            rule.key === 'XDR'
+              ? genotypeData.filter(x => isXDRByClassCount(x, organism)).length
+              : genotypeData.filter(x => isMDRByClassCount(x, organism)).length;
           return;
         }
 
