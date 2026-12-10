@@ -1584,6 +1584,7 @@ export const MDR_DRUG_CLASSES = {
     Erythromycin: 'Macrolides',
     Clindamycin: 'Lincosamides',
     Ciprofloxacin: 'Fluoroquinolones',
+    Moxifloxacin: 'Fluoroquinolones',
     Tetracycline: 'Tetracyclines',
     Vancomycin: 'Glycopeptides',
     Linezolid: 'Oxazolidinones',
@@ -1599,6 +1600,7 @@ export const MDR_DRUG_CLASSES = {
     Erythromycin: 'Macrolides',
     Fluoroquinolones: 'Fluoroquinolones',
     Kanamycin: 'Aminoglycosides',
+    Linezolid: 'Oxazolidinones',
     Tetracycline: 'Tetracyclines',
   },
 };
