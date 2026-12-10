@@ -15,7 +15,10 @@ const DB_NAME = 'amrnetdb';
 // S. aureus and K. pneumoniae reload: S. aureus now counts inducible
 // clindamycin resistance as resistant, and K. pneumoniae gained
 // num_resistance_classes, which Pansusceptible and the convergence plot read.
-const DB_VERSION = 42;
+// Bumped again because the determinant split was corrected: the acquired
+// genes of both organisms had been landing in Variants, so a cached browser
+// would still show no kanamycin marker for S. pneumoniae.
+const DB_VERSION = 43;
 
 // List of all stores used by the app
 const OBJECT_STORES = [

@@ -109,16 +109,13 @@ export const drugClassesNG = Object.keys(drugClassesRulesNG).sort();
 // S. aureus drug list
 export const drugsSA = drugRulesSA.map(x => x.key);
 
-export const defaultDrugsForDrugResistanceGraphSA = [
-  'Daptomycin',
-  'Fusidic Acid',
-  'Linezolid',
-  'Methicillin',
-  'Moxifloxacin',
-  'Mupirocin',
-  'Vancomycin',
-  'Pansusceptible',
-];
+// Methicillin alone, as S. pneumoniae opens on Erythromycin alone. The eight
+// drugs this replaced were mostly flat: of the 86,634 S. aureus genomes on the
+// dashboard, Moxifloxacin had 0 resistant, Vancomycin 14, Linezolid 73 and
+// Daptomycin 100, while Penicillin (85.96%), Erythromycin (43.92%) and
+// Ciprofloxacin (35.16%) were not selected at all. MRSA is the standard
+// surveillance indicator and plots meaningfully at 58.12%.
+export const defaultDrugsForDrugResistanceGraphSA = ['Methicillin'];
 
 // S. pneumoniae drug list
 export const drugsSP = drugRulesSP.map(x => x.key);

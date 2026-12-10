@@ -1560,7 +1560,8 @@ export const statKeysSA = [
   { name: 'Kanamycin', column: 'Kanamycin', key: '1', resistanceView: true },
   { name: 'Linezolid', column: 'Linezolid', key: '1', resistanceView: true },
   { name: 'Methicillin', column: 'Methicillin', key: '1', resistanceView: true },
-  { name: 'Moxifloxacin', column: 'Moxifloxacin', key: '1', resistanceView: true },
+  // Hidden: 0 resistant of 86,634 genomes. Restore when the data shows any.
+  // { name: 'Moxifloxacin', column: 'Moxifloxacin', key: '1', resistanceView: true },
   { name: 'Mupirocin', column: 'Mupirocin', key: '1', resistanceView: true },
   { name: 'Pansusceptible', column: null, key: null, resistanceView: true, pansusceptible: true },
   { name: 'Penicillin', column: 'Penicillin', key: '1', resistanceView: true },
@@ -1626,7 +1627,7 @@ export const drugRulesSA = [
   { key: 'Kanamycin', columnID: 'Kanamycin', values: ['1'] },
   { key: 'Linezolid', columnID: 'Linezolid', values: ['1'] },
   { key: 'Methicillin', columnID: 'Methicillin', values: ['1'] },
-  { key: 'Moxifloxacin', columnID: 'Moxifloxacin', values: ['1'] },
+  // { key: 'Moxifloxacin', columnID: 'Moxifloxacin', values: ['1'] },
   { key: 'Mupirocin', columnID: 'Mupirocin', values: ['1'] },
   { key: 'Penicillin', columnID: 'Penicillin', values: ['1'] },
   { key: 'Rifampicin', columnID: 'Rifampicin', values: ['1'] },
