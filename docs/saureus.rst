@@ -30,6 +30,8 @@ Abbreviations
 
    - **MRSA**: methicillin-resistant *S. aureus* (carriage of *mecA* or *mecC*).
    - **MSSA**: methicillin-susceptible *S. aureus*.
+   - **MDR**: multidrug resistant — non-susceptible to at least one agent in three or more of the twelve antimicrobial categories scored here, **or any MRSA**. `Magiorakos et al. 2012 <https://doi.org/10.1016/j.cmi.2011.09.002>`_ states that "an MRSA is always considered MDR by virtue of being an MRSA", so methicillin resistance alone is sufficient whatever the category count.
+   - **XDR**: extensively drug resistant — non-susceptible to at least one agent in all but two of those twelve categories. AMRnet scores twelve of the paper's seventeen categories, so this is *possible* XDR; see :ref:`Combined resistance definitions <combined-resistance-definitions>`.
    - **VRSA**: vancomycin-resistant *S. aureus* (MIC ≥ 16 mg/L, typically *vanA*-mediated).
    - **VISA / hVISA**: vancomycin-intermediate / heterogeneous-intermediate *S. aureus*.
    - **CA-MRSA / HA-MRSA**: community- vs healthcare-associated MRSA.

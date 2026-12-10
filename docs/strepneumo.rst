@@ -30,7 +30,7 @@ Abbreviations
    - **IPD**: invasive pneumococcal disease.
    - **PCV7 / PCV10 / PCV13 / PCV15 / PCV20**: pneumococcal conjugate vaccines and their serotype compositions.
    - **PNSP**: penicillin non-susceptible pneumococcus (MIC ≥ 0.12 mg/L by CLSI meningitis breakpoints).
-   - **MDR**: resistant to three or more antimicrobial classes.
+   - **MDR**: resistant to three or more of the seven antimicrobial classes scored here. This is the AMRnet team's own rule, agreed in the March 2026 review: the Magiorakos consensus used for the other dashboards covers *S. aureus*, *Enterococcus*, *Enterobacteriaceae*, *Pseudomonas aeruginosa* and *Acinetobacter*, but not *S. pneumoniae*. See :ref:`Combined resistance definitions <combined-resistance-definitions>`.
    - **GPSC**: Global Pneumococcal Sequence Cluster.
 
 Resistance calls
