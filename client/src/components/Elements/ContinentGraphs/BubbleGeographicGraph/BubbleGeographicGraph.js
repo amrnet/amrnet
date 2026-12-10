@@ -35,8 +35,8 @@ import { drugClassesRulesNG, drugClassesRulesSTHeatMap, statKeys } from '../../.
 import {
   drugAcronyms,
   drugAcronymsOpposite,
-  drugsSA,
-  drugsSP,
+  markersDrugsSA,
+  markersDrugsSP,
   markersDrugsSH,
   markersDrugsKP,
 } from '../../../../util/drugs';
@@ -68,9 +68,7 @@ const createTrendOptions = (organism, drugs, labelMap = {}) => {
 // (≥1 marker in Quinolone). The 'Resistance prevalence' view keeps them split
 // because it reads `resistanceOptions` (statKeys filtered by resistanceView)
 // rather than this organismConfig.drugs list.
-const markersDrugsSHSimpleCipro = markersDrugsSH.filter(
-  d => d !== 'Ciprofloxacin NS' && d !== 'Ciprofloxacin R',
-);
+const markersDrugsSHSimpleCipro = markersDrugsSH.filter(d => d !== 'Ciprofloxacin NS' && d !== 'Ciprofloxacin R');
 
 const organismConfig = {
   kpneumo: {
@@ -106,11 +104,11 @@ const organismConfig = {
     labelMap: {},
   },
   saureus: {
-    drugs: drugsSA,
+    drugs: markersDrugsSA,
     labelMap: {},
   },
   strepneumo: {
-    drugs: drugsSP,
+    drugs: markersDrugsSP,
     labelMap: {},
   },
 };
@@ -190,7 +188,18 @@ const yOptions = [
     value: 'determinant',
     label: 'Resistance marker',
     labelKey: 'common.resistanceMarker',
-    organisms: ['styphi', 'kpneumo', 'ngono', 'shige', 'ecoli', 'decoli', 'senterica', 'sentericaints', 'saureus', 'strepneumo'],
+    organisms: [
+      'styphi',
+      'kpneumo',
+      'ngono',
+      'shige',
+      'ecoli',
+      'decoli',
+      'senterica',
+      'sentericaints',
+      'saureus',
+      'strepneumo',
+    ],
   },
   {
     value: 'pathotype',
@@ -408,7 +417,7 @@ export const BubbleGeographicGraph = ({ showFilter, setShowFilter, filterButtonR
   useEffect(() => {
     setYAxisSelected(
       ['genotype', 'serotype', 'ngmast', 'lincode'].includes(yAxisType) ||
-      (yAxisType === 'determinant' && organism === 'kpneumo')
+        (yAxisType === 'determinant' && organism === 'kpneumo')
         ? yAxisOptions.slice(0, 10)
         : yAxisOptions,
     );
@@ -418,7 +427,7 @@ export const BubbleGeographicGraph = ({ showFilter, setShowFilter, filterButtonR
   // human-readable label via drugAcronymsOpposite so the row label on the chart
   // matches what the user picked in the Select-drug dropdown.
   const formatYLabel = useCallback(
-    name => (yAxisType === 'resistance' ? drugAcronymsOpposite[drugAcronyms[name] ?? name] ?? name : name),
+    name => (yAxisType === 'resistance' ? (drugAcronymsOpposite[drugAcronyms[name] ?? name] ?? name) : name),
     [yAxisType],
   );
 
@@ -701,8 +710,7 @@ export const BubbleGeographicGraph = ({ showFilter, setShowFilter, filterButtonR
       const drugKey = organismTrendOptions?.find(x => x.value === yAxisTypeTrend)?.key;
       if (!drugKey) return [];
 
-      const calculatePercentage = (count, total) =>
-        count && total ? Number(((count / total) * 100).toFixed(2)) : 0;
+      const calculatePercentage = (count, total) => (count && total ? Number(((count / total) * 100).toFixed(2)) : 0);
 
       return yAxisSelected.map(drug => {
         const row = { name: drug.replaceAll(' + ', '/'), items: [] };
@@ -908,208 +916,212 @@ export const BubbleGeographicGraph = ({ showFilter, setShowFilter, filterButtonR
         </div>
       </div>
       <PlottingOptionsPanel show={showFilter} className={classes.floatingFilter} anchorRef={filterButtonRef}>
-          <Card elevation={3}>
-            <CardContent>
-              <div className={classes.titleWrapper}>
-                <Typography variant="h6">{t('dashboard.filters.plotOptions.title')}</Typography>
-                <Tooltip title={t('dashboard.filters.plotOptions.hideTooltip')} placement="top">
-                  <IconButton onClick={() => setShowFilter(false)}>
-                    <Close fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-              </div>
-              <div className={classes.selectsWrapper}>
-                <div className={classes.selectPreWrapper}>
-                  <div className={classes.selectWrapper}>
-                    <div className={classes.labelWrapper}>
-                      <Typography variant="caption">{t('common.selectRegionCountry')}</Typography>
-                      <Tooltip title="Only show regions with N≥20 genomes." placement="top">
-                        <InfoOutlined color="action" fontSize="small" className={classes.labelTooltipIcon} />
-                      </Tooltip>
-                    </div>
-                    <Select
-                      value={xAxisType}
-                      onChange={handleChangeXAxisType}
-                      inputProps={{ className: classes.selectInput }}
-                      MenuProps={{ classes: { list: classes.selectMenu } }}
-                      disabled={organism === 'none'}
-                    >
-                      <MenuItem value="country">Country</MenuItem>
-                      <MenuItem value="region">Region</MenuItem>
-                    </Select>
+        <Card elevation={3}>
+          <CardContent>
+            <div className={classes.titleWrapper}>
+              <Typography variant="h6">{t('dashboard.filters.plotOptions.title')}</Typography>
+              <Tooltip title={t('dashboard.filters.plotOptions.hideTooltip')} placement="top">
+                <IconButton onClick={() => setShowFilter(false)}>
+                  <Close fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            </div>
+            <div className={classes.selectsWrapper}>
+              <div className={classes.selectPreWrapper}>
+                <div className={classes.selectWrapper}>
+                  <div className={classes.labelWrapper}>
+                    <Typography variant="caption">{t('common.selectRegionCountry')}</Typography>
+                    <Tooltip title="Only show regions with N≥20 genomes." placement="top">
+                      <InfoOutlined color="action" fontSize="small" className={classes.labelTooltipIcon} />
+                    </Tooltip>
                   </div>
-                  <div className={classes.selectWrapper}>
-                    <div className={classes.labelWrapper}>
-                      <Typography variant="caption">{t('common.selectCountriesRegions')}</Typography>
-                      <Tooltip title={t('common.navigateByLetter')} placement="top">
-                        <InfoOutlined color="action" fontSize="small" className={classes.labelTooltipIcon} />
-                      </Tooltip>
-                    </div>
-                    <Select
-                      multiple
-                      value={xAxisSelected}
-                      onChange={event => handleChangeXAxisSelected({ event })}
-                      displayEmpty
-                      disabled={organism === 'none'}
-                      endAdornment={
-                        <Button
-                          variant="outlined"
-                          className={classes.selectButton}
-                          onClick={() => handleChangeXAxisSelected({ all: true })}
-                          disabled={organism === 'none'}
-                          color={xAxisSelected.length === xAxisOptions.length ? 'error' : 'primary'}
-                        >
-                          {xAxisSelected.length === xAxisOptions.length ? t('common.clearAll') : t('common.selectAll')}
-                        </Button>
-                      }
-                      inputProps={{ className: classes.multipleSelectInput }}
-                      MenuProps={{
-                        classes: { paper: classes.menuPaper, list: classes.selectMenu },
-                      }}
-                      renderValue={selected => <div>{t('common.selectedOfTotal', { selected: selected.length, total: xAxisOptions.length })}</div>}
-                    >
-                      {xAxisOptions.map((option, index) => (
-                        <MenuItem key={`geo-x-axis-option-${index}`} value={option.name}>
-                          <Checkbox checked={xAxisSelected.indexOf(option.name) > -1} />
-                          <ListItemText primary={`${option.name} (total N=${option.count})`} />
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </div>
+                  <Select
+                    value={xAxisType}
+                    onChange={handleChangeXAxisType}
+                    inputProps={{ className: classes.selectInput }}
+                    MenuProps={{ classes: { list: classes.selectMenu } }}
+                    disabled={organism === 'none'}
+                  >
+                    <MenuItem value="country">Country</MenuItem>
+                    <MenuItem value="region">Region</MenuItem>
+                  </Select>
                 </div>
-                <div className={classes.selectPreWrapper}>
-                  <div className={classes.selectWrapper}>
-                    <div className={classes.labelWrapper}>
-                      <Typography variant="caption">{t('common.columns')}</Typography>
-                    </div>
-                    <Select
-                      value={yAxisType}
-                      onChange={handleChangeYAxisType}
-                      inputProps={{ className: classes.selectInput }}
-                      MenuProps={{ classes: { list: classes.selectMenu } }}
-                      disabled={organism === 'none'}
-                    >
-                      {yOptions
-                        .filter(option => !option.organisms || option.organisms.includes(organism))
-                        .map((option, index) => (
-                          <MenuItem key={`y-col-option-${index}`} value={option.value}>
-                            {option.labelKey ? t(option.labelKey) : option.label}
-                          </MenuItem>
-                        ))}
-                    </Select>
+                <div className={classes.selectWrapper}>
+                  <div className={classes.labelWrapper}>
+                    <Typography variant="caption">{t('common.selectCountriesRegions')}</Typography>
+                    <Tooltip title={t('common.navigateByLetter')} placement="top">
+                      <InfoOutlined color="action" fontSize="small" className={classes.labelTooltipIcon} />
+                    </Tooltip>
                   </div>
-                  {yAxisType === 'determinant' && (
-                    <div className={classes.selectWrapper}>
-                      <div className={classes.labelWrapper}>
-                        <Typography variant="caption">{t('common.selectDrugs')}</Typography>
-                      </div>
-                      <Select
-                        value={yAxisTypeTrend}
-                        onChange={handleChangeYAxisTypeTrend}
-                        inputProps={{ className: classes.selectInput }}
-                        MenuProps={{ classes: { list: classes.selectMenu } }}
+                  <Select
+                    multiple
+                    value={xAxisSelected}
+                    onChange={event => handleChangeXAxisSelected({ event })}
+                    displayEmpty
+                    disabled={organism === 'none'}
+                    endAdornment={
+                      <Button
+                        variant="outlined"
+                        className={classes.selectButton}
+                        onClick={() => handleChangeXAxisSelected({ all: true })}
                         disabled={organism === 'none'}
+                        color={xAxisSelected.length === xAxisOptions.length ? 'error' : 'primary'}
                       >
-                        {/* Diagnostic: log trend options for this organism when determinant selected */}
-                        {(trendOptionsMap[organism] || []).map((option, index) => (
-                          <MenuItem key={`y-${organism}-option-${index}`} value={option.value}>
-                            {option.label}
-                          </MenuItem>
-                        ))}
-                      </Select>
-                    </div>
-                  )}
+                        {xAxisSelected.length === xAxisOptions.length ? t('common.clearAll') : t('common.selectAll')}
+                      </Button>
+                    }
+                    inputProps={{ className: classes.multipleSelectInput }}
+                    MenuProps={{
+                      classes: { paper: classes.menuPaper, list: classes.selectMenu },
+                    }}
+                    renderValue={selected => (
+                      <div>
+                        {t('common.selectedOfTotal', { selected: selected.length, total: xAxisOptions.length })}
+                      </div>
+                    )}
+                  >
+                    {xAxisOptions.map((option, index) => (
+                      <MenuItem key={`geo-x-axis-option-${index}`} value={option.name}>
+                        <Checkbox checked={xAxisSelected.indexOf(option.name) > -1} />
+                        <ListItemText primary={`${option.name} (total N=${option.count})`} />
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </div>
+              </div>
+              <div className={classes.selectPreWrapper}>
+                <div className={classes.selectWrapper}>
+                  <div className={classes.labelWrapper}>
+                    <Typography variant="caption">{t('common.columns')}</Typography>
+                  </div>
+                  <Select
+                    value={yAxisType}
+                    onChange={handleChangeYAxisType}
+                    inputProps={{ className: classes.selectInput }}
+                    MenuProps={{ classes: { list: classes.selectMenu } }}
+                    disabled={organism === 'none'}
+                  >
+                    {yOptions
+                      .filter(option => !option.organisms || option.organisms.includes(organism))
+                      .map((option, index) => (
+                        <MenuItem key={`y-col-option-${index}`} value={option.value}>
+                          {option.labelKey ? t(option.labelKey) : option.label}
+                        </MenuItem>
+                      ))}
+                  </Select>
+                </div>
+                {yAxisType === 'determinant' && (
                   <div className={classes.selectWrapper}>
                     <div className={classes.labelWrapper}>
-                      <Typography variant="caption">Select {yAxisLabel}</Typography>
-                      {['genotype', 'ngmast'].includes(yAxisType) && (
-                        <Tooltip
-                          title={`If the total ${yAxisLabel} are too many, only the first 20 options are shown at a time`}
-                          placement="top"
-                        >
-                          <InfoOutlined color="action" fontSize="small" className={classes.labelTooltipIcon} />
-                        </Tooltip>
-                      )}
+                      <Typography variant="caption">{t('common.selectDrugs')}</Typography>
                     </div>
                     <Select
-                      multiple
-                      value={yAxisSelected}
-                      onChange={event => handleChangeYAxisSelected({ event })}
-                      displayEmpty
+                      value={yAxisTypeTrend}
+                      onChange={handleChangeYAxisTypeTrend}
+                      inputProps={{ className: classes.selectInput }}
+                      MenuProps={{ classes: { list: classes.selectMenu } }}
                       disabled={organism === 'none'}
-                      endAdornment={
-                        <Button
-                          variant="outlined"
-                          className={classes.selectButton}
-                          onClick={() => handleChangeYAxisSelected({ all: true })}
-                          disabled={organism === 'none'}
-                          color={
-                            yAxisSelected.length === filteredYAxisOptions.length ||
-                            yAxisSelected.some(x => !yAxisOptions.slice(0, 20).includes(x))
-                              ? 'error'
-                              : 'primary'
-                          }
-                        >
-                          {yAxisSelected.length === filteredYAxisOptions.length ||
-                          yAxisSelected.some(x => !yAxisOptions.slice(0, 20).includes(x))
-                            ? t('common.clearAll')
-                            : t('common.select20')}
-                        </Button>
-                      }
-                      inputProps={{ className: classes.multipleSelectInput }}
-                      MenuProps={{
-                        disableAutoFocusItem: true,
-                        classes: { paper: classes.menuPaper, list: classes.selectMenu },
-                      }}
-                      renderValue={selected => (
-                        <div>
-                          {Array.isArray(selected) && selected.length > 0
-                            ? t('common.selectedOfTotal', { selected: selected.length, total: yAxisOptions.length })
-                            : 'No options selected'}
-                        </div>
-                      )}
-                      onClose={clearSearch}
                     >
-                      <Box
-                        className={classes.selectSearch}
-                        onClick={e => e.stopPropagation()}
-                        onKeyDown={e => e.stopPropagation()}
-                      >
-                        <TextField
-                          variant="standard"
-                          placeholder={
-                            organismHasLotsOfGenotypes && ['genotype', 'ngmast'].includes(yAxisType)
-                              ? 'Search for more...'
-                              : 'Search...'
-                          }
-                          fullWidth
-                          value={genotypeSearch}
-                          onChange={handleChangeSearch}
-                          InputProps={
-                            genotypeSearch === ''
-                              ? undefined
-                              : {
-                                  endAdornment: (
-                                    <IconButton size="small" onClick={clearSearch}>
-                                      <Clear />
-                                    </IconButton>
-                                  ),
-                                }
-                          }
-                        />
-                      </Box>
-                      {filteredYAxisOptions.map((option, index) => (
-                        <MenuItem key={`geo-y-axis-option-${index}`} value={option}>
-                          <Checkbox checked={yAxisSelected.indexOf(option) > -1} />
-                          <ListItemText primary={getOptionLabel(option)} />
+                      {/* Diagnostic: log trend options for this organism when determinant selected */}
+                      {(trendOptionsMap[organism] || []).map((option, index) => (
+                        <MenuItem key={`y-${organism}-option-${index}`} value={option.value}>
+                          {option.label}
                         </MenuItem>
                       ))}
                     </Select>
                   </div>
+                )}
+                <div className={classes.selectWrapper}>
+                  <div className={classes.labelWrapper}>
+                    <Typography variant="caption">Select {yAxisLabel}</Typography>
+                    {['genotype', 'ngmast'].includes(yAxisType) && (
+                      <Tooltip
+                        title={`If the total ${yAxisLabel} are too many, only the first 20 options are shown at a time`}
+                        placement="top"
+                      >
+                        <InfoOutlined color="action" fontSize="small" className={classes.labelTooltipIcon} />
+                      </Tooltip>
+                    )}
+                  </div>
+                  <Select
+                    multiple
+                    value={yAxisSelected}
+                    onChange={event => handleChangeYAxisSelected({ event })}
+                    displayEmpty
+                    disabled={organism === 'none'}
+                    endAdornment={
+                      <Button
+                        variant="outlined"
+                        className={classes.selectButton}
+                        onClick={() => handleChangeYAxisSelected({ all: true })}
+                        disabled={organism === 'none'}
+                        color={
+                          yAxisSelected.length === filteredYAxisOptions.length ||
+                          yAxisSelected.some(x => !yAxisOptions.slice(0, 20).includes(x))
+                            ? 'error'
+                            : 'primary'
+                        }
+                      >
+                        {yAxisSelected.length === filteredYAxisOptions.length ||
+                        yAxisSelected.some(x => !yAxisOptions.slice(0, 20).includes(x))
+                          ? t('common.clearAll')
+                          : t('common.select20')}
+                      </Button>
+                    }
+                    inputProps={{ className: classes.multipleSelectInput }}
+                    MenuProps={{
+                      disableAutoFocusItem: true,
+                      classes: { paper: classes.menuPaper, list: classes.selectMenu },
+                    }}
+                    renderValue={selected => (
+                      <div>
+                        {Array.isArray(selected) && selected.length > 0
+                          ? t('common.selectedOfTotal', { selected: selected.length, total: yAxisOptions.length })
+                          : 'No options selected'}
+                      </div>
+                    )}
+                    onClose={clearSearch}
+                  >
+                    <Box
+                      className={classes.selectSearch}
+                      onClick={e => e.stopPropagation()}
+                      onKeyDown={e => e.stopPropagation()}
+                    >
+                      <TextField
+                        variant="standard"
+                        placeholder={
+                          organismHasLotsOfGenotypes && ['genotype', 'ngmast'].includes(yAxisType)
+                            ? 'Search for more...'
+                            : 'Search...'
+                        }
+                        fullWidth
+                        value={genotypeSearch}
+                        onChange={handleChangeSearch}
+                        InputProps={
+                          genotypeSearch === ''
+                            ? undefined
+                            : {
+                                endAdornment: (
+                                  <IconButton size="small" onClick={clearSearch}>
+                                    <Clear />
+                                  </IconButton>
+                                ),
+                              }
+                        }
+                      />
+                    </Box>
+                    {filteredYAxisOptions.map((option, index) => (
+                      <MenuItem key={`geo-y-axis-option-${index}`} value={option}>
+                        <Checkbox checked={yAxisSelected.indexOf(option) > -1} />
+                        <ListItemText primary={getOptionLabel(option)} />
+                      </MenuItem>
+                    ))}
+                  </Select>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </CardContent>
+        </Card>
       </PlottingOptionsPanel>
     </CardContent>
   );

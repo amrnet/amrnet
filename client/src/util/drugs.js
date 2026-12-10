@@ -120,6 +120,19 @@ export const defaultDrugsForDrugResistanceGraphSA = ['Methicillin'];
 // S. pneumoniae drug list
 export const drugsSP = drugRulesSP.map(x => x.key);
 
+// The 'Resistance marker' views ask which determinants sit behind a drug, so
+// they must not offer an entry that has no determinants of its own.
+// Pansusceptible is the absence of resistance, and MDR is a count of resistant
+// classes; picking either one asks for the markers of something that has none.
+// Derived from the rules rather than a name list, so a computed rule added
+// later is excluded here too. `drugsSA`/`drugsSP` keep both, because
+// DrugResistanceGraph plots them as their own series.
+// Mirrors markersDrugsKP/markersDrugsSH/markersDrugsINTS, which drop
+// Pansusceptible for the same reason.
+const hasOwnMarkers = rule => !rule.pansusceptible && !rule.computed;
+export const markersDrugsSA = drugRulesSA.filter(hasOwnMarkers).map(x => x.key);
+export const markersDrugsSP = drugRulesSP.filter(hasOwnMarkers).map(x => x.key);
+
 // Per review, the S. pneumoniae AMR trends plot opens on Erythromycin. Keep
 // this a single drug: `drugsSP` includes Pansusceptible, which DrugResistanceGraph
 // plots as its own series, so defaulting to the whole list opens the plot on
