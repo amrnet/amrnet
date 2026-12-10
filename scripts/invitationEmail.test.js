@@ -5,14 +5,14 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildInvitationMessage } from './invitationEmail.js';
+import { buildInvitationMessage, invitationLink } from './invitationEmail.js';
 
 const convite = (overrides = {}) =>
   buildInvitationMessage({
     name: 'Natacha Couto',
     username: 'ncouto',
     scope: 'S. aureus, S. pneumoniae',
-    link: 'https://dev.amrnet.org/admin/set-password?token=abc123',
+    link: 'https://dev.amrnet.org/#/admin/set-password?token=abc123',
     to: 'someone@example.org',
     from: 'amrnetdashboard@gmail.com',
     expiresHours: 72,
@@ -56,7 +56,7 @@ describe('buildInvitationMessage', () => {
     assert.ok(dev.includes('AMRnet — https://dev.amrnet.org'));
     assert.ok(!dev.includes('AMRnet — https://amrnet.org'));
 
-    const prod = convite({ link: 'https://amrnet.org/admin/set-password?token=t' }).Content.Simple.Body.Text.Data;
+    const prod = convite({ link: 'https://amrnet.org/#/admin/set-password?token=t' }).Content.Simple.Body.Text.Data;
     assert.ok(prod.includes('AMRnet — https://amrnet.org'));
   });
 
@@ -88,5 +88,36 @@ describe('buildInvitationMessage', () => {
     const m = convite({ link: 'https://x/?token=a"onmouseover="evil()' });
     assert.ok(!m.Content.Simple.Body.Html.Data.includes('onmouseover="evil()'));
     assert.ok(m.Content.Simple.Body.Html.Data.includes('&quot;'));
+  });
+});
+
+describe('invitationLink', () => {
+  it('puts the route after the hash, because the client is a HashRouter', () => {
+    const link = invitationLink('https://dev.amrnet.org', 'abc123');
+    assert.equal(link, 'https://dev.amrnet.org/#/admin/set-password?token=abc123');
+  });
+
+  it('is a link the router can match, not one the server has to serve', () => {
+    // The guard for the bug that sent five curators to the home page: without
+    // the hash the path reaches the server, which answers with index.html, and
+    // the router renders '/'.
+    const link = invitationLink('https://dev.amrnet.org', 't');
+    assert.ok(link.includes('/#/'), 'the link must carry the hash');
+    assert.equal(new URL(link).pathname, '/', 'nothing but / may reach the server');
+  });
+
+  it('keeps the token readable to the page that consumes it', () => {
+    const link = invitationLink('https://amrnet.org', 'a+b/c=');
+    // useSearchParams parses the query inside the hash, so the token has to
+    // survive as a query parameter rather than as part of the fragment's path.
+    const query = new URLSearchParams(new URL(link).hash.split('?')[1]);
+    assert.equal(query.get('token'), 'a+b/c=');
+  });
+
+  it('does not double the slash when the base URL ends in one', () => {
+    assert.equal(
+      invitationLink('https://amrnet.org/', 't'),
+      'https://amrnet.org/#/admin/set-password?token=t',
+    );
   });
 });

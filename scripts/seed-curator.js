@@ -45,7 +45,7 @@
  */
 
 import bcrypt from 'bcryptjs';
-import { buildInvitationMessage, sendInvitationEmail } from './invitationEmail.js';
+import { buildInvitationMessage, invitationLink, sendInvitationEmail } from './invitationEmail.js';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
 import readline from 'readline';
@@ -362,7 +362,7 @@ async function inviteCurator(opts) {
     );
 
     const scope = role === 'admin' ? 'all organisms' : organisms.map(o => CURATABLE_ORGANISMS[o]).join(', ');
-    const link = `${baseUrl}/admin/set-password?token=${token}`;
+    const link = invitationLink(baseUrl, token);
     console.log(`${existing ? 'Re-invited' : 'Invited'} "${username}" <${email}> (role: ${role}; ${scope}).`);
 
     if (opts.send) {

@@ -85,6 +85,29 @@ export function buildInvitationMessage({ name, username, scope, link, to, from, 
 }
 
 /**
+ * The link that accepts an invitation and sets a first password.
+ *
+ * The '/#/' is the whole point of this function existing. The client mounts a
+ * HashRouter, so its routes live after the hash. A link written without one —
+ * 'https://dev.amrnet.org/admin/set-password?token=...' — makes the browser ask
+ * the server for that path, the server answers with the SPA's index.html, and
+ * the router, finding no hash, matches the route for '/'. The curator lands on
+ * the AMRnet home page with a working token in the address bar and no way to
+ * tell the invitation from an expired one. That is exactly what happened to the
+ * first five invitations.
+ *
+ * Recovering such a link needs no new token: inserting '/#' after the origin
+ * turns it back into a working one.
+ *
+ * @param {string} baseUrl Origin of the site the invitation belongs to.
+ * @param {string} token The invitation token.
+ * @returns {string} The link to put in the invitation.
+ */
+export function invitationLink(baseUrl, token) {
+  return `${String(baseUrl).replace(/\/+$/, '')}/#/admin/set-password?token=${encodeURIComponent(token)}`;
+}
+
+/**
  * The site an invitation belongs to, taken from the link itself.
  *
  * @param {string} link The invitation link.
