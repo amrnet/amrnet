@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { amrnetId, harmonise } from './index.js';
-import { normaliseSerovar, parseCollectionDate } from './rules.js';
+import { MIN_STUDY_GENOMES, normaliseSerovar, parseCollectionDate } from './rules.js';
 import { CANONICAL, DASHBOARD_VIEW } from '../../shared/fieldNames.js';
 
 /**
@@ -835,8 +835,11 @@ describe('the collections that are curated and not reloaded', () => {
   it('still asks N. gonorrhoeae for an ST, which is its genotype', () => {
     const blank = run({ 'Genome ID': 'g3', Country: 'Kenya', Date: '2024', ST: '' }, 'ngono');
     assert.ok(reasons(blank.report).includes('mlst-blank'));
+    // Only mlst-blank is under test here. The gonococcus protocol's own rules
+    // also fire on this row, because it carries no NG-MAST, publication or
+    // study — they have their own tests.
     const filled = run({ 'Genome ID': 'g4', Country: 'Kenya', Date: '2024', ST: '10241' }, 'ngono');
-    assert.equal(filled.report.included, 1);
+    assert.ok(!reasons(filled.report).includes('mlst-blank'));
     assert.equal(filled.rows[0].GENOTYPE, 'ST10241');
   });
 
@@ -848,12 +851,129 @@ describe('the collections that are curated and not reloaded', () => {
   it('reads the second date and country spellings for both, as for kpneumo', () => {
     // Today's column fix went into the Pathogenwatch map, which styphi and
     // ngono share, so a future reload of either already benefits from it.
+    // Asserted on the date and country rules alone: for ngono the gonococcus
+    // protocol excludes this row for want of an NG-MAST and a publication,
+    // which says nothing about whether the two columns were read.
     for (const organism of ['styphi', 'ngono']) {
       const row = { 'Genome ID': 'g6', 'Collection date': '2019-05-04', country: 'Malawi', ST: '1', Genotype: '2.3.1' };
       const { rows, report } = run(row, organism);
-      assert.equal(report.included, 1, `${organism} should read the alternative spellings`);
+      const ids = reasons(report);
+      assert.ok(!ids.includes('date-invalid'), `${organism} should read 'Collection date'`);
+      assert.ok(!ids.includes('country-blank'), `${organism} should read lower-case 'country'`);
       assert.equal(rows[0].COUNTRY_ONLY, 'Malawi');
       assert.equal(rows[0].year, 2019);
     }
+  });
+});
+
+describe('the N. gonorrhoeae curation protocol', () => {
+  // Louise's notebook, Updated_Gonno_pw_metadata_version2.ipynb, is the
+  // specification here. Its exclusion criteria, in its own order:
+  //   year or Country missing          -> covered by date-invalid/country-blank
+  //   duplicates removed               -> covered by duplicate-accession
+  //   study below 20 genomes           -> study-too-small
+  //   no literaturelink (PMID)         -> literature-missing
+  //   hex digest in ST_mlst/ST_ngstar  -> st-unresolved
+  //   NG-Mast missing or 'multiple'    -> ngmast-missing
+  // Nothing is reloaded: ngono is curated. These pin the rules so a future
+  // reload reproduces the protocol instead of re-deriving it.
+  const DIGEST = 'd371386bfd78043adfc99eb0c588940ae01716d2';
+  const gono = (overrides = {}) => ({
+    'Genome ID': `g${Math.random().toString(36).slice(2)}`,
+    Country: 'Kenya',
+    Date: '2019',
+    ST: '10241',
+    'NG-Mast': '1234',
+    literaturelink: '38614111',
+    'Study accession': 'PRJEB58139',
+    ...overrides,
+  });
+  // A study needs 20 genomes to survive, so the backdrop is 20 of them.
+  const bulk = (overrides = {}) => Array.from({ length: 20 }, () => gono(overrides));
+  const run = rows => harmonise(rows, { organism: 'ngono', maxYear: 2026 });
+  const reasons = report => report.exclusions.map(e => e.id);
+
+  it('keeps a genome that satisfies every criterion', () => {
+    const { report } = run(bulk());
+    assert.equal(report.included, 20);
+    assert.deepEqual(reasons(report), []);
+  });
+
+  it('excludes a hex digest standing in for an ST', () => {
+    const { report } = run([...bulk(), gono({ ST: DIGEST })]);
+    assert.ok(reasons(report).includes('st-unresolved'));
+    assert.equal(report.exclusions.find(e => e.id === 'st-unresolved').count, 1);
+  });
+
+  it('excludes a digest in the NG-STAR column too', () => {
+    const { report } = run([...bulk(), gono({ ST_ngstar: DIGEST })]);
+    assert.ok(reasons(report).includes('st-unresolved'));
+  });
+
+  it('does not mistake a long numeric ST for a digest', () => {
+    // '12345678' is eight characters and all hex, but it is a plausible ST.
+    const { report } = run(bulk({ ST: '12345678' }));
+    assert.ok(!reasons(report).includes('st-unresolved'));
+    assert.equal(report.included, 20);
+  });
+
+  it("excludes NG-MAST reported as 'multiple', and a blank one", () => {
+    const multiple = run([...bulk(), gono({ 'NG-Mast': 'multiple' })]);
+    assert.equal(multiple.report.exclusions.find(e => e.id === 'ngmast-missing').count, 1);
+    // '-' is the protocol's sentinel, replaced with NA before the mask runs.
+    const dash = run([...bulk(), gono({ 'NG-Mast': '-' })]);
+    assert.equal(dash.report.exclusions.find(e => e.id === 'ngmast-missing').count, 1);
+  });
+
+  it('excludes a genome with no publication, including pandas leftovers', () => {
+    for (const value of ['', 'nan', 'NaN', 'None', '<NA>']) {
+      const { report } = run([...bulk(), gono({ literaturelink: value })]);
+      assert.equal(
+        report.exclusions.find(e => e.id === 'literature-missing')?.count,
+        1,
+        `'${value}' should count as no publication`,
+      );
+    }
+  });
+
+  it('excludes every genome of a study below the threshold', () => {
+    // 19 is under, 20 is the threshold itself.
+    const { report } = run([...bulk(), ...Array.from({ length: 19 }, () => gono({ 'Study accession': 'PRJEB50649' }))]);
+    assert.equal(report.exclusions.find(e => e.id === 'study-too-small').count, 19);
+    assert.equal(report.included, 20);
+  });
+
+  it('keeps a study that exactly meets the threshold', () => {
+    const { report } = run(Array.from({ length: MIN_STUDY_GENOMES }, () => gono({ 'Study accession': 'PRJEB2090' })));
+    assert.equal(report.included, MIN_STUDY_GENOMES);
+  });
+
+  it('leaves a genome with no study accession alone rather than excluding it', () => {
+    // Checked against the collection Louise curated: 11,211 of its genomes
+    // carry no study accession and she excludes only 14 of them. An unknown
+    // study is not a small one.
+    const rows = Array.from({ length: 5 }, () => gono({ 'Study accession': '', 'Project accession': '' }));
+    const { report } = run(rows);
+    assert.ok(!reasons(report).includes('study-too-small'));
+    assert.equal(report.included, 5);
+  });
+
+  it('falls back to the project accession when the study accession is blank', () => {
+    // The protocol fills missing study accessions from 'Project accession'
+    // before it counts studies, which saved 236 of 250 genomes.
+    const rows = Array.from({ length: 20 }, () => gono({ 'Study accession': '', 'Project accession': 'PRJEB36482' }));
+    const { report } = run(rows);
+    assert.equal(report.included, 20);
+  });
+
+  it("leaves the other collections' own protocols alone", () => {
+    // S. aureus keeps its digests as a genotype of one — a separate decision,
+    // and one these ngono rules must not quietly make for it.
+    const { rows, report } = harmonise([pathogenwatchRow({ ST: DIGEST })], {
+      organism: 'saureus',
+      maxYear: 2026,
+    });
+    assert.equal(rows[0].GENOTYPE, `ST${DIGEST}`);
+    assert.ok(!report.exclusions.some(e => e.id === 'st-unresolved'));
   });
 });

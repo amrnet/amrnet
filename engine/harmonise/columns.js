@@ -204,6 +204,45 @@ export const SOURCE_COLUMNS = {
 };
 
 /**
+ * Columns that belong to one collection rather than to a whole source.
+ *
+ * The source maps above describe a download; these describe a collection
+ * within it. N. gonorrhoeae is the only one that needs any, because its
+ * curation protocol reads typing schemes no other organism has.
+ *
+ * Every entry is a list of spellings rather than one name, because no
+ * gonococcus download exists on disk to check against: the collection was
+ * built from a Pathogenwatch collection export merged by hand (mlst, ngmast,
+ * ngstar and amrsearch files joined on 'Genome Name', which suffixes the
+ * repeated 'ST' column as 'ST_mlst' and 'ST_ngstar'). An engine download may
+ * well spell them differently, so the rules accept either form and the first
+ * reload should confirm which one arrives.
+ */
+export const ORGANISM_COLUMNS = {
+  ngono: {
+    // Its own ST, under both the merged and the plain spelling.
+    mlst: ['ST', 'ST_mlst'],
+    ngstar: ['ST_ngstar', 'NG-STAR', 'ngstar'],
+    ngmast: ['NG-Mast', 'NG-MAST', 'ngmast'],
+    // The PMID. 'literaturelink' is what the Pathogenwatch collection export
+    // calls it; 'PMID' is what the published collection ended up holding, for
+    // 96.6% of genomes. Absent from the API downloads the engine makes for
+    // kpneumo, saureus and strepneumo.
+    literatureLink: ['literaturelink', 'PMID', 'Literature link'],
+    // Already present for 61.8% of the published collection. The protocol
+    // fills the blanks from 'Project accession' before counting studies.
+    study: ['Study accession', 'Project accession'],
+  },
+  styphi: {
+    // Pathogenwatch's Typhi metadata names the scheme in the column. Typhi is
+    // grouped by its Genotyphi genotype, so this is not what places a genome —
+    // see 'genotype-blank' — but reading the right column keeps a future
+    // reload from recording an ST of nothing.
+    mlst: ['ST', 'MLST ST (EnteroBase)'],
+  },
+};
+
+/**
  * The Enterobase databases AMRnet downloads, and the collections each yields.
  *
  * A download is per database, not per collection, so the real pipeline
@@ -244,5 +283,6 @@ export function columnsFor(organism, overrides = {}) {
   if (!source) {
     throw new Error(`columnsFor: unknown organism '${organism}'`);
   }
-  return { ...SOURCE_COLUMNS[source], ...overrides };
+  // Source first, then the collection's own, then the caller's.
+  return { ...SOURCE_COLUMNS[source], ...(ORGANISM_COLUMNS[organism] ?? {}), ...overrides };
 }

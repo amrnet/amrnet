@@ -22,6 +22,7 @@ import { strainRow } from '../download/strains.js';
 import { CANONICAL, DASHBOARD_VIEW } from '../../shared/fieldNames.js';
 import { AMRNET_FIELDS, ORGANISM_SOURCE, columnsFor } from './columns.js';
 import {
+  MIN_STUDY_GENOMES,
   genotype,
   normaliseHcColumns,
   normaliseSerovar,
@@ -103,6 +104,32 @@ function readRow(row, organism, source) {
  */
 export function amrnetId(organism, identity) {
   return createHash('sha1').update(`${organism}:${identity}`).digest('hex').slice(0, 24);
+}
+
+/**
+ * The studies that contribute too few genomes to be usable.
+ *
+ * Counted over the whole download, because a study's size is a property of the
+ * dataset and not of a row. Only the collections whose column map names a
+ * study have one; for the rest this is an empty set and the rule stands down.
+ *
+ * @param {object[]} rows Rows read from the download.
+ * @param {object} columns Column map in force.
+ * @returns {Set<string>} Study accessions below the threshold.
+ */
+function findSmallStudies(rows, columns) {
+  const small = new Set();
+  if (!columns.study) return small;
+  const counts = new Map();
+  for (const row of rows) {
+    const study = str(readColumn(row, columns.study));
+    if (study === '') continue;
+    counts.set(study, (counts.get(study) ?? 0) + 1);
+  }
+  for (const [study, count] of counts) {
+    if (count < MIN_STUDY_GENOMES) small.add(study);
+  }
+  return small;
 }
 
 /**
@@ -190,9 +217,10 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
   const source = ORGANISM_SOURCE[organism];
   const rows = rawRows.map(row => readRow(row, organism, source));
   const duplicates = findDuplicates(rows, columns);
+  const smallStudies = findSmallStudies(rows, columns);
   // `organism` is on the context because one rule has to know which column
   // the dashboard actually groups by: see 'mlst-blank' and 'genotype-blank'.
-  const context = { columns, duplicates, maxYear: latestYear, organism };
+  const context = { columns, duplicates, smallStudies, maxYear: latestYear, organism };
 
   for (const row of rows) {
     normaliseHcColumns(row);

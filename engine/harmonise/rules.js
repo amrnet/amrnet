@@ -269,6 +269,34 @@ export function genotype(organism, row, columns) {
   return rule.mlst ? `${ST_PREFIX}${raw}` : raw;
 }
 
+/**
+ * Smallest number of genomes a study must contribute to be usable.
+ *
+ * From Louise's gonococcus protocol. Her note beside it: "maybe increase this
+ * threshold".
+ */
+export const MIN_STUDY_GENOMES = 20;
+
+/** Text pandas leaves behind where a value was missing. */
+const BLANKISH = new Set(['', 'nan', 'none', '<na>', 'null', '-']);
+
+/**
+ * Whether a value is a hex digest rather than a sequence type.
+ *
+ * Pathogenwatch returns one for an allelic profile it cannot match to a known
+ * ST. Eight hex characters or more, and not all digits — '12345678' is a
+ * plausible ST and must not be mistaken for a digest.
+ *
+ * @param {string} value The value read from an ST column.
+ * @returns {boolean} Whether it is a digest.
+ */
+export function isDigest(value) {
+  const text = String(value ?? '').trim();
+  if (text.length < 8) return false;
+  if (!/^[0-9a-f]+$/i.test(text)) return false;
+  return !/^\d+$/.test(text);
+}
+
 export const VALIDATORS = [
   {
     id: 'country-blank',
@@ -317,10 +345,12 @@ export const VALIDATORS = [
     evaluate(row, { columns, organism }) {
       // Only where an ST is the thing the dashboard groups by. S. Typhi groups
       // by the Genotyphi genotype instead, and gating it on an ST would be
-      // gating it on a column the dashboard never reads — the Typhi download
-      // writes its sequence type as 'MLST ST (EnteroBase)', so 'ST' reads blank
-      // for all 14,100 genomes and this rule, left as it was, would have
-      // excluded the entire collection the first time anybody reloaded it.
+      // gating it on a column the dashboard never reads. Typhi comes from
+      // Pathogenwatch like the other four, but its metadata spells the
+      // sequence type 'MLST ST (EnteroBase)' — the name of a column in a
+      // Pathogenwatch export, not a second source — so 'ST' reads blank for
+      // all 14,100 genomes and this rule, left as it was, would have excluded
+      // the entire collection the first time anybody reloaded it.
       // 'genotype-blank' covers Typhi instead.
       if (GENOTYPE_RULES[organism] && !GENOTYPE_RULES[organism].mlst) return null;
       if (!columns.mlst) return null;
@@ -391,6 +421,82 @@ export const VALIDATORS = [
       const raw = str(readColumn(row, columns.serovar));
       if (!SEROVAR_DISAGREEMENT.test(raw)) return null;
       return `serovar '${raw}' records a second, conflicting call`;
+    },
+  },
+  {
+    id: 'st-unresolved',
+    label: 'Sequence type is an unresolved profile',
+    appliesTo: ['ngono'],
+    // Pathogenwatch answers a profile it has no ST for with a hex digest, and
+    // the engine passes that through as a genotype of one — 3.7% of S. aureus
+    // and 0.4% of N. gonorrhoeae. Louise's gonococcus protocol excludes those
+    // instead, for either scheme: a digest is not a sequence type anyone can
+    // group by or compare across studies.
+    //
+    // Deliberately scoped to ngono. Doing the same for S. aureus and
+    // S. pneumoniae would drop thousands of genomes and is a separate
+    // decision, recorded in columns.js as a question for a curator.
+    evaluate(row, { columns }) {
+      for (const [scheme, spec] of [
+        ['MLST', columns.mlst],
+        ['NG-STAR', columns.ngstar],
+      ]) {
+        if (!spec) continue;
+        const raw = str(readColumn(row, spec));
+        if (isDigest(raw)) return `${scheme} '${raw}' is an unresolved profile, not a sequence type`;
+      }
+      return null;
+    },
+  },
+  {
+    id: 'ngmast-missing',
+    label: 'NG-MAST missing or ambiguous',
+    appliesTo: ['ngono'],
+    // 'multiple' is Pathogenwatch reporting more than one NG-MAST type for one
+    // genome, which places it nowhere; a blank does the same. '-' is the
+    // protocol's own sentinel for absent and is treated as blank.
+    evaluate(row, { columns }) {
+      if (!columns.ngmast) return null;
+      const raw = str(readColumn(row, columns.ngmast));
+      if (raw === '' || raw === '-') return 'no NG-MAST assigned';
+      return raw.toLowerCase() === 'multiple' ? "NG-MAST reported as 'multiple'" : null;
+    },
+  },
+  {
+    id: 'literature-missing',
+    label: 'No publication recorded',
+    appliesTo: ['ngono'],
+    // The protocol requires a genome to be traceable to a publication before
+    // it counts towards a prevalence figure. Blank, and the strings pandas
+    // leaves behind when a missing value is cast to text.
+    evaluate(row, { columns }) {
+      if (!columns.literatureLink) return null;
+      const raw = str(readColumn(row, columns.literatureLink)).toLowerCase();
+      return BLANKISH.has(raw) ? 'no publication recorded for this genome' : null;
+    },
+  },
+  {
+    id: 'study-too-small',
+    label: 'Study below the size threshold',
+    appliesTo: ['ngono'],
+    // Needs the whole dataset, so the transform counts studies up front and
+    // leaves the answer on the context, as it does for duplicates.
+    //
+    // A handful of genomes from one study cannot support a prevalence
+    // estimate, so the protocol keeps only studies of at least
+    // MIN_STUDY_GENOMES. Louise's note in the notebook says the threshold may
+    // want raising; it is named here so that is a one-line change.
+    evaluate(row, { columns, smallStudies }) {
+      if (!smallStudies || !columns.study) return null;
+      const study = str(readColumn(row, columns.study));
+      // A genome with no study accession is left alone, not excluded. The
+      // published collection keeps 11,197 such genomes and excludes only 14,
+      // because the protocol fills the blanks from 'Project accession' and
+      // then sizes what is left — an unknown study is not a small one. Getting
+      // this wrong cost 11,197 false exclusions when the rules were first
+      // checked against the collection Louise curated.
+      if (study === '') return null;
+      return smallStudies.has(study) ? `study '${study}' has fewer than ${MIN_STUDY_GENOMES} genomes` : null;
     },
   },
   {
