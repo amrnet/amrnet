@@ -18,7 +18,11 @@ const DB_NAME = 'amrnetdb';
 // Bumped again because the determinant split was corrected: the acquired
 // genes of both organisms had been landing in Variants, so a cached browser
 // would still show no kanamycin marker for S. pneumoniae.
-const DB_VERSION = 43;
+// Bumped again for the Salmonella reload that drops Enterobase's
+// '(predicted)' marker from the serovar: a cached browser would still
+// offer 'Enteritidis' and 'Enteritidis (predicted)' as separate filter
+// entries, and Paratyphi A as three.
+const DB_VERSION = 44;
 
 // List of all stores used by the app
 const OBJECT_STORES = [
