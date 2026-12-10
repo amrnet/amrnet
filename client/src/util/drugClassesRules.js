@@ -1657,6 +1657,10 @@ export const MDR_DRUG_CLASSES = {
   //  - Six of the table's categories have no AMRnet determinant (anti-MRSA
   //    cephalosporins, folate pathway inhibitors, glycylcyclines, phenicols,
   //    phosphonic acids, streptogramins), so we score 12 of its 17.
+  //  - Moxifloxacin is listed here but is commented out of drugRulesSA and
+  //    statKeysSA (0 resistant genomes), so nothing actually reads it today. It
+  //    is kept so the category is already right if the drug comes back, and it
+  //    changes no count either way: Ciprofloxacin covers the same category.
   saureus: {
     Penicillin: 'Anti-staphylococcal beta-lactams',
     Methicillin: 'Anti-staphylococcal beta-lactams',
@@ -1676,6 +1680,11 @@ export const MDR_DRUG_CLASSES = {
     'Fusidic Acid': 'Fucidanes',
     Mupirocin: 'Mupirocin',
   },
+  // Magiorakos does not cover S. pneumoniae — it covers S. aureus, Enterococcus,
+  // Enterobacteriaceae, P. aeruginosa and Acinetobacter. The three-or-more rule
+  // here is the team's own, from the March 2026 review. Linezolid is listed but
+  // commented out of drugRulesSP and statKeysSP (0 resistant genomes), so seven
+  // classes are actually scored, not eight.
   strepneumo: {
     Chloramphenicol: 'Phenicols',
     Clindamycin: 'Lincosamides',
@@ -1698,26 +1707,26 @@ export const MDR_DRUG_CLASSES = {
 
 export const statKeysSA = [
   { name: 'Amikacin', column: 'Amikacin', key: '1', resistanceView: true },
+  { name: 'Gentamicin', column: 'Gentamicin', key: '1', resistanceView: true },
+  { name: 'Kanamycin', column: 'Kanamycin', key: '1', resistanceView: true },
+  { name: 'Tobramycin', column: 'Tobramycin', key: '1', resistanceView: true },
+  { name: 'Rifampicin', column: 'Rifampicin', key: '1', resistanceView: true },
+  { name: 'Methicillin', column: 'Methicillin', key: '1', resistanceView: true },
+  { name: 'Penicillin', column: 'Penicillin', key: '1', resistanceView: true },
   { name: 'Ciprofloxacin', column: 'Ciprofloxacin', key: '1', resistanceView: true },
+  // Hidden: 0 resistant of 86,634 genomes. Restore when the data shows any.
+  // { name: 'Moxifloxacin', column: 'Moxifloxacin', key: '1', resistanceView: true },
+  { name: 'Fusidic Acid', column: 'Fusidic Acid', key: '1', resistanceView: true },
+  { name: 'Vancomycin', column: 'Vancomycin', key: '1', resistanceView: true },
   { name: 'Clindamycin', column: 'Clindamycin', key: '1', resistanceView: true },
   { name: 'Daptomycin', column: 'Daptomycin', key: '1', resistanceView: true },
   { name: 'Erythromycin', column: 'Erythromycin', key: '1', resistanceView: true },
-  { name: 'Fusidic Acid', column: 'Fusidic Acid', key: '1', resistanceView: true },
-  { name: 'Gentamicin', column: 'Gentamicin', key: '1', resistanceView: true },
-  { name: 'Kanamycin', column: 'Kanamycin', key: '1', resistanceView: true },
-  { name: 'Linezolid', column: 'Linezolid', key: '1', resistanceView: true },
-  { name: 'Methicillin', column: 'Methicillin', key: '1', resistanceView: true },
-  // Hidden: 0 resistant of 86,634 genomes. Restore when the data shows any.
-  // { name: 'Moxifloxacin', column: 'Moxifloxacin', key: '1', resistanceView: true },
   { name: 'Mupirocin', column: 'Mupirocin', key: '1', resistanceView: true },
-  { name: 'Pansusceptible', column: null, key: null, resistanceView: true, pansusceptible: true },
-  { name: 'Penicillin', column: 'Penicillin', key: '1', resistanceView: true },
-  { name: 'Rifampicin', column: 'Rifampicin', key: '1', resistanceView: true },
+  { name: 'Linezolid', column: 'Linezolid', key: '1', resistanceView: true },
   { name: 'Tetracycline', column: 'Tetracycline', key: '1', resistanceView: true },
-  { name: 'Tobramycin', column: 'Tobramycin', key: '1', resistanceView: true },
-  { name: 'Vancomycin', column: 'Vancomycin', key: '1', resistanceView: true },
   { name: 'MDR', column: null, key: null, resistanceView: true, computed: true },
   { name: 'XDR', column: null, key: null, resistanceView: true, computed: true },
+  { name: 'Pansusceptible', column: null, key: null, resistanceView: true, pansusceptible: true },
 ];
 
 export const statKeysSP = [
@@ -1768,22 +1777,22 @@ export function statKeysForOrganism(organism) {
 // ---------------------------------------------------------------------------
 export const drugRulesSA = [
   { key: 'Amikacin', columnID: 'Amikacin', values: ['1'] },
+  { key: 'Gentamicin', columnID: 'Gentamicin', values: ['1'] },
+  { key: 'Kanamycin', columnID: 'Kanamycin', values: ['1'] },
+  { key: 'Tobramycin', columnID: 'Tobramycin', values: ['1'] },
+  { key: 'Rifampicin', columnID: 'Rifampicin', values: ['1'] },
+  { key: 'Methicillin', columnID: 'Methicillin', values: ['1'] },
+  { key: 'Penicillin', columnID: 'Penicillin', values: ['1'] },
   { key: 'Ciprofloxacin', columnID: 'Ciprofloxacin', values: ['1'] },
+  // { key: 'Moxifloxacin', columnID: 'Moxifloxacin', values: ['1'] },
+  { key: 'Fusidic Acid', columnID: 'Fusidic Acid', values: ['1'] },
+  { key: 'Vancomycin', columnID: 'Vancomycin', values: ['1'] },
   { key: 'Clindamycin', columnID: 'Clindamycin', values: ['1'] },
   { key: 'Daptomycin', columnID: 'Daptomycin', values: ['1'] },
   { key: 'Erythromycin', columnID: 'Erythromycin', values: ['1'] },
-  { key: 'Fusidic Acid', columnID: 'Fusidic Acid', values: ['1'] },
-  { key: 'Gentamicin', columnID: 'Gentamicin', values: ['1'] },
-  { key: 'Kanamycin', columnID: 'Kanamycin', values: ['1'] },
-  { key: 'Linezolid', columnID: 'Linezolid', values: ['1'] },
-  { key: 'Methicillin', columnID: 'Methicillin', values: ['1'] },
-  // { key: 'Moxifloxacin', columnID: 'Moxifloxacin', values: ['1'] },
   { key: 'Mupirocin', columnID: 'Mupirocin', values: ['1'] },
-  { key: 'Penicillin', columnID: 'Penicillin', values: ['1'] },
-  { key: 'Rifampicin', columnID: 'Rifampicin', values: ['1'] },
+  { key: 'Linezolid', columnID: 'Linezolid', values: ['1'] },
   { key: 'Tetracycline', columnID: 'Tetracycline', values: ['1'] },
-  { key: 'Tobramycin', columnID: 'Tobramycin', values: ['1'] },
-  { key: 'Vancomycin', columnID: 'Vancomycin', values: ['1'] },
   { key: 'MDR', columnID: null, values: [], computed: true },
   { key: 'XDR', columnID: null, values: [], computed: true },
   { key: 'Pansusceptible', columnID: null, values: [], pansusceptible: true },
