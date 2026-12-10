@@ -98,6 +98,10 @@ export const statKeysKP = [
     resistanceView: true,
     every: true,
   },
+  // Magiorakos over the ten categories drugRulesKP can score: MDR at three or
+  // more, XDR at all but two of them. Computed, with no column to read.
+  { name: 'MDR', column: null, key: 'MDR', resistanceView: true, computed: true, classCount: true },
+  { name: 'XDR', column: null, key: 'XDR', resistanceView: true, computed: true, classCount: true },
   { name: 'Pansusceptible', column: 'num_resistance_classes', key: '0', resistanceView: true },
 ];
 
@@ -1479,6 +1483,11 @@ const ECOLI_PAN_RULE = {
 //   • Salmonella (senterica / sentericaints): unchanged broader matcher (gyrA/B +
 //     parC/E + aac(6')-Ib-cr) until a Salmonella-specific spec is provided.
 // Both are computed per-record in getECOLIDrugClassData via that helper.
+// MDR by Magiorakos category count. Computed like the Ciprofloxacin entries —
+// no column of its own — and placed after the drugs so the order reads
+// drugs, MDR, (XDR), Pansusceptible, which is what the March review asked for.
+const ECOLI_MDR_RULE = { name: 'MDR', resistanceView: true, computed: true, classCount: true, rules: [] };
+
 export const statKeysSalmonella = [
   ...[
     ...ECOLI_COMMON_RULES,
@@ -1492,6 +1501,7 @@ export const statKeysSalmonella = [
     // 'determinant' mode of BubbleGeographicGraph) opt in to this single entry.
     { name: 'Ciprofloxacin', computed: true, rules: [{ column: 'Quinolone' }], every: true },
   ].sort((a, b) => a.name.localeCompare(b.name)),
+  ECOLI_MDR_RULE,
   ECOLI_PAN_RULE,
 ];
 
@@ -1534,10 +1544,13 @@ const SHIGE_DTR_RULE = {
 // definition above was agreed for Shigella, and the working group has not
 // extended it.
 export const statKeysShige = [
+  // MDR and XDR are verdicts over the drugs, not drugs, so they sit after them
+  // rather than sorting in among them, where M and X would scatter the pair.
   ...statKeysEcoliShige
-    .filter(drug => drug.name !== ECOLI_PAN_RULE.name)
-    .concat(SHIGE_DTR_RULE)
+    .filter(drug => ![ECOLI_PAN_RULE.name, ECOLI_MDR_RULE.name].includes(drug.name))
     .sort((a, b) => a.name.localeCompare(b.name)),
+  ECOLI_MDR_RULE,
+  SHIGE_DTR_RULE,
   ECOLI_PAN_RULE,
 ];
 
@@ -1573,6 +1586,49 @@ export const statKeysOthers = [
 // towards nothing; MDR_UNCLASSED_DRUGS in resistance.js is the guard for that.
 export const MDR_CLASS_THRESHOLD = 3;
 
+// Magiorakos et al. 2012 (Clin Microbiol Infect 18:268-281,
+// doi:10.1016/j.cmi.2011.09.002) remains the standard: Tan et al. 2026
+// (JAC-AMR, doi:10.1093/jacamr/dlag205) reviewed 2,465 papers published up to
+// August 2025 and found it still the most used definition by a wide margin,
+// with no successor consensus — only a call for one. So it is what we apply.
+//
+// MDR is "non-susceptible to >=1 agent in >=3 antimicrobial categories", which
+// is why these maps exist: the unit is the CATEGORY, not the drug. For
+// K. pneumoniae, Trimethoprim, Sulfonamides and Trimethoprim-sulfamethoxazole
+// are three of the twelve drugs but one category (folate pathway inhibitors),
+// and counting drug names would let a genome with a single sul/dfr marker read
+// as three-quarters of the way to MDR.
+//
+// Two caveats worth keeping in view:
+//  - Magiorakos is an AST/phenotype definition. We infer phenotype from
+//    genotype, which Tan et al. list as a recognised deviation. These numbers
+//    are genotype-inferred, not AST-equivalent.
+//  - It assumes the full category panel was tested. We score only the
+//    categories AMRnet has determinants for, so XDR here means "all but two of
+//    the categories we can score" — the literature's "possible XDR".
+const ENTEROBACTERALES_CLASSES = {
+  Aminoglycosides: 'Aminoglycosides',
+  Ampicillin: 'Penicillins',
+  Carbapenems: 'Carbapenems',
+  Chloramphenicol: 'Phenicols',
+  // Both thresholds are the fluoroquinolone category; the Set collapses them.
+  'Ciprofloxacin NS': 'Fluoroquinolones',
+  'Ciprofloxacin R': 'Fluoroquinolones',
+  Colistin: 'Polymyxins',
+  ESBL: 'Extended-spectrum cephalosporins',
+  Fosfomycin: 'Phosphonic acids',
+  Macrolide: 'Macrolides',
+  Sulfonamides: 'Folate pathway inhibitors',
+  Tetracycline: 'Tetracyclines',
+  Tigecycline: 'Glycylcyclines',
+  Trimethoprim: 'Folate pathway inhibitors',
+  'Trimethoprim-sulfamethoxazole': 'Folate pathway inhibitors',
+  'Trimethoprim-Sulfamethoxazole': 'Folate pathway inhibitors',
+};
+
+// XDR is "non-susceptible to >=1 agent in all but <=2 categories".
+export const XDR_SPARED_CATEGORIES = 2;
+
 export const MDR_DRUG_CLASSES = {
   saureus: {
     Penicillin: 'Beta-lactams',
@@ -1603,6 +1659,14 @@ export const MDR_DRUG_CLASSES = {
     Linezolid: 'Oxazolidinones',
     Tetracycline: 'Tetracyclines',
   },
+  // One shared map: drugRulesKP and statKeysECOLI name the same categories, and
+  // a key the organism does not score simply never comes up.
+  kpneumo: ENTEROBACTERALES_CLASSES,
+  ecoli: ENTEROBACTERALES_CLASSES,
+  decoli: ENTEROBACTERALES_CLASSES,
+  shige: ENTEROBACTERALES_CLASSES,
+  senterica: ENTEROBACTERALES_CLASSES,
+  sentericaints: ENTEROBACTERALES_CLASSES,
 };
 
 export const statKeysSA = [

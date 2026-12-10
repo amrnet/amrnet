@@ -39,7 +39,7 @@ import {
 } from '../../util/drugClassesRules';
 import { drugsSA, drugsSP, markersDrugsKP, markersDrugsSH } from '../../util/drugs';
 import { countQuinoloneMarkers, extractQuinoloneMarkers } from '../../util/quinoloneMarkers';
-import { expandMarkers, isMDRByClassCount } from '../../util/resistance';
+import { expandMarkers, isMDRByClassCount, isXDRByClassCount } from '../../util/resistance';
 import { amrLikeOrganisms } from '../../util/organismsCards';
 
 /**
@@ -374,8 +374,9 @@ function getMapStatsData({
     // MDR for S. aureus / S. pneumoniae is a count of resistant drug classes,
     // so it has no column for the branches below to read. It has to be scored
     // here, before them, or the map reports zero for every country.
-    if (statsKey === 'MDR' && MDR_DRUG_CLASSES[organism]) {
-      if (!isMDRByClassCount(item, organism)) continue;
+    if ((statsKey === 'MDR' || statsKey === 'XDR') && MDR_DRUG_CLASSES[organism]) {
+      const resistant = statsKey === 'MDR' ? isMDRByClassCount(item, organism) : isXDRByClassCount(item, organism);
+      if (!resistant) continue;
       resistantGenomeCount++;
       if (!columnDataMap[statsKey]) {
         columnDataMap[statsKey] = { count: 0, names: new Set() };
@@ -631,7 +632,9 @@ const generateStats = (itemData, stats, organism, statKey, dataKey = 'GENOTYPE',
         // Skip computed combination drugs (MDR, XDR, CipNS, CipR, PDR) — they don't map to DB columns
         if (computed) continue;
         if (pansusceptible && (organism === 'saureus' || organism === 'strepneumo')) {
-          const nonPanRules = (organism === 'saureus' ? drugRulesSA : drugRulesSP).filter(r => !r.pansusceptible);
+          const nonPanRules = (organism === 'saureus' ? drugRulesSA : drugRulesSP).filter(
+            r => !r.pansusceptible && !r.computed,
+          );
           const panCount = dataWithGenFilter.filter(x =>
             nonPanRules.every(r => x[r.columnID]?.toString() !== '1'),
           ).length;
@@ -655,6 +658,25 @@ const generateStats = (itemData, stats, organism, statKey, dataKey = 'GENOTYPE',
           organism,
           every,
         });
+
+        // The loop above skips every computed entry, since none has a column to
+        // read, so the category counts have to be added here. Magiorakos MDR for
+        // any organism with a class map, and XDR only where its stat keys list
+        // one — Shigella's is its own published definition, not a class count.
+        if (MDR_DRUG_CLASSES[organism]) {
+          const total = dataWithGenFilter.length;
+          const asPct = n => (total ? Number(((n / total) * 100).toFixed(2)) : 0);
+          const mdrCount = dataWithGenFilter.filter(x => isMDRByClassCount(x, organism)).length;
+          result.drugs['MDR'] = { count: mdrCount, percentage: asPct(mdrCount) };
+
+          if (statKeys[orgKey].some(k => k.name === 'XDR')) {
+            const xdrCount =
+              organism === 'shige'
+                ? dataWithGenFilter.filter(x => isShigellaXDR(x, organism)).length
+                : dataWithGenFilter.filter(x => isXDRByClassCount(x, organism)).length;
+            result.drugs['XDR'] = { count: xdrCount, percentage: asPct(xdrCount) };
+          }
+        }
       }
 
       if (organism === 'ngono') {
@@ -1074,6 +1096,10 @@ export function getYearsData({ data, years, organism, getUniqueGenotypes = false
           drugStats[rule.key] = drugData.length;
         });
 
+        // Magiorakos, over the ten categories drugRulesKP scores. Not part of
+        // the loop above because neither has a column of its own.
+        drugStats['MDR'] = yearData.filter(x => isMDRByClassCount(x, organism)).length;
+        drugStats['XDR'] = yearData.filter(x => isXDRByClassCount(x, organism)).length;
         drugStats['Pansusceptible'] = yearData.filter(x => x.num_resistance_classes === '0').length;
 
         markersDrugsKP.forEach(key => {
@@ -1249,41 +1275,20 @@ export function getYearsData({ data, years, organism, getUniqueGenotypes = false
             } else if (drug.name === 'Ciprofloxacin R') {
               drugStats[drug.name] = yearData.filter(x => countQuinoloneMarkers(x['Quinolone'], organism) >= 2).length;
             } else if (drug.name === SHIGE_XDR) {
+              // Shigella keeps its own published XDR; the class count below is
+              // only for MDR here. This branch must stay above it, because
+              // SHIGE_XDR is the string 'XDR'.
               drugStats[drug.name] = yearData.filter(x => isShigellaXDR(x, organism)).length;
+            } else if (drug.classCount) {
+              drugStats[drug.name] =
+                drug.name === 'XDR'
+                  ? yearData.filter(x => isXDRByClassCount(x, organism)).length
+                  : yearData.filter(x => isMDRByClassCount(x, organism)).length;
             }
             return;
           }
           drugStats[drug.name] = yearData.filter(x => drugMatchesRules(x, drug)).length;
         });
-
-        // Computed drug combinations for E. coli / Shigella / diarrheagenic E. coli
-        // Resistance helpers — resistant if column has a non-empty, non-'-' value
-        const hasRes = (x, col) => {
-          const v = x[col];
-          return v != null && v !== '' && v !== '-';
-        };
-        const isResCipEC = x => hasRes(x, 'Quinolone');
-        const isResAzmEC = x => hasRes(x, 'Macrolide');
-        const isResBetaLactamEC = x => hasRes(x, 'Beta-lactam');
-        const isCipREC = x => countQuinoloneMarkers(x['Quinolone'], organism) >= 2;
-
-        // MDR: at least 2 of {ciprofloxacin, macrolide, beta-lactam}
-        const isMDREC = x => {
-          let count = 0;
-          if (isResCipEC(x)) count++;
-          if (isResAzmEC(x)) count++;
-          if (isResBetaLactamEC(x)) count++;
-          return count >= 2;
-        };
-        drugStats['MDR'] = yearData.filter(isMDREC).length;
-
-        // XDR: CipR + beta-lactam + macrolide, OR MDR + CipR + macrolide
-        const isXDREC = x => {
-          if (isCipREC(x) && isResBetaLactamEC(x) && isResAzmEC(x)) return true;
-          if (isMDREC(x) && isCipREC(x) && isResAzmEC(x)) return true;
-          return false;
-        };
-        drugStats['XDR'] = yearData.filter(isXDREC).length;
 
         markersDrugsSH.forEach(key => {
           const filteredGenotypes = Object.entries(genotypeStats)
@@ -1784,6 +1789,8 @@ export function getGenotypesData({
         response[rule.key] = drugData.length;
       });
 
+      response['MDR'] = genotypeData.filter(x => isMDRByClassCount(x, organism)).length;
+      response['XDR'] = genotypeData.filter(x => isXDRByClassCount(x, organism)).length;
       const susceptible = genotypeData.filter(x => x.num_resistance_classes?.toString() === '0');
       response['Pansusceptible'] = susceptible.length;
 
@@ -1894,7 +1901,13 @@ export function getGenotypesData({
           } else if (drug.name === 'Ciprofloxacin R') {
             response[drug.name] = genotypeData.filter(x => countQuinoloneMarkers(x['Quinolone'], organism) >= 2).length;
           } else if (drug.name === SHIGE_XDR) {
+            // Above the class count on purpose: SHIGE_XDR is the string 'XDR'.
             response[drug.name] = genotypeData.filter(x => isShigellaXDR(x, organism)).length;
+          } else if (drug.classCount) {
+            response[drug.name] =
+              drug.name === 'XDR'
+                ? genotypeData.filter(x => isXDRByClassCount(x, organism)).length
+                : genotypeData.filter(x => isMDRByClassCount(x, organism)).length;
           } else {
             response[drug.name] = 0;
           }
@@ -2599,7 +2612,15 @@ function getECOLIDrugClassData({ drugKey, dataToFilter, organism }) {
     } else if (drugKey === 'Ciprofloxacin R') {
       resistantCount = dataToFilter.filter(x => countQuinoloneMarkers(x['Quinolone'], organism) >= 2).length;
     } else if (drugKey === SHIGE_XDR) {
+      // Above the class count on purpose: SHIGE_XDR is the string 'XDR'.
       resistantCount = dataToFilter.filter(x => isShigellaXDR(x, organism)).length;
+    } else if (drug.classCount) {
+      // A category count has no determinants of its own, so this reports a
+      // count with no gene breakdown.
+      resistantCount =
+        drugKey === 'XDR'
+          ? dataToFilter.filter(x => isXDRByClassCount(x, organism)).length
+          : dataToFilter.filter(x => isMDRByClassCount(x, organism)).length;
     }
     drugClass['None'] = dataToFilter.length - resistantCount;
     drugClass.resistantCount = resistantCount;

@@ -79,13 +79,19 @@ export const defaultDrugsForDrugResistanceGraphNG = [
 
 // List of Klebsiella drugs
 export const drugsKP = statKeysKP.map(x => x.name);
+// Entries a marker view must not offer, because they have no determinants of
+// their own: Pansusceptible is the absence of resistance, and MDR/XDR are
+// counts of resistant categories. Picking one asks for the markers behind
+// something that has none. See markersDrugsSA/markersDrugsSP for the same rule
+// applied to the S. aureus and S. pneumoniae lists.
+const WITHOUT_OWN_MARKERS = ['Pansusceptible', 'MDR', 'XDR'];
 export const markersDrugsKP = [
-  ...drugsKP.filter(x => !['Pansusceptible'].includes(x)),
+  ...drugsKP.filter(x => !WITHOUT_OWN_MARKERS.includes(x)),
   ...statKeysKPOnlyMarkers.map(x => x.name),
 ].sort();
 export const markersDrugsST = [...drugRulesST.map(x => x.name)].sort();
-export const markersDrugsSH = statKeysECOLI.map(x => x.name).filter(x => !['Pansusceptible'].includes(x));
-export const markersDrugsINTS = statKeysECOLI.map(x => x.name).filter(x => !['Pansusceptible'].includes(x));
+export const markersDrugsSH = statKeysECOLI.map(x => x.name).filter(x => !WITHOUT_OWN_MARKERS.includes(x));
+export const markersDrugsINTS = statKeysECOLI.map(x => x.name).filter(x => !WITHOUT_OWN_MARKERS.includes(x));
 
 // List of Salmonella Typhi drug classes
 export const drugClassesST = [

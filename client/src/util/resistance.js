@@ -12,6 +12,7 @@ import {
   drugRulesST,
   MDR_CLASS_THRESHOLD,
   MDR_DRUG_CLASSES,
+  XDR_SPARED_CATEGORIES,
   statKeysECOLI,
 } from './drugClassesRules';
 import { countQuinoloneMarkers } from './quinoloneMarkers';
@@ -291,11 +292,35 @@ export function resistantDrugClasses(genome, organism) {
   const classes = MDR_DRUG_CLASSES[organism];
   if (!classes) return new Set();
   const found = new Set();
-  for (const drug of getResistantDrugs(genome, organism)) {
+  // includeNested is required, not incidental: for the E. coli family the
+  // fluoroquinolone category exists only as 'Ciprofloxacin NS'/'Ciprofloxacin R',
+  // both NESTED_DRUG_KEYS, so without it a ciprofloxacin-resistant genome would
+  // contribute no category at all. It cannot let MDR or XDR back in, because
+  // those are COMPOUND_FLAGS, which stay withheld either way. Nesting causes no
+  // double count here: the two Ciprofloxacin thresholds name one category, as
+  // Trimethoprim and Trimethoprim-sulfamethoxazole name one between them, and
+  // the Set collapses each pair.
+  for (const drug of getResistantDrugs(genome, organism, { includeNested: true })) {
     const klass = classes[drug];
     if (klass) found.add(klass);
   }
   return found;
+}
+
+/**
+ * How many categories the organism can be scored against at all — the
+ * denominator Magiorakos' XDR is defined over. Derived from the map, so adding
+ * a drug in a new category moves the XDR bar with it.
+ */
+export function scorableDrugClassCount(organism) {
+  const classes = MDR_DRUG_CLASSES[organism];
+  if (!classes) return 0;
+  const scorable = getSupportedResistanceKeys(organism, { includeNested: true });
+  const found = new Set();
+  for (const key of scorable) {
+    if (classes[key]) found.add(classes[key]);
+  }
+  return found.size;
 }
 
 /**
@@ -307,6 +332,19 @@ export function resistantDrugClasses(genome, organism) {
 export function isMDRByClassCount(genome, organism) {
   if (!MDR_DRUG_CLASSES[organism]) return false;
   return resistantDrugClasses(genome, organism).size >= MDR_CLASS_THRESHOLD;
+}
+
+/**
+ * XDR: non-susceptible to at least one agent in all but XDR_SPARED_CATEGORIES
+ * of the categories. Scored over the categories AMRnet has determinants for,
+ * so this is the literature's "possible XDR" rather than the full-panel call.
+ * Returns false when there are too few categories for the definition to mean
+ * anything — with three or fewer, "all but two" would collapse into MDR.
+ */
+export function isXDRByClassCount(genome, organism) {
+  const total = scorableDrugClassCount(organism);
+  if (total <= MDR_CLASS_THRESHOLD) return false;
+  return resistantDrugClasses(genome, organism).size >= total - XDR_SPARED_CATEGORIES;
 }
 
 /**
