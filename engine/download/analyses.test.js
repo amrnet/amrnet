@@ -616,12 +616,13 @@ describe('resistanceFlag', () => {
     assert.equal(resistanceFlag('Intermediate'), 0);
   });
 
-  it('counts S. aureus inducible clindamycin resistance as not resistant', () => {
-    // Deliberate, and the same call the published data made in all 1,500
-    // matched genomes, though CLSI and IDSA would report it as resistant.
-    // Changing it is a curation decision, so it is pinned here to make any
-    // change a visible one.
-    assert.equal(resistanceFlag('Inducible'), 0);
+  it('counts S. aureus inducible clindamycin resistance as resistant', () => {
+    // A curation decision, taken in December 2026 and following CLSI and IDSA:
+    // clindamycin therapy selects for the constitutive phenotype. It departs
+    // from the published data, which wrote 0 for all 1,500 matched genomes, so
+    // it is pinned here to make any later change a visible one.
+    assert.equal(resistanceFlag('Inducible'), 1);
+    assert.equal(resistanceFlag(' inducible '), 1);
   });
 
   it('is 0 for a missing or empty call rather than undefined', () => {

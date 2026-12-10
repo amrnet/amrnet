@@ -408,6 +408,63 @@ Output field names
    column, so ``intsLineage`` applies the documented HC50 tiebreak only when
    the column is present — see ``engine/harmonise/lineages.js``.
 
+Resistance phenotypes
+---------------------
+
+.. container:: justify-text
+
+   Pathogenwatch's PAARSNP analysis reports an inferred phenotype per agent as
+   a word. Every published AMRnet collection stores ``1`` and ``0`` instead,
+   and the dashboard rules compare against the number, so
+   ``engine/download/analyses.js`` maps the word as it reads the report. The
+   organisms this applies to are the ones with a PAARSNP library:
+   *S.* Typhi, *N. gonorrhoeae*, *S. aureus* and *S. pneumoniae*.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - PAARSNP reports
+        - AMRnet stores
+        - Why
+      * - ``Resistant``
+        - ``1``
+        - A resistance determinant is present.
+      * - ``Inducible``
+        - ``1``
+        - *S. aureus* inducible clindamycin resistance — the *erm*-mediated
+          MLSb phenotype a D-test detects. CLSI and IDSA both say to report it
+          as clindamycin resistant, because clindamycin therapy selects for
+          the constitutive phenotype and treatment fails. See
+          :doc:`saureus`.
+      * - ``Intermediate``
+        - ``0``
+        - A curated effect in the Pathogenwatch library, assigned where the
+          evidence puts an isolate between susceptible and resistant. Counted
+          as not resistant, which is what AMRnet has always published. See
+          :doc:`strepneumo`.
+      * - ``None``
+        - ``0``
+        - No determinant for that agent.
+
+   The library's own vocabulary is narrower than the report's: ``RESISTANT``,
+   ``INTERMEDIATE`` and ``INTERMEDIATE_ADDITIVE`` are the only effects
+   `FORMAT.md <https://github.com/pathogenwatch/amr-libraries/blob/main/FORMAT.md>`_
+   defines, and ``INTERMEDIATE_ADDITIVE`` means intermediate when one member of
+   a mechanism is present and full resistance when all are. The per-organism
+   libraries are public — *S. pneumoniae* is
+   `1313.toml <https://github.com/pathogenwatch/amr-libraries/blob/main/1313.toml>`_,
+   *S. aureus* ``1280.toml`` — and list both the agents each organism is called
+   for and the determinant behind every call.
+
+.. warning::
+
+   β-lactam columns for *S. pneumoniae* are **not** phenotype words and are not
+   mapped. ``Penicillin``, ``Amoxicillin``, ``Cefotaxime``, ``Ceftriaxone``,
+   ``Cefuroxime`` and ``Meropenem`` come from the separate PBP analysis as
+   predicted MICs — ``'<= 0.03'``, ``'= 0.25'``, ``'= 2'`` — read by
+   ``parseSpnPbpAmr``. Nothing in the dashboard interprets them yet, and the
+   published collection does not carry them.
+
 Open decisions
 --------------
 

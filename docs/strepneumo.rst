@@ -33,6 +33,33 @@ Abbreviations
    - **MDR**: resistant to three or more antimicrobial classes.
    - **GPSC**: Global Pneumococcal Sequence Cluster.
 
+Resistance calls
+~~~~~~~~~~~~~~~~
+
+.. container:: justify-text
+
+   Pathogenwatch calls *S. pneumoniae* for ten agents — chloramphenicol,
+   clindamycin, erythromycin, fluoroquinolones, kanamycin, linezolid,
+   tetracycline, trimethoprim, sulfamethoxazole and co-trimoxazole — and
+   reports each as ``Resistant``, ``Intermediate`` or ``None``. **AMRnet counts**
+   ``Intermediate`` **as not resistant**, which is what it has always published.
+
+   ``Intermediate`` is a curated effect in the Pathogenwatch library, assigned
+   where the evidence places carriers between susceptible and resistant rather
+   than at either end. It is not rare: in a December 2026 download, 1,310 of
+   8,000 genomes carried at least one, most of them co-trimoxazole. Some of
+   those assignments are explicitly provisional — ``tetM_4`` is marked
+   intermediate on curator judgement, from a validation cohort of 16
+   intermediate, 7 resistant and 13 susceptible phenotypes among 36 carriers,
+   with a note to revisit it. Treating ``Intermediate`` as resistant instead
+   would be a curation decision, made once in the ingestion engine; see
+   :doc:`ingestion-engine`.
+
+   The β-lactams are different. ``Penicillin``, ``Amoxicillin``,
+   ``Cefotaxime``, ``Ceftriaxone``, ``Cefuroxime`` and ``Meropenem`` come from
+   the PBP analysis as predicted MICs rather than as a resistant-or-not call,
+   and the dashboard does not yet interpret them.
+
 Data source
 ~~~~~~~~~~~
 

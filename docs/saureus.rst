@@ -35,6 +35,30 @@ Abbreviations
    - **CA-MRSA / HA-MRSA**: community- vs healthcare-associated MRSA.
    - **LA-MRSA**: livestock-associated MRSA (predominantly CC398).
 
+Inducible clindamycin resistance
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. container:: justify-text
+
+   Pathogenwatch reports three calls for clindamycin in *S. aureus*:
+   ``Resistant``, ``Inducible`` and ``None``. **AMRnet counts** ``Inducible``
+   **as resistant.**
+
+   ``Inducible`` is the *erm*-mediated MLSb phenotype — an isolate that tests
+   susceptible to clindamycin on a plain disc but expresses resistance once
+   induced, which is what the D-test detects. CLSI (M100) and the IDSA
+   guidelines both say to report these isolates as clindamycin resistant,
+   because clindamycin therapy selects for the constitutive phenotype and the
+   treatment fails. Counting them as susceptible would understate clindamycin
+   resistance in a way that matters clinically, so AMRnet reports them as
+   resistant.
+
+   This is a curation decision taken in December 2026, and it departs from the
+   earlier AMRnet pipeline, which counted ``Inducible`` as susceptible. *S.
+   aureus* clindamycin prevalence is therefore higher than in releases before
+   this change. The mapping is applied once, in the ingestion engine — see
+   :doc:`ingestion-engine` — so every plot and the data download agree.
+
 Data source
 ~~~~~~~~~~~
 

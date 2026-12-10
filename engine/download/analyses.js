@@ -954,36 +954,41 @@ function paarsnp(report) {
  * drugRulesSP asks whether `x[column]?.toString() !== '1'`. A phenotype string
  * never matches, so writing it through leaves resistance prevalence at zero.
  *
- * Only a resistant call is 1. The reports carry three other values, and all of
- * them were 0 in the pipeline that produced the published data, which this
- * reproduces rather than guesses at:
+ * The reports carry four values, and how each one lands is a curation
+ * decision, settled against the published data or by AMRnet's curators:
  *
- *   None          the agent has no determinant.
- *   Intermediate  a curated effect in the Pathogenwatch library (RESISTANT,
- *                 INTERMEDIATE and INTERMEDIATE_ADDITIVE are the only ones it
- *                 defines). Across 696 S. pneumoniae genomes in both the
- *                 published database and a fresh download, the previous
- *                 pipeline wrote 0 for it in 45 of 48 cases. 1,310 of 8,000
- *                 S. pneumoniae genomes have one, mostly Co-Trimoxazole.
- *   Inducible     inducible clindamycin resistance in S. aureus. 1,500 of
- *                 these matched the published data and every one was 0.
- *
- * Inducible is worth knowing about rather than only reproducing: CLSI and IDSA
- * both say inducible clindamycin resistance should be reported as resistant,
- * because clindamycin selects for the constitutive phenotype. Counting it as 0
- * keeps the dashboard consistent with what AMRnet has already published, so
- * changing it is a curation decision and not this function's to make.
+ *   Resistant     1.
+ *   Inducible     1. Inducible clindamycin resistance in S. aureus: the
+ *                 erm-mediated MLSb phenotype a D-test picks up. CLSI and
+ *                 IDSA both say to report it as clindamycin resistant,
+ *                 because clindamycin therapy selects for the constitutive
+ *                 phenotype and the treatment fails. AMRnet's curators chose
+ *                 this in December 2026. It is a deliberate departure from
+ *                 the published data, which wrote 0 for all 1,500 of these
+ *                 genomes, so S. aureus clindamycin prevalence rises against
+ *                 what the live dashboard shows today.
+ *   Intermediate  0, which is what the published data did: across 696
+ *                 S. pneumoniae genomes in both it and a fresh download, the
+ *                 previous pipeline wrote 0 in 45 of 48 cases. A curated
+ *                 effect in the Pathogenwatch library, whose only effects are
+ *                 RESISTANT, INTERMEDIATE and INTERMEDIATE_ADDITIVE; 1,310 of
+ *                 8,000 S. pneumoniae genomes have one, mostly Co-Trimoxazole.
+ *   None          0. The agent has no determinant.
  *
  * S. pneumoniae's beta-lactam MICs are untouched by this: they are predicted
  * values like '<= 0.03' and come from parseSpnPbpAmr, not from this table.
  *
  * @param {string|null|undefined} phenotype The cell PAARSNP reported.
- * @returns {number} 1 when resistant, 0 otherwise.
+ * @returns {number} 1 when resistant or inducibly resistant, 0 otherwise.
  */
+const RESISTANT_CALLS = new Set(['resistant', 'inducible']);
+
 export function resistanceFlag(phenotype) {
-  return String(phenotype ?? '')
-    .trim()
-    .toLowerCase() === 'resistant'
+  return RESISTANT_CALLS.has(
+    String(phenotype ?? '')
+      .trim()
+      .toLowerCase(),
+  )
     ? 1
     : 0;
 }
