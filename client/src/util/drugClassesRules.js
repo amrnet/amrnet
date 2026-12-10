@@ -3,8 +3,8 @@
 export const drugRulesST = [
   { key: 'Ampicillin/Amoxicillin', columnID: 'blaTEM-1D', values: ['1'] },
   { key: 'Azithromycin', columnID: 'azith_pred_pheno', values: ['AzithR'] },
-  { key: 'Chloramphenicol', columnID: 'chloramphenicol_category', values: ['ChlR'] },
   { key: 'Ceftriaxone', columnID: 'ESBL_category', values: ['ESBL'] },
+  { key: 'Chloramphenicol', columnID: 'chloramphenicol_category', values: ['ChlR'] },
   {
     // Ciprofloxacin non-susceptible (CipNS) = intermediate + resistant, per the
     // WHO/CLSI convention that "non-susceptible" includes the resistant subset.
@@ -1560,12 +1560,14 @@ export const statKeysShige = [
 // CipNS/CipR rules only surface on organisms whose statKeys map points here.
 export const statKeysECOLI = statKeysSalmonella;
 
+// Fallback for an organism with no list of its own. Same order as the rest:
+// drugs first, then the verdicts over them, MDR, XDR, Pansusceptible.
 export const statKeysOthers = [
-  { name: 'Pansusceptible', column: 'num_resistance_classes', key: '0' },
-  { name: 'MDR', column: 'MDR', key: 'MDR' },
-  { name: 'XDR', column: 'XDR', key: 'XDR' },
   { name: 'ESBL', column: 'Bla_ESBL_acquired', key: '-' },
   // { name: 'Carbapenemase', column: 'Bla_Carb_acquired', key: '-' },
+  { name: 'MDR', column: 'MDR', key: 'MDR' },
+  { name: 'XDR', column: 'XDR', key: 'XDR' },
+  { name: 'Pansusceptible', column: 'num_resistance_classes', key: '0' },
 ];
 
 // ── MDR for S. aureus and S. pneumoniae ─────────────────────────────────────
@@ -1724,8 +1726,14 @@ export const statKeysSA = [
   { name: 'Mupirocin', column: 'Mupirocin', key: '1', resistanceView: true },
   { name: 'Linezolid', column: 'Linezolid', key: '1', resistanceView: true },
   { name: 'Tetracycline', column: 'Tetracycline', key: '1', resistanceView: true },
-  { name: 'MDR', column: null, key: null, resistanceView: true, computed: true },
-  { name: 'XDR', column: null, key: null, resistanceView: true, computed: true },
+  // `key` has to carry the name, not null. The map builder passes `key` as
+  // getMapStatsData's `statsKey` for every non-E. coli organism, and that
+  // function scores the class count by testing `statsKey === 'MDR'`. With null
+  // the test never fired, so the top-level stats reported 0 — and the drug
+  // selectors drop any option whose count is 0, so MDR and XDR could not even
+  // be picked in the heatmaps. Same reason statKeysKP carries its names here.
+  { name: 'MDR', column: null, key: 'MDR', resistanceView: true, computed: true },
+  { name: 'XDR', column: null, key: 'XDR', resistanceView: true, computed: true },
   { name: 'Pansusceptible', column: null, key: null, resistanceView: true, pansusceptible: true },
 ];
 
@@ -1738,7 +1746,7 @@ export const statKeysSP = [
   { name: 'Kanamycin', column: 'Kanamycin', key: '1', resistanceView: true },
   // { name: 'Linezolid', column: 'Linezolid', key: '1', resistanceView: true },
   { name: 'Tetracycline', column: 'Tetracycline', key: '1', resistanceView: true },
-  { name: 'MDR', column: null, key: null, resistanceView: true, computed: true },
+  { name: 'MDR', column: null, key: 'MDR', resistanceView: true, computed: true },
   { name: 'Pansusceptible', column: 'amr_gene_count', key: '0', resistanceView: true, pansusceptible: true },
 ];
 

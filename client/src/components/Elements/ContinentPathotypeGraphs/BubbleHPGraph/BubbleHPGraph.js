@@ -239,6 +239,7 @@ export const BubbleHPGraph = ({ showFilter, setShowFilter, filterButtonRef }) =>
           if (yAxisSelected.includes(key)) {
             itemData.items.push({
               itemName: drugAcronyms[key] ?? key,
+              drugName: key,
               percentage: value.percentage,
               count: value.count,
               index: 1,
@@ -248,7 +249,17 @@ export const BubbleHPGraph = ({ showFilter, setShowFilter, filterButtonRef }) =>
           }
         });
 
-        itemData.items.sort((a, b) => a.itemName.localeCompare(b.itemName));
+        // Same order as resistanceOptions, which is statKeys[organism] filtered
+        // by resistanceView — the list this plot's own drug selector renders.
+        // itemName holds the acronym, so sorting on it ordered the columns by
+        // acronym while the labels read as drug names, putting SXT before TET
+        // and TMP. The moveToStart/moveToEnd calls below still compare
+        // acronyms, which is what itemName holds.
+        const orderOf = (name) => {
+          const i = resistanceOptions.indexOf(name);
+          return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+        };
+        itemData.items.sort((a, b) => orderOf(a.drugName) - orderOf(b.drugName));
 
         const moveToStart = (name) => {
           const i = itemData.items.findIndex((x) => x.itemName === name);
@@ -268,7 +279,7 @@ export const BubbleHPGraph = ({ showFilter, setShowFilter, filterButtonRef }) =>
 
         return itemData;
       });
-  }, [organism, selectedCRData, xAxisSelected, yAxisSelected]);
+  }, [organism, resistanceOptions, selectedCRData, xAxisSelected, yAxisSelected]);
 
   useEffect(() => {
     if (canGetData) {

@@ -89,7 +89,14 @@ export const markersDrugsKP = [
   ...drugsKP.filter(x => !WITHOUT_OWN_MARKERS.includes(x)),
   ...statKeysKPOnlyMarkers.map(x => x.name),
 ].sort();
-export const markersDrugsST = [...drugRulesST.map(x => x.name)].sort();
+// drugRulesST keys its entries `key`, not `name`, so the previous
+// `.map(x => x.name)` here produced a list of thirteen undefineds. Nothing
+// imports this, so it was invisible. Brought in line with the lists above:
+// keyed off `key`, and without the entries that have no determinants.
+export const markersDrugsST = drugRulesST
+  .filter(r => !WITHOUT_OWN_MARKERS.includes(r.key))
+  .map(x => x.key)
+  .sort();
 export const markersDrugsSH = statKeysECOLI.map(x => x.name).filter(x => !WITHOUT_OWN_MARKERS.includes(x));
 export const markersDrugsINTS = statKeysECOLI.map(x => x.name).filter(x => !WITHOUT_OWN_MARKERS.includes(x));
 
@@ -98,8 +105,8 @@ export const drugClassesST = [
   'Ampicillin/Amoxicillin',
   'Azithromycin',
   'Ceftriaxone',
-  'Ciprofloxacin',
   'Chloramphenicol',
+  'Ciprofloxacin',
   // 'XDR',
   // 'MDR',
   'Sulfonamides',
@@ -174,7 +181,6 @@ export const drugAcronyms = {
   Spectinomycin: 'SPT',
   Pansusceptible: 'PAN',
   Macrolides: 'MLS',
-  Gentamicin: 'GEN',
   Tobramycin: 'TOB',
   Kanamycin: 'KAN',
   Methicillin: 'MET',
@@ -183,14 +189,12 @@ export const drugAcronyms = {
   Erythromycin: 'ERY',
   Mupirocin: 'MUP',
   Linezolid: 'LNZ',
-  Tetracycline: 'TET',
   Daptomycin: 'DAP',
   Rifampicin: 'RIF',
   Moxifloxacin: 'MFX',
   Teicoplanin: 'TEC',
   'Fusidic Acid': 'FUS',
   Fluoroquinolone: 'FLQ',
-  Fluoroquinolones: 'FLQ',
   'Susceptible to cat I/II drugs': 'SUS',
   Susceptible: 'SUS',
   Carbapenems: 'CARB',

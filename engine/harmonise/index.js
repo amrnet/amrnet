@@ -20,7 +20,7 @@ import { createHash } from 'node:crypto';
 import { genomeRow } from '../download/analyses.js';
 import { strainRow } from '../download/strains.js';
 import { CANONICAL, DASHBOARD_VIEW } from '../../shared/fieldNames.js';
-import { AMRNET_FIELDS, ORGANISM_SOURCE, columnsFor } from './columns.js';
+import { AMRNET_FIELDS, ORGANISM_SOURCE, columnsFor, purposeOfSampling } from './columns.js';
 import {
   MIN_STUDY_GENOMES,
   genotype,
@@ -212,6 +212,8 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
   const columns = columnsFor(organism, overrides);
   const validators = validatorsFor(organism);
   const latestYear = maxYear ?? new Date().getUTCFullYear() + 1;
+  // One value for the whole collection, so it is read once rather than per row.
+  const purpose = purposeOfSampling(organism);
 
   // Copy before touching anything: the caller's artifact stays as downloaded.
   const source = ORGANISM_SOURCE[organism];
@@ -258,6 +260,8 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
     }
     row[AMRNET_FIELDS.country] = rawCountry === '' ? '' : getCountryDisplayName(rawCountry);
     row[AMRNET_FIELDS.date] = year;
+    // Null only for the curated collections, whose curation owns this field.
+    if (purpose !== null) row[AMRNET_FIELDS.purpose] = purpose;
     row[AMRNET_FIELDS.genotype] = genotype(organism, row, columns);
     if (columns.name) row[AMRNET_FIELDS.name] = str(readColumn(row, columns.name));
   }

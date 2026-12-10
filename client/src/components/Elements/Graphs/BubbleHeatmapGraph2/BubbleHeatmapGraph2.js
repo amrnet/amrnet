@@ -327,12 +327,20 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter, filterButtonRef
         return row;
       });
 
-      // Ordering rules previously applied to the drug column axis now apply
-      // to the drug row axis. Match by acronym so we stay consistent with the
-      // existing styphi/sentericaints rules (CRO/CipR/CipNS first) and the
-      // global rules (MDR/XDR/PAN/SUS last).
+      // Rows follow resistanceOptions, which is statKeys[organism] filtered by
+      // resistanceView — the same list this plot's own drug selector renders.
+      // Sorting by acronym was neither that order nor alphabetical by the label
+      // the reader sees: the labels are drug names, and CHL sorts before CRO,
+      // so Chloramphenicol appeared above Ceftriaxone. DrugResistanceGraph
+      // already sorts by index into its drug list; this matches it. A drug
+      // missing from the list goes last rather than first, where -1 would put
+      // it. The acronym helper stays for the moveToStart/moveToEnd rules below.
       const acronymOf = name => drugAcronyms[name] ?? name;
-      drugRows.sort((a, b) => acronymOf(a.name).localeCompare(acronymOf(b.name)));
+      const orderOf = name => {
+        const i = resistanceOptions.indexOf(name);
+        return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+      };
+      drugRows.sort((a, b) => orderOf(a.name) - orderOf(b.name));
 
       const moveToStart = acronym => {
         const i = drugRows.findIndex(x => acronymOf(x.name) === acronym);
@@ -373,7 +381,7 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter, filterButtonRef
     }
 
     return [];
-  }, [organism, selectedCRData, statColumn, xAxisSelected, yAxisSelected, yAxisType]);
+  }, [organism, resistanceOptions, selectedCRData, statColumn, xAxisSelected, yAxisSelected, yAxisType]);
 
   useEffect(() => {
     if (canGetData) {
