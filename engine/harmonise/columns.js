@@ -43,8 +43,40 @@ export const AMRNET_FIELDS = {
   date: 'DATE',
   genotype: 'GENOTYPE',
   name: 'NAME',
+  purpose: 'PURPOSE OF SAMPLING',
   travel: 'TRAVEL',
 };
+
+/**
+ * The collections whose genomes a curator has been through.
+ *
+ * Only these two. Everything else AMRnet publishes is an unreviewed upstream
+ * download, which is what PURPOSE OF SAMPLING records.
+ */
+export const CURATED_COLLECTIONS = ['styphi', 'ngono'];
+
+/**
+ * What PURPOSE OF SAMPLING holds on a collection nobody has curated.
+ *
+ * The value is Pathogenwatch's own wording, and the existing published saureus
+ * collection carries it on all 40,122 documents with no other value, so this
+ * is not a new vocabulary — it is the one the field already uses.
+ */
+export const PURPOSE_UNCURATED = 'Non Targeted [Other]';
+
+/**
+ * The sampling purpose a collection publishes, or null when a curator decides.
+ *
+ * styphi and ngono are curated, so the engine must not write over whatever
+ * their curation says. Every other collection gets the uncurated value until
+ * it is curated in turn, at which point this is where that changes.
+ *
+ * @param {string} organism AMRnet collection key.
+ * @returns {string|null} The value to write, or null to leave the field alone.
+ */
+export function purposeOfSampling(organism) {
+  return CURATED_COLLECTIONS.includes(organism) ? null : PURPOSE_UNCURATED;
+}
 
 /**
  * What each collection's GENOTYPE is, and how it is written.

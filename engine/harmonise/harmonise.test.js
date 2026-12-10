@@ -977,3 +977,32 @@ describe('the N. gonorrhoeae curation protocol', () => {
     assert.ok(!report.exclusions.some(e => e.id === 'st-unresolved'));
   });
 });
+
+describe('PURPOSE OF SAMPLING', () => {
+  // Every collection but styphi and ngono is an unreviewed upstream download,
+  // and the field says so. The two curated ones are left alone: their curation
+  // owns the value, and the engine writing one would overwrite it.
+  const purposeOf = (row, organism) => harmonise([row], { organism, maxYear: 2026 }).rows[0]['PURPOSE OF SAMPLING'];
+
+  it('marks an Enterobase collection as not targeted', () => {
+    assert.equal(purposeOf(goodRow(), 'senterica'), 'Non Targeted [Other]');
+  });
+
+  it('marks a Pathogenwatch collection as not targeted', () => {
+    assert.equal(purposeOf(pathogenwatchRow(), 'saureus'), 'Non Targeted [Other]');
+    assert.equal(purposeOf(pathogenwatchRow(), 'strepneumo'), 'Non Targeted [Other]');
+    assert.equal(purposeOf(pathogenwatchRow(), 'kpneumo'), 'Non Targeted [Other]');
+  });
+
+  it('leaves the curated collections without the field', () => {
+    assert.equal(purposeOf(pathogenwatchRow(), 'styphi'), undefined);
+    assert.equal(purposeOf(pathogenwatchRow(), 'ngono'), undefined);
+  });
+
+  it('marks an excluded row too, since the field describes the download', () => {
+    // A row the rules throw out is still an uncurated upstream record, and the
+    // published collections keep excluded rows flagged rather than dropped.
+    const { rows } = harmonise([goodRow({ Country: '' })], { organism: 'senterica', maxYear: 2026 });
+    assert.equal(rows[0]['PURPOSE OF SAMPLING'], 'Non Targeted [Other]');
+  });
+});
