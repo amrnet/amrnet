@@ -116,7 +116,7 @@ import {
   markersDrugsKP,
   markersDrugsSH,
 } from '../../util/drugs';
-import { isProduction } from '../../util/env';
+import { isProduction, showAmrInsights } from '../../util/env';
 import { shigeGenotypeLabel } from '../../util/shigeLincode';
 import { getContinentGraphCard } from '../../util/graphCards';
 import { DEV_ONLY_ORGANISMS } from '../../util/organismsCards';
@@ -2026,8 +2026,9 @@ export const DashboardPage = () => {
         {/* <SelectCountry /> */}
         <Graphs />
         <ContinentGraphs />
-        {/* AMR Insights tab is dev-only until validated for production. */}
-        {!isProduction() && <AMRInsights />}
+        {/* AMR Insights is not for release: hidden on every deployed host,
+            dev.amrnet.org included. See showAmrInsights in util/env.js. */}
+        {showAmrInsights() && <AMRInsights />}
         {/* <ContinentPathotypeGraphs /> */}
         <DownloadData />
         {/* <Footer /> */}
