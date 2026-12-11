@@ -101,6 +101,14 @@ const useStyles = makeStyles((_theme) => ({
     columnGap: '4px',
     paddingRight: '8px',
   },
+  // Sits between the checkbox and the name in the drug selector, drawn in the
+  // same colour and dash pattern as that drug's line in the plot.
+  optionLine: {
+    width: '24px',
+    height: '8px',
+    flexShrink: 0,
+    marginRight: '8px',
+  },
   colorCircle: {
     height: '10px',
     width: '10px',

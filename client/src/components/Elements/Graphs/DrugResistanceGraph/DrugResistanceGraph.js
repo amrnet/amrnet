@@ -49,6 +49,10 @@ import { SelectCountry } from '../../SelectCountry';
 import { PlottingOptionsHeader } from '../../Shared/PlottingOptionsHeader';
 import { PlottingOptionsPanel } from '../../Shared/PlottingOptionsPanel';
 import { getColorForDrug } from '../graphColorHelper';
+
+// Organisms whose AMR trends plot drops the combined 'Ciprofloxacin' series
+// because it duplicates 'Ciprofloxacin NS'. E. coli keeps it.
+const DROPS_COMBINED_CIPRO = ['senterica', 'sentericaints', 'decoli', 'shige'];
 import { useStyles } from './DrugResistanceGraphMUI';
 import { SliderSizes } from '../../Slider';
 import { useTranslation } from 'react-i18next';
@@ -164,6 +168,14 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter, filterButtonRef
       drugs = defaultDrugsForDrugResistanceGraphNG;
     } else if (['senterica', 'sentericaints', 'ecoli', 'decoli', 'shige'].includes(organism)) {
       drugs = drugsECOLI;
+      // The combined 'Ciprofloxacin' entry counts genomes with one or more
+      // quinolone markers, which is the same threshold as 'Ciprofloxacin NS':
+      // the two plot an identical line, so the trends plot showed the same
+      // series twice. Per the December review it comes off these four, which
+      // keep the NS/R split. E. coli was not on that list and keeps all three.
+      if (DROPS_COMBINED_CIPRO.includes(organism)) {
+        drugs = drugs.filter(drug => drug !== 'Ciprofloxacin');
+      }
     } else if (organism === 'saureus') {
       drugs = drugsSA;
     } else if (organism === 'strepneumo') {
@@ -723,6 +735,21 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter, filterButtonRef
                 {getDrugs()?.map((drug, index) => (
                   <MenuItem key={`drug-resistance-option-${index}`} value={drug}>
                     <Checkbox checked={drugResistanceGraphView.indexOf(drug) > -1} />
+                    {/* The colour and dash pattern the line will be drawn in. The
+                        list used to be checkboxes and names only, so there was no
+                        way to tell which line belonged to MDR, or to any other
+                        entry, without selecting it and comparing the plot. */}
+                    <svg className={classes.optionLine} viewBox="0 0 24 8" aria-hidden="true">
+                      <line
+                        x1="0"
+                        y1="4"
+                        x2="24"
+                        y2="4"
+                        stroke={getColorForDrug(drug, colourPattern)}
+                        strokeWidth={colourPattern && index % 2 !== 0 ? 3 : 2}
+                        strokeDasharray={colourPattern ? getLineStyleForDrug(drug) : 'solid'}
+                      />
+                    </svg>
                     <ListItemText primary={drugAcronymsOpposite[drug] || ciproAcronyms[drug] || drug} />
                   </MenuItem>
                 ))}
