@@ -1,9 +1,15 @@
-import { withStyles, makeStyles } from '@mui/styles';
-import TableSortLabel from '@mui/material/TableSortLabel';
-import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
 import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
-import CircularProgress from '@mui/material/CircularProgress';
+import TableSortLabel from '@mui/material/TableSortLabel';
+import { makeStyles, withStyles } from '@mui/styles';
+import { curatorPageRules } from './curatorPageStyles';
+
+// The tint used for a loaded or selected row, and for a table's header strip:
+// the theme's primary at a weight that reads as a highlight, not a state.
+const HIGHLIGHT = '#e9f9fc';
+const HEADER_BACKGROUND = '#f4f7f8';
+const RULE = '#e9e9e9';
 
 // CircularProgress for 'Submit data' and 'Look for changes' dialogs
 const CustomCircularProgress = withStyles({
@@ -12,235 +18,235 @@ const CustomCircularProgress = withStyles({
   },
 })(CircularProgress);
 
-// CSS like classes
-const useStyles = makeStyles({
-  cellON: {
-    backgroundColor: '#e9f9fc',
-  },
-  off: {},
-  tableID: {
-    position: 'sticky',
-    right: 0,
-  },
-  tablePadding: {
-    marginTop: '16px',
-  },
-  actionsCell: {
-    borderLeft: '1px solid rgba(224, 224, 224, 1)',
-    backgroundColor: 'white',
-  },
-  stickyCell: {
-    position: 'sticky',
-    right: 0,
-    borderLeft: '1px solid rgba(224, 224, 224, 1)',
-    backgroundColor: 'white',
-  },
-  actionsHeaderCell: {
-    backgroundColor: 'black',
-    color: 'white',
-    borderLeft: '1px solid rgba(224, 224, 224, 1)',
-  },
-  stickyHeaderCell: {
-    position: 'sticky',
-    right: 0,
-    backgroundColor: 'black',
-    color: 'white',
-    borderLeft: '1px solid rgba(224, 224, 224, 1)',
-  },
-  changesTable: {
-    maxHeight: '400px',
-    marginBottom: 32,
-  },
-  viewButton: {
-    width: 80,
-  },
-  resetButton: {
-    width: 150,
-    height: 40,
-    marginRight: 16,
-    marginLeft: 16,
-  },
-  uploadButton: {
-    width: 150,
-    height: 40,
-  },
-  checkChangesButton: {
-    width: 100,
-    height: 40,
-  },
-  curatorIdentity: {
-    marginRight: 8,
-    whiteSpace: 'nowrap',
-    color: '#555',
-  },
-  signOutButton: {
-    height: 40,
-    marginRight: 8,
-    whiteSpace: 'nowrap',
-  },
-  dialog: {
-    display: 'flex',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-  },
-  input: {
-    marginBottom: 16,
-  },
-  input2: {
-    marginBottom: 16,
-  },
-  currentData: {
-    backgroundColor: 'black',
-    color: 'white',
-    whiteSpace: 'nowrap',
-    paddingRight: 8,
-  },
-  toolbar: {
-    backgroundColor: 'black',
-    borderBottom: '1px solid white',
-    justifyContent: 'space-between',
-  },
-  deleteSelected: {
-    color: 'red',
-  },
-  checkboxCell: {
-    backgroundColor: 'black',
-  },
-  checkbox: {
-    color: 'white',
-  },
-  tableRowRoot: {
-    '&$tableRowSelected, &$tableRowSelected:hover': {
-      backgroundColor: '#e9f9fc',
+// The record editor's own rules. The page shell it sits in — column, page
+// header, status note, cards, actions, button sizing — is shared with the
+// curation dashboard and declared in ./curatorPageStyles.js.
+const useStyles = makeStyles(theme => {
+  const shared = curatorPageRules(theme);
+
+  return {
+    ...shared,
+
+    // Page header: the back link sits above the title, and the account
+    // actions wrap underneath it on a narrow window.
+    backButton: {
+      marginLeft: '-8px',
+      marginBottom: '2px',
     },
-  },
-  tableRowSelected: {
-    backgroundColor: '#e9f9fc',
-  },
-  box: {
-    display: 'flex',
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingLeft: 16,
-  },
-  select: {
-    textAlign: 'right',
-    paddingLeft: 8,
-    textAlignLast: 'right',
-    minWidth: 50,
-    userSelect: 'none',
-    borderRadius: 0,
-    font: 'inherit',
-    letterSpacing: 'inherit',
-    fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
-    fontSize: 14,
-    backgroundColor: 'transparent',
-    '&:focus': {
+    headerActions: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: '8px',
+    },
+
+    // Both tables: a quiet frame inside the card, scrolling on its own rather
+    // than stretching the page.
+    changesTable: {
+      ...shared.inset,
+      maxHeight: '400px',
+    },
+    dataTable: {
+      ...shared.inset,
+      maxHeight: '600px',
+    },
+
+    // Rows
+    cellON: {
+      backgroundColor: HIGHLIGHT,
+    },
+    off: {},
+    tableRowRoot: {
+      '&$tableRowSelected, &$tableRowSelected:hover': {
+        backgroundColor: HIGHLIGHT,
+      },
+    },
+    tableRowSelected: {
+      backgroundColor: HIGHLIGHT,
+    },
+
+    // The actions column is pinned to the right edge, so it needs an opaque
+    // background of its own to sit over the cells it scrolls across.
+    actionsCell: {
+      borderLeft: `1px solid ${RULE}`,
+      backgroundColor: theme.palette.background.paper,
+    },
+    stickyCell: {
+      position: 'sticky',
+      right: 0,
+      borderLeft: `1px solid ${RULE}`,
+      backgroundColor: theme.palette.background.paper,
+    },
+    actionsHeaderCell: {
+      backgroundColor: HEADER_BACKGROUND,
+      borderLeft: `1px solid ${RULE}`,
+    },
+    stickyHeaderCell: {
+      position: 'sticky',
+      right: 0,
+      zIndex: 3,
+      backgroundColor: HEADER_BACKGROUND,
+      borderLeft: `1px solid ${RULE}`,
+    },
+    checkboxCell: {
+      backgroundColor: HEADER_BACKGROUND,
+    },
+
+    // Header cell contents: the column name with its filter underneath.
+    header: {
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      gap: '4px',
+    },
+    headerTitle: {
+      display: 'flex',
+      flexDirection: 'row',
+      justifyContent: 'flex-start',
+      whiteSpace: 'nowrap',
+    },
+    rowHeader: {
+      display: 'flex',
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+    },
+    selectFilter: {
+      backgroundColor: theme.palette.background.paper,
+      textAlign: 'start',
+      borderRadius: '8px',
+      fontSize: '0.75rem',
+      fontWeight: 400,
+      '& .MuiSelect-select': {
+        padding: '4px 8px',
+      },
+    },
+
+    // Toolbar above the data table, which doubles as that card's header.
+    toolbarMeta: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: '8px',
+    },
+    // Takes the room that is left beside the title and the delete button,
+    // rather than claiming the whole row and pushing them onto another line.
+    searchInputWrapper: {
+      flex: '1 1 220px',
+      minWidth: '160px',
+      maxWidth: '300px',
+    },
+    searchInput: {
+      backgroundColor: theme.palette.background.paper,
+      borderRadius: '8px',
+    },
+
+    // Buttons whose width is fixed so the two tables' action columns line up.
+    viewButton: {
+      minWidth: '72px',
+    },
+
+    // Pagination strip under the data table.
+    pagination: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      justifyContent: 'flex-end',
+      alignItems: 'center',
+      gap: '8px',
+      marginTop: '12px',
+    },
+    paginationNav: {
+      display: 'flex',
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    select: {
+      textAlign: 'right',
+      textAlignLast: 'right',
+      minWidth: 50,
+      userSelect: 'none',
+      font: 'inherit',
+      letterSpacing: 'inherit',
+      fontSize: 14,
       backgroundColor: 'transparent',
+      '&:focus': {
+        backgroundColor: 'transparent',
+      },
     },
-    marginRight: 12,
-  },
-  choosePage: {
-    opacity: 0.87,
-    whiteSpace: 'nowrap',
-    paddingLeft: 8,
-  },
-  selectFilter: {
-    backgroundColor: 'white',
-    textAlign: 'start',
-  },
-  header: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'stretch',
-  },
-  headerTitle: {
-    display: 'flex',
-    flexDirection: 'row',
-    justifyContent: 'flex-start',
-  },
-  rowHeader: {
-    display: 'flex',
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-  },
-  deleteChangeButton: {
-    backgroundColor: 'grey',
-    width: 35,
-    borderRadius: 5,
-    color: 'white',
-    border: '1px solid rgba(0, 0, 0, 0.23)',
-    '&:hover': {
-      color: 'white',
-      backgroundColor: '#4F4F4F',
+    choosePage: {
+      color: theme.palette.text.secondary,
+      whiteSpace: 'nowrap',
     },
-  },
-  searchInputWrapper: {
-    width: '-webkit-fill-available',
-    maxWidth: '300px',
-  },
-  searchInput: {
-    backgroundColor: 'white',
-  },
+
+    // Row actions in both tables.
+    tableActions: {
+      display: 'flex',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: '4px',
+    },
+    changesText: {
+      display: 'flex',
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      fontSize: '0.8rem',
+    },
+    changeKind: {
+      fontWeight: 600,
+    },
+
+    // Dialogs
+    dialog: {
+      display: 'flex',
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      flexWrap: 'wrap',
+      gap: '16px',
+      paddingTop: '8px !important',
+    },
+    input: {
+      marginBottom: 0,
+    },
+    input2: {
+      marginBottom: 0,
+    },
+    spinner: {
+      textAlign: 'center',
+      marginTop: '16px',
+    },
+    tooltipTitle: {
+      fontSize: '0.85rem',
+      padding: '4px 0',
+      lineHeight: 1.4,
+    },
+
+    // The full-page overlay shown while the first load checks for changes.
+    loaderOverlay: {
+      position: 'fixed',
+      inset: 0,
+      zIndex: theme.zIndex.modal,
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'center',
+      alignItems: 'center',
+      gap: '12px',
+      backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    },
+    loaderMessage: {
+      color: '#fff',
+      fontWeight: 500,
+    },
+  };
 });
-
-// Load button from the changes table
-const ColorButton = withStyles(() => ({
-  root: {
-    backgroundColor: 'grey',
-    color: 'white',
-    '&:hover': {
-      color: 'white',
-      backgroundColor: '#4F4F4F',
-    },
-    marginRight: '16px',
-  },
-}))(Button);
-
-// 'Reset changes' and 'Add new entry' buttons
-const ColorButton3 = withStyles(() => ({
-  root: {
-    backgroundColor: 'white',
-    color: '#1FBBD3',
-    '&:hover': {
-      color: 'black',
-      backgroundColor: '#CFCFCF',
-    },
-    borderColor: '#1FBBD3',
-  },
-}))(Button);
-
-// Submit changes button
-const ColorButton4 = withStyles(() => ({
-  root: {
-    backgroundColor: '#1FBBD3',
-    color: 'white',
-    '&:hover': {
-      color: 'white',
-      backgroundColor: '#188C9E',
-    },
-  },
-}))(Button);
-
-// Refresh button
-const ColorButton5 = withStyles(() => ({
-  root: {
-    color: 'black',
-    borderColor: 'black',
-    backgroundColor: 'transparent',
-    '&:hover': {
-      backgroundColor: '#CFCFCF',
-    },
-    fontWeight: 'bold',
-  },
-}))(Button);
 
 // Header cell for both tables
 const StyledHeaderCell = withStyles(theme => ({
   head: {
-    backgroundColor: theme.palette.common.black,
-    color: theme.palette.common.white,
+    backgroundColor: HEADER_BACKGROUND,
+    color: theme.palette.text.primary,
+    fontWeight: 600,
+    borderBottom: `2px solid ${RULE}`,
+    whiteSpace: 'nowrap',
   },
   body: {
     fontSize: 14,
@@ -257,12 +263,12 @@ const CustomTableContainer = withStyles(() => ({
 // Label for header cells from the data table with order buttons
 const CustomTableSortLabel = withStyles(() => ({
   root: {
-    color: 'white',
+    color: 'inherit',
     '&:hover': {
-      color: 'white',
+      color: 'inherit',
     },
     '&$active': {
-      color: 'white',
+      color: 'inherit',
     },
   },
   active: {},
@@ -271,14 +277,4 @@ const CustomTableSortLabel = withStyles(() => ({
   },
 }))(TableSortLabel);
 
-export {
-  useStyles,
-  ColorButton,
-  ColorButton3,
-  ColorButton4,
-  ColorButton5,
-  StyledHeaderCell,
-  CustomTableContainer,
-  CustomTableSortLabel,
-  CustomCircularProgress,
-};
+export { CustomCircularProgress, CustomTableContainer, CustomTableSortLabel, StyledHeaderCell, useStyles };
