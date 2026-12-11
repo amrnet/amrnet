@@ -10,6 +10,7 @@ import { Note } from '../Elements/Note';
 import { MainLayout } from '../Layout';
 // import optimizedDataService from '../../services/optimizedDataService'; // Unused import
 import { useIndexedDB } from '../../context/IndexedDBContext';
+import { convergenceStore, derivedStore } from '../../idb';
 import {
   setActualCountry,
   setActualGenomes,
@@ -591,7 +592,7 @@ export const DashboardPage = () => {
     console.time('[getInfoFromData] heavy');
     await Promise.all([
       // Get map data
-      getStoreOrGenerateData(`${organism}_map_v3`, async () =>
+      getStoreOrGenerateData(derivedStore(organism, 'map'), async () =>
         getMapData({ data: responseData, items: countries, organism }),
       ).then(mapData => {
         dispatch(setMapData(mapData));
@@ -599,7 +600,7 @@ export const DashboardPage = () => {
       }),
 
       // Get regions data
-      getStoreOrGenerateData(`${organism}_map_regions_v3`, async () =>
+      getStoreOrGenerateData(derivedStore(organism, 'map_regions'), async () =>
         getMapData({ data: responseData, items: ecRegions, organism, type: 'region' }),
       ).then(mapData => {
         dispatch(setMapRegionData(mapData));
@@ -608,7 +609,7 @@ export const DashboardPage = () => {
 
       // Get genotypes data
       // Use versioned key for organisms with marker-level genotype breakdown to bust stale cache
-      getStoreOrGenerateData(`${organism}_genotype_v5`, () => {
+      getStoreOrGenerateData(derivedStore(organism, 'genotype'), () => {
         const dt = getGenotypesData({
           data: responseData,
           genotypes,
@@ -663,7 +664,7 @@ export const DashboardPage = () => {
       //   : Promise.resolve(),
 
       // Get years data (v2: new drug column format for ecoli-like organisms)
-      getStoreOrGenerateData(`${organism}_years_v3`, () => {
+      getStoreOrGenerateData(derivedStore(organism, 'years'), () => {
         const dt = getYearsData({
           data: responseData,
           years,
@@ -752,7 +753,7 @@ export const DashboardPage = () => {
       // Get drugs carb and esbl data for countries
       // Use versioned cache key for organisms with marker-level breakdown to bust stale cache
       // !['styphi', 'kpneumo'].includes(organism)
-      getStoreOrGenerateData(`${organism}_drugs_countries_v5`, () => {
+      getStoreOrGenerateData(derivedStore(organism, 'drugs_countries'), () => {
         const { drugsData } = getDrugsCountriesData({
           data: responseData,
           items: countries,
@@ -766,7 +767,7 @@ export const DashboardPage = () => {
 
       // Get drugs carb and esbl data for regions
       // ['styphi', 'kpneumo'].includes(organism)
-      getStoreOrGenerateData(`${organism}_drugs_regions_v5`, () => {
+      getStoreOrGenerateData(derivedStore(organism, 'drugs_regions'), () => {
         const { drugsData } = getDrugsCountriesData({
           data: responseData,
           items: ecRegions,
@@ -1688,7 +1689,7 @@ export const DashboardPage = () => {
       setCurrentConvergenceGroupVariable(convergenceGroupVariable);
 
       const convergenceData = await getStoreOrGenerateData(
-        `${organism}_convergence_${convergenceGroupVariable}`,
+        convergenceStore(organism, convergenceGroupVariable),
         async () => {
           const dt = getConvergenceData({
             data: storeData,
