@@ -28,7 +28,14 @@ const DB_NAME = 'amrnetdb';
 // gained genomes, and S. aureus and K. pneumoniae had already grown from their
 // completed downloads. A browser that has visited keeps serving the old counts
 // until this number moves, so the growth is invisible without it.
-const DB_VERSION = 45;
+//
+// Bumped again for the reload that applies the Always-on project filter and
+// the failed-QC drop, which had never run in the publishing pipeline: S. aureus
+// goes from 102,326 genomes to 98,944 and S. pneumoniae from 85,069 to 81,197.
+// This reload only removes genomes, so a cached browser would keep reporting
+// the higher totals and the resistance percentages computed over them, with
+// nothing on screen to say the figures are the old ones.
+const DB_VERSION = 46;
 
 // List of all stores used by the app
 const OBJECT_STORES = [
@@ -154,6 +161,37 @@ export const initDB = async () => {
             }
           }
         });
+      },
+
+      // Without these, a version bump can hang the dashboard outright. An
+      // upgrade cannot start while any other connection is still open on the
+      // old version, so a second AMRnet tab left open across a release leaves
+      // the new one waiting on openDB forever: no error, no request, just
+      // "Thanks for your patience" on a page that never loads.
+      //
+      // `blocking` fires on the OLD connection when a newer one wants to
+      // upgrade, so closing it there is what lets the upgrade through. The
+      // tab that closes its connection loses the cache it was using, which is
+      // the right trade: it would have been wiped by the upgrade anyway.
+      blocking(_currentVersion, _blockedVersion, event) {
+        (event.target as IDBDatabase | null)?.close();
+      },
+
+      // Fires on the NEW connection when something else is still holding the
+      // old one. Nothing to do but say so: `blocking` above closes the other
+      // side, so this is the window where that has not happened yet.
+      blocked(currentVersion, blockedVersion) {
+        console.warn(
+          `amrnetdb: upgrade from ${currentVersion} to ${blockedVersion} is waiting on another tab. ` +
+            'Close any other AMRnet tab to let it through.',
+        );
+      },
+
+      // The browser can drop the connection under storage pressure. Clearing
+      // the singleton means the next call reopens instead of awaiting a
+      // promise that will never settle.
+      terminated() {
+        dbPromise = null;
       },
     });
   }

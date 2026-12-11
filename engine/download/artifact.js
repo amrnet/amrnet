@@ -19,6 +19,8 @@ import { attachPathovar, readPathovarFile } from './pathovar.js';
 import { attachAmr, readAmrFile } from './amr.js';
 import { attachSeroped, readSeropedFile } from './seroped.js';
 import { ENTEROBASE_DATABASES, ORGANISM_SOURCE } from '../harmonise/columns.js';
+import { DROPS_FAILED_QC, projectFilter } from './config.js';
+import { passedQc } from './pathogenwatch.js';
 
 /** Where stage 1 writes, unless a caller says otherwise. */
 export const DOWNLOAD_DIR = path.join(process.cwd(), 'data', 'downloads');
@@ -91,29 +93,64 @@ export async function readClustering(target, { dir = DOWNLOAD_DIR } = {}) {
  * @param {string} target Database or Pathogenwatch collection key.
  * @param {object} [options] Options.
  * @param {string} [options.dir] Download directory.
- * @param {number} [options.limit] Read at most this many rows.
+ * @param {number} [options.limit] Read at most this many publishable rows.
  * @param {Function} [options.onProgress] Called with a message as work proceeds.
- * @returns {Promise<{rows: object[], clustered: number|null}>} The rows, and how many carry clustering.
+ * @param {boolean} [options.unfiltered] Return every downloaded row, project and
+ *   failed-QC genomes included. For counting what upstream holds, not for
+ *   publishing.
+ * @returns {Promise<{rows: object[], clustered: number|null, dropped: {otherProject: number, failedQc: number}}>}
+ *   The rows, how many carry clustering, and what the filters removed.
  */
-export async function readDownload(target, { dir = DOWNLOAD_DIR, limit = null, onProgress = () => {} } = {}) {
+export async function readDownload(
+  target,
+  { dir = DOWNLOAD_DIR, limit = null, onProgress = () => {}, unfiltered = false } = {},
+) {
   const file = path.join(dir, target, 'rows.jsonl');
   if (!fs.existsSync(file)) throw new Error(`readDownload: no download for '${target}' at ${file}`);
 
+  // The two filters that decide what AMRnet publishes, applied here because
+  // this is where a download is read for publishing. They used to live only in
+  // download(), which scripts/download-genomes.js does not call — so neither
+  // ran, and the 10 December publish put 621 Archive and 2,996 failed-QC
+  // S. aureus genomes on the dashboard. The artifact itself still holds every
+  // genome: that is what tells a curator how many are new, and `unfiltered`
+  // is how a caller asks for them.
+  const filter = unfiltered ? null : projectFilter(target);
+  const dropsFailedQc = !unfiltered && Boolean(DROPS_FAILED_QC[target]);
+  const dropped = { otherProject: 0, failedQc: 0 };
+
   const rows = [];
   for await (const row of readJsonl(file)) {
+    // A row with no projectId means the search changed shape. Keeping it is
+    // deliberate: dropping it would take genomes off the dashboard with
+    // nothing to explain it.
+    if (filter && typeof row?.projectId === 'number' && !filter.ids.includes(row.projectId)) {
+      dropped.otherProject += 1;
+      continue;
+    }
+    if (dropsFailedQc && !passedQc(row)) {
+      dropped.failedQc += 1;
+      continue;
+    }
     rows.push(row);
     if (limit && rows.length >= limit) break;
   }
   onProgress(`${target}: ${rows.length.toLocaleString('en-GB')} rows read`);
+  if (dropped.otherProject || dropped.failedQc) {
+    onProgress(
+      `${target}: dropped ${dropped.otherProject.toLocaleString('en-GB')} outside ${filter?.label ?? 'the published projects'}` +
+        ` and ${dropped.failedQc.toLocaleString('en-GB')} that failed QC`,
+    );
+  }
 
-  if (!isEnterobase(target)) return { rows, clustered: null };
+  if (!isEnterobase(target)) return { rows, clustered: null, dropped };
 
   // Enterobase keeps HierCC on the cgMLST ST, not on the strain, so it is
   // fetched separately and joined here.
   const clustering = await readClustering(target, { dir });
   if (!clustering) {
     onProgress(`${target}: no hiercc.jsonl — collections cut by HC levels will come out empty`);
-    return { rows, clustered: 0 };
+    return { rows, clustered: 0, dropped };
   }
 
   const clustered = attachHierCC(rows, target, clustering);
@@ -122,7 +159,7 @@ export async function readDownload(target, { dir = DOWNLOAD_DIR, limit = null, o
   await joinPathovar(target, rows, { dir, onProgress });
   await joinAmr(target, rows, { dir, onProgress });
   await joinSeroped(target, rows, { dir, onProgress });
-  return { rows, clustered };
+  return { rows, clustered, dropped };
 }
 
 /**

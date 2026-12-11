@@ -11,6 +11,10 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { readDownload } from './artifact.js';
 import { countStrains, fetchStrainData } from './enterobase.js';
 import { enterobaseToken, pathogenwatchKey, required } from './config.js';
 import { fetchJson } from './http.js';
@@ -650,5 +654,87 @@ describe('which Pathogenwatch project AMRnet publishes', () => {
     });
     assert.equal(rows.length, 2, 'styphi publishes every project, and its QC is not filtered');
     assert.deepEqual(report.filters, []);
+  });
+});
+
+describe('readDownload applies what download() never got the chance to', () => {
+  // The project filter and the QC drop lived only in download(), which
+  // scripts/download-genomes.js does not call: it writes rows.jsonl and
+  // scripts/load-dev.js reads it back through readDownload. So neither filter
+  // ran, and the 10 December publish put 621 Archive and 2,996 failed-QC
+  // S. aureus genomes on the dashboard. These cover the read path.
+
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'readdownload-'));
+
+  const write = (target, rows) => {
+    const dir = path.join(scratch, target);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'rows.jsonl'), rows.map(row => JSON.stringify(row)).join('\n'));
+    return scratch;
+  };
+
+  const genome = (uuid, projectId, qc = true) => ({
+    uuid,
+    project: projectId === 1 ? 'Always-on' : 'Archive',
+    projectId,
+    details: { qc },
+  });
+
+  it('drops a genome outside the published project', async () => {
+    const dir = write('saureus', [genome('keep', 1), genome('archive', 2)]);
+    const { rows, dropped } = await readDownload('saureus', { dir });
+    assert.deepEqual(
+      rows.map(row => row.uuid),
+      ['keep'],
+    );
+    assert.equal(dropped.otherProject, 1);
+    assert.equal(dropped.failedQc, 0);
+  });
+
+  it('drops a genome that failed upstream QC', async () => {
+    const dir = write('strepneumo', [genome('keep', 1), genome('failed', 1, false)]);
+    const { rows, dropped } = await readDownload('strepneumo', { dir });
+    assert.deepEqual(
+      rows.map(row => row.uuid),
+      ['keep'],
+    );
+    assert.equal(dropped.failedQc, 1);
+  });
+
+  it('keeps a genome whose project is missing rather than dropping it silently', async () => {
+    // Same decision download() makes: a row with no projectId means the search
+    // changed shape, and dropping it would take genomes off the dashboard with
+    // nothing to explain it.
+    const dir = write('kpneumo', [{ uuid: 'shapeless', details: { qc: true } }]);
+    const { rows, dropped } = await readDownload('kpneumo', { dir });
+    assert.deepEqual(
+      rows.map(row => row.uuid),
+      ['shapeless'],
+    );
+    assert.equal(dropped.otherProject, 0);
+  });
+
+  it('leaves an organism with no project filter and no QC rule alone', async () => {
+    const dir = write('styphi', [genome('a', 1), genome('b', 2), genome('c', 1, false)]);
+    const { rows } = await readDownload('styphi', { dir });
+    assert.equal(rows.length, 3, 'styphi publishes every project, and its QC is not filtered');
+  });
+
+  it('returns everything when the caller asks for it unfiltered', async () => {
+    // Counting what upstream holds needs the lot, which is why the artifact
+    // keeps it.
+    const dir = write('saureus', [genome('keep', 1), genome('archive', 2), genome('failed', 1, false)]);
+    const { rows, dropped } = await readDownload('saureus', { dir, unfiltered: true });
+    assert.equal(rows.length, 3);
+    assert.deepEqual(dropped, { otherProject: 0, failedQc: 0 });
+  });
+
+  it('counts the limit in publishable rows, not rows read', async () => {
+    const dir = write('saureus', [genome('archive', 2), genome('one', 1), genome('two', 1)]);
+    const { rows } = await readDownload('saureus', { dir, limit: 2 });
+    assert.deepEqual(
+      rows.map(row => row.uuid),
+      ['one', 'two'],
+    );
   });
 });
