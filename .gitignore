@@ -318,3 +318,8 @@ SECURITY.md
 # Downloaded upstream genomes: large, regenerable, never committed
 data/downloads/
 data/exports/
+
+# Messages drafted for curators and the team. They name real people, carry
+# their usernames, and the invitation drafts hold one-shot password links.
+# This repository is public, so none of it belongs in a commit.
+docs/drafts/
