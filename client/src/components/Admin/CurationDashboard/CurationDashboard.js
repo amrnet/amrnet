@@ -261,7 +261,7 @@ const Pipeline = ({ card, classes }) => {
 
 const OrganismCard = ({ card, classes, onRestore, onPublish, busy }) => (
   <Card className={classes.card}>
-    <CardContent sx={{ padding: '28px !important' }}>
+    <CardContent className={classes.cardBody}>
       <Box className={classes.cardHeader}>
         <Typography variant="h5" component="h2">
           <i>{card.label}</i>
