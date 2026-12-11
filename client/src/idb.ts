@@ -35,85 +35,91 @@ const DB_NAME = 'amrnetdb';
 // This reload only removes genomes, so a cached browser would keep reporting
 // the higher totals and the resistance percentages computed over them, with
 // nothing on screen to say the figures are the old ones.
-const DB_VERSION = 46;
+//
+// Bumped again because the derived caches never existed. Dashboard.js asks
+// IndexedDB for `<organism>_map_v3`, `_map_regions_v3`, `_genotype_v5`,
+// `_years_v3`, `_drugs_countries_v5`, `_drugs_regions_v5` and
+// `kpneumo_convergence_<variable>`, while the list below held only the
+// unversioned names. Every one of those reads threw 'Invalid object store
+// name', the error was swallowed by a try/catch, and the data was recomputed
+// from scratch on every interaction — which is what made the global filters
+// and the reset button slow. The names are now generated from one place, so
+// the two cannot drift again.
+const DB_VERSION = 47;
 
-// List of all stores used by the app
-const OBJECT_STORES = [
+// The organisms that have a store of their own, each holding the collection
+// as the dashboard received it.
+const ORGANISMS = [
   'styphi',
   'kpneumo',
   'ngono',
   'ecoli',
   'decoli',
   'shige',
-  'sentericaints',
   'senterica',
-  // 'styphi_sets',
-  'styphi_map',
-  'styphi_genotype',
-  'styphi_years',
-  'styphi_map_regions',
-  'styphi_drugs_countries',
-  'styphi_drugs_regions',
-  'kpneumo_map',
-  'kpneumo_genotype',
-  'kpneumo_years',
+  'sentericaints',
+  'saureus',
+  'strepneumo',
+] as const;
+
+/**
+ * The derived caches, and the version each one is on.
+ *
+ * The version is part of the store's name, so bumping one retires every
+ * browser's copy of that cache and leaves the others alone — cheaper than a
+ * DB_VERSION bump, which wipes all of them. Changing a number here is the
+ * whole job: the store list below and the call sites in Dashboard.js both read
+ * it through `derivedStore`, so a bump cannot leave one of them behind. It
+ * did, for every cache at once, until this was shared.
+ */
+export const DERIVED_STORE_VERSIONS = {
+  map: 'v3',
+  map_regions: 'v3',
+  genotype: 'v5',
+  years: 'v3',
+  drugs_countries: 'v5',
+  drugs_regions: 'v5',
+} as const;
+
+export type DerivedStoreKind = keyof typeof DERIVED_STORE_VERSIONS;
+
+/**
+ * The store name for one organism's derived cache.
+ *
+ * @param organism AMRnet organism key.
+ * @param kind Which derived cache.
+ * @returns The versioned store name, as the schema declares it.
+ */
+export const derivedStore = (organism: string, kind: DerivedStoreKind) =>
+  `${organism}_${kind}_${DERIVED_STORE_VERSIONS[kind]}`;
+
+// The K. pneumoniae convergence plot keeps one cache per grouping variable,
+// because the grouping is what the aggregation is over.
+const CONVERGENCE_VARIABLES = ['COUNTRY_ONLY', 'DATE', 'GENOTYPE', 'cgST', 'Sublineage'] as const;
+
+/**
+ * The convergence cache for one grouping variable.
+ *
+ * @param organism AMRnet organism key.
+ * @param variable The grouping variable.
+ * @returns The store name.
+ */
+export const convergenceStore = (organism: string, variable: string) => `${organism}_convergence_${variable}`;
+
+// List of all stores used by the app. Generated, so that asking for a store
+// and declaring it cannot disagree.
+const OBJECT_STORES = [
+  ...ORGANISMS,
+  ...ORGANISMS.flatMap(organism =>
+    (Object.keys(DERIVED_STORE_VERSIONS) as DerivedStoreKind[]).map(kind => derivedStore(organism, kind)),
+  ),
+  // Organism-specific caches, which carry no version in their name.
+  'styphi_sets',
   'kpneumo_ko',
   'kpneumo_ko_years',
   'kpneumo_convergence',
-  'kpneumo_map_regions',
-  'kpneumo_drugs_countries',
-  'kpneumo_drugs_regions',
-  'ngono_map',
-  'ngono_genotype',
+  ...CONVERGENCE_VARIABLES.map(variable => convergenceStore('kpneumo', variable)),
   'ngono_ngmast',
-  'ngono_years',
-  'ngono_map_regions',
-  'ngono_drugs_countries',
-  'ngono_drugs_regions',
-  'ecoli_map',
-  'ecoli_map_regions',
-  'ecoli_genotype',
-  'ecoli_years',
-  'ecoli_drugs_countries',
-  'ecoli_drugs_regions',
-  'decoli_map',
-  'decoli_map_regions',
-  'decoli_genotype',
-  'decoli_years',
-  'decoli_drugs_countries',
-  'decoli_drugs_regions',
-  'shige_map',
-  'shige_map_regions',
-  'shige_genotype',
-  'shige_years',
-  'shige_drugs_countries',
-  'shige_drugs_regions',
-  'sentericaints_map',
-  'sentericaints_map_regions',
-  'sentericaints_genotype',
-  'sentericaints_years',
-  'sentericaints_drugs_countries',
-  'sentericaints_drugs_regions',
-  'senterica_map',
-  'senterica_map_regions',
-  'senterica_genotype',
-  'senterica_years',
-  'senterica_drugs_countries',
-  'senterica_drugs_regions',
-  'saureus',
-  'saureus_map',
-  'saureus_map_regions',
-  'saureus_genotype',
-  'saureus_years',
-  'saureus_drugs_countries',
-  'saureus_drugs_regions',
-  'strepneumo',
-  'strepneumo_map',
-  'strepneumo_map_regions',
-  'strepneumo_genotype',
-  'strepneumo_years',
-  'strepneumo_drugs_countries',
-  'strepneumo_drugs_regions',
   'unr',
 ];
 
