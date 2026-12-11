@@ -37,7 +37,17 @@ import {
   setTrendsGraphView,
 } from '../../../../stores/slices/graphSlice';
 import { colorForMarkers, colorForMarkersCVD, hoverColor } from '../../../../util/colorHelper';
-import { drugClassesNG, drugClassesST, drugsECOLI, drugsSA, drugsSP, markersDrugsKP, markersDrugsSH, ciproAcronyms } from '../../../../util/drugs';
+import {
+  ciproAcronyms,
+  drugClassesNG,
+  drugClassesST,
+  drugsECOLI,
+  drugsSA,
+  drugsSP,
+  markersDrugsKP,
+  markersDrugsSH,
+  organismDrugName,
+} from '../../../../util/drugs';
 import { getRange } from '../../../../util/helpers';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
 import { SelectCountry } from '../../SelectCountry';
@@ -586,7 +596,10 @@ export const MarkerTrendsGraph = ({ showFilter, setShowFilter, filterButtonRef }
                         <div key={`tooltip-content-${index}`} className={classes.tooltipItemWrapper}>
                         {(() => {
                           // Find the corresponding drug name for this tooltip item
-                            const drugKey = Object.keys(ciproAcronyms).find(key => ciproAcronyms[key] === item.label) || item.label;
+                            const drugKey =
+                              organismDrugName(organism, item.label) ||
+                              Object.keys(ciproAcronyms).find(key => ciproAcronyms[key] === item.label) ||
+                              item.label;
                             const lineStyle = getLineStyleForDrug(drugKey);
                             
                             return colourPattern && lineStyle !== 'Normal' ? (

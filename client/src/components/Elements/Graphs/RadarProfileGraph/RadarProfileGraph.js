@@ -25,12 +25,13 @@ import {
 import { useAppSelector } from '../../../../stores/hooks';
 import { drugRulesST } from '../../../../util/drugClassesRules';
 import {
-  drugAcronymsOpposite,
   ciproAcronyms,
   defaultDrugsForDrugResistanceGraphNG,
   defaultDrugsForDrugResistanceGraphSA,
   defaultDrugsForDrugResistanceGraphST,
+  drugAcronymsOpposite,
   drugsST,
+  organismDrugLabel,
 } from '../../../../util/drugs';
 import { getLocalizedCountryName } from '../../../../util/countryLocalization';
 import { PlottingOptionsHeader } from '../../Shared/PlottingOptionsHeader';
@@ -382,7 +383,9 @@ export const RadarProfileGraph = ({ showFilter, setShowFilter, filterButtonRef }
                 <PolarAngleAxis
                   dataKey="drug"
                   tick={{ fontSize: 10, fill: '#333' }}
-                  tickFormatter={drug => drugAcronymsOpposite[drug] || ciproAcronyms[drug] || drug}
+                  tickFormatter={drug =>
+                    organismDrugLabel(organism, drug) || drugAcronymsOpposite[drug] || ciproAcronyms[drug] || drug
+                  }
                 />
                 <PolarRadiusAxis angle={90} domain={[0, 100]} tick={{ fontSize: 10 }} tickCount={6} />
                 {selectedCountries.map((country, index) => (
@@ -549,7 +552,11 @@ export const RadarProfileGraph = ({ showFilter, setShowFilter, filterButtonRef }
                     {allDrugOptions.map(drug => (
                       <MenuItem key={drug} value={drug}>
                         <Checkbox checked={activeDrugsForSelector.includes(drug)} size="small" />
-                        <ListItemText primary={drugAcronymsOpposite[drug] || ciproAcronyms[drug] || drug} />
+                        <ListItemText
+                          primary={
+                            organismDrugLabel(organism, drug) || drugAcronymsOpposite[drug] || ciproAcronyms[drug] || drug
+                          }
+                        />
                       </MenuItem>
                     ))}
                   </Select>

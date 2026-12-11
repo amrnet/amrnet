@@ -35,10 +35,12 @@ import { drugClassesRulesNG, drugClassesRulesSTHeatMap, statKeys } from '../../.
 import {
   drugAcronyms,
   drugAcronymsOpposite,
-  markersDrugsSA,
-  markersDrugsSP,
-  markersDrugsSH,
   markersDrugsKP,
+  markersDrugsSA,
+  markersDrugsSH,
+  markersDrugsSP,
+  organismDrugLabel,
+  organismDrugName,
 } from '../../../../util/drugs';
 import { longestVisualWidth } from '../../../../util/helpers';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
@@ -427,7 +429,10 @@ export const BubbleGeographicGraph = ({ showFilter, setShowFilter, filterButtonR
   // human-readable label via drugAcronymsOpposite so the row label on the chart
   // matches what the user picked in the Select-drug dropdown.
   const formatYLabel = useCallback(
-    name => (yAxisType === 'resistance' ? (drugAcronymsOpposite[drugAcronyms[name] ?? name] ?? name) : name),
+    name =>
+      yAxisType === 'resistance'
+        ? (organismDrugLabel(organism, name) ?? drugAcronymsOpposite[drugAcronyms[name] ?? name] ?? name)
+        : name,
     [yAxisType],
   );
 
@@ -438,7 +443,7 @@ export const BubbleGeographicGraph = ({ showFilter, setShowFilter, filterButtonR
   const getOptionLabel = useCallback(
     item => {
       if (!['genotype', 'serotype', 'pathotype', 'ngmast', 'lincode'].includes(yAxisType)) {
-        return drugAcronymsOpposite[drugAcronyms[item] ?? item] ?? item;
+        return organismDrugLabel(organism, item) ?? drugAcronymsOpposite[drugAcronyms[item] ?? item] ?? item;
       }
 
       return `${item} (total N=${GLPSEntries[item]})`;
@@ -548,7 +553,12 @@ export const BubbleGeographicGraph = ({ showFilter, setShowFilter, filterButtonR
   const FIRST_ROW_AXIS_HEIGHT = 150;
 
   const getTitle = useCallback(value => {
-    return drugAcronymsOpposite[value] ?? Object.keys(drugAcronyms).find(key => drugAcronyms[key] === value) ?? value;
+    return (
+      organismDrugName(organism, value) ??
+      drugAcronymsOpposite[value] ??
+      Object.keys(drugAcronyms).find(key => drugAcronyms[key] === value) ??
+      value
+    );
   }, []);
 
   const countriesTooltipForRegion = useCallback(

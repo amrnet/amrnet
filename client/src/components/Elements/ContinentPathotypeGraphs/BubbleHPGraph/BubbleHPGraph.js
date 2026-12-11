@@ -34,6 +34,8 @@ import {
   drugAcronyms,
   drugAcronymsOpposite,
   MARKER_VIEWS_WITHOUT_SUMMARY,
+  organismDrugLabel,
+  organismDrugName,
   WITHOUT_OWN_MARKERS,
 } from '../../../../util/drugs';
 import { mixColorScale } from '../../Map/mapColorHelper';
@@ -160,7 +162,7 @@ export const BubbleHPGraph = ({ showFilter, setShowFilter, filterButtonRef }) =>
   );
 
   const getOptionLabelY = useCallback((item) => {
-    return drugAcronymsOpposite[drugAcronyms[item] ?? item] ?? item;
+    return organismDrugLabel(organism, item) ?? drugAcronymsOpposite[drugAcronyms[item] ?? item] ?? item;
   }, []);
 
   function handleChangeXAxisSelected({ event = null, all = false }) {
@@ -228,6 +230,7 @@ export const BubbleHPGraph = ({ showFilter, setShowFilter, filterButtonRef }) =>
 
   const getTitle = useCallback((value) => {
     return (
+      organismDrugName(organism, value) ??
       drugAcronymsOpposite[value] ??
       Object.keys(drugAcronyms).find((key) => drugAcronyms[key] === value) ??
       value
@@ -247,7 +250,7 @@ export const BubbleHPGraph = ({ showFilter, setShowFilter, filterButtonRef }) =>
         Object.entries(item.drugs).forEach(([key, value]) => {
           if (yAxisSelected.includes(key)) {
             itemData.items.push({
-              itemName: drugAcronyms[key] ?? key,
+              itemName: organismDrugLabel(organism, key) ?? drugAcronyms[key] ?? key,
               drugName: key,
               percentage: value.percentage,
               count: value.count,

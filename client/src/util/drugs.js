@@ -96,6 +96,56 @@ export const WITHOUT_OWN_MARKERS = ['Pansusceptible', 'MDR', 'XDR'];
 export const MARKER_VIEWS_WITHOUT_SUMMARY = ['shige', 'sentericaints'];
 
 /**
+ * Per-organism display names for a drug entry.
+ *
+ * A few entries are stored under one name and read under another, and only
+ * for some organisms. For non-typhoidal Salmonella the ESBL category is
+ * reported as ceftriaxone, because that is the drug the category speaks to
+ * and the name the curators use; the stored column stays `ESBL`, so renaming
+ * the rule was not an option — `drugsECOLI` derives from the same list and
+ * feeds the trends plot for E. coli, diarrhoeagenic E. coli and Shigella,
+ * which would have been relabelled too, and the line colour would have moved
+ * with the name.
+ *
+ * Keyed by the stored name. Anything absent is displayed as it is stored.
+ */
+const ORGANISM_DRUG_LABELS = {
+  senterica: { ESBL: 'Ceftriaxone' },
+  sentericaints: { ESBL: 'Ceftriaxone' },
+};
+
+/**
+ * The display name for a stored drug name, or null when there is no override.
+ *
+ * Returns null rather than the input so a call site can keep its own acronym
+ * handling as the fallback: `organismDrugLabel(organism, x) ?? <existing>`.
+ *
+ * @param {string} organism AMRnet organism key.
+ * @param {string} name The stored drug name.
+ * @returns {string|null} The display name, or null.
+ */
+export function organismDrugLabel(organism, name) {
+  return ORGANISM_DRUG_LABELS[organism]?.[name] ?? null;
+}
+
+/**
+ * The stored drug name behind a display name, or null when there is none.
+ *
+ * The inverse of organismDrugLabel, for the call sites that read a label back
+ * off the chart — a tooltip or a click — and need the column it came from.
+ *
+ * @param {string} organism AMRnet organism key.
+ * @param {string} label The display name.
+ * @returns {string|null} The stored name, or null.
+ */
+export function organismDrugName(organism, label) {
+  const overrides = ORGANISM_DRUG_LABELS[organism];
+  if (!overrides) return null;
+  const hit = Object.entries(overrides).find(([, shown]) => shown === label);
+  return hit ? hit[0] : null;
+}
+
+/**
  * The drug the map's 'Resistance prevalence' view opens on, per organism.
  *
  * Lives here because two places need the same answer: the map's own effect,

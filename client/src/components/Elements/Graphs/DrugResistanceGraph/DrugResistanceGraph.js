@@ -34,14 +34,16 @@ import { setDrugResistanceGraphView, setEndtimeDRT, setStarttimeDRT } from '../.
 import { hoverColor } from '../../../../util/colorHelper';
 import {
   ciproAcronyms,
+  defaultDrugsForDrugResistanceGraphNG,
   drugAcronymsOpposite,
   drugsECOLI,
   drugsKP,
-  defaultDrugsForDrugResistanceGraphNG,
   drugsNG,
-  drugsST,
   drugsSA,
   drugsSP,
+  drugsST,
+  organismDrugLabel,
+  organismDrugName,
 } from '../../../../util/drugs';
 import { getRange } from '../../../../util/helpers';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
@@ -325,7 +327,7 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter, filterButtonRef
         // }
 
         value.drugs.push({
-          label: ciproAcronyms[key] || key,
+          label: organismDrugLabel(organism, key) || ciproAcronyms[key] || key,
           count,
           percentage: Number(((count / value.count) * 100).toFixed(2)),
           fill: event.activePayload.find(x => x.name === key).stroke,
@@ -521,7 +523,10 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter, filterButtonRef
                             } else if (dataKey === 'Pansusceptible') {
                               dataKeyElement = t('drugs.Pansusceptible');
                             } else {
-                              dataKeyElement = t(`drugs.${dataKey}`, ciproAcronyms[dataKey] || dataKey);
+                              dataKeyElement = t(
+                                `drugs.${dataKey}`,
+                                organismDrugLabel(organism, dataKey) || ciproAcronyms[dataKey] || dataKey,
+                              );
                             }
                             return (
                               <div key={`drug-resistance-legend-${index}`} className={classes.legendItemWrapper}>
@@ -641,7 +646,9 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter, filterButtonRef
                   <div className={classes.tooltipContent}>
                     {currentTooltip.drugs.map((item, index) => {
                       const drugKey =
-                        Object.keys(ciproAcronyms).find(key => ciproAcronyms[key] === item.label) || item.label;
+                        organismDrugName(organism, item.label) ||
+                        Object.keys(ciproAcronyms).find(key => ciproAcronyms[key] === item.label) ||
+                        item.label;
 
                       const color = getColorForDrug(drugKey, colourPattern);
                       const lineStyle = getLineStyleForDrug(drugKey);
@@ -750,7 +757,11 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter, filterButtonRef
                         strokeDasharray={colourPattern ? getLineStyleForDrug(drug) : 'solid'}
                       />
                     </svg>
-                    <ListItemText primary={drugAcronymsOpposite[drug] || ciproAcronyms[drug] || drug} />
+                    <ListItemText
+                      primary={
+                        organismDrugLabel(organism, drug) || drugAcronymsOpposite[drug] || ciproAcronyms[drug] || drug
+                      }
+                    />
                   </MenuItem>
                 ))}
               </Select>

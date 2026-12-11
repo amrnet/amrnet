@@ -39,6 +39,8 @@ import {
   drugAcronyms,
   drugAcronymsOpposite,
   MARKER_VIEWS_WITHOUT_SUMMARY,
+  organismDrugLabel,
+  organismDrugName,
   WITHOUT_OWN_MARKERS,
 } from '../../../../util/drugs';
 import { getAxisLabel } from '../../../../util/genotypes';
@@ -224,7 +226,10 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter, filterButtonRef
   }, [yAxisOptions]);
 
   const formatDrugLabel = useCallback(
-    name => (yAxisType === 'resistance' ? (drugAcronymsOpposite[drugAcronyms[name] ?? name] ?? name) : name),
+    name =>
+      yAxisType === 'resistance'
+        ? (organismDrugLabel(organism, name) ?? drugAcronymsOpposite[drugAcronyms[name] ?? name] ?? name)
+        : name,
     [yAxisType],
   );
 
@@ -244,7 +249,7 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter, filterButtonRef
   const getOptionLabelY = useCallback(
     item => {
       if (yAxisType === 'resistance') {
-        return drugAcronymsOpposite[drugAcronyms[item] ?? item] ?? item;
+        return organismDrugLabel(organism, item) ?? drugAcronymsOpposite[drugAcronyms[item] ?? item] ?? item;
       }
 
       return item;
@@ -306,7 +311,12 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter, filterButtonRef
   }
 
   const getTitle = useCallback(value => {
-    return drugAcronymsOpposite[value] ?? Object.keys(drugAcronyms).find(key => drugAcronyms[key] === value) ?? value;
+    return (
+      organismDrugName(organism, value) ??
+      drugAcronymsOpposite[value] ??
+      Object.keys(drugAcronyms).find(key => drugAcronyms[key] === value) ??
+      value
+    );
   }, []);
 
   const configuredMapData = useMemo(() => {

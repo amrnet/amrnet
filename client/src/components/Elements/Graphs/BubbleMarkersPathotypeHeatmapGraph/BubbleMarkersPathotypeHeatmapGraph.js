@@ -29,7 +29,12 @@ import {
 import { useAppDispatch, useAppSelector } from '../../../../stores/hooks';
 import { setResetBool } from '../../../../stores/slices/graphSlice';
 import { darkGrey, hoverColor } from '../../../../util/colorHelper';
-import { drugAcronyms, drugAcronymsOpposite, getDrugClasses } from '../../../../util/drugs';
+import {
+  drugAcronyms,
+  drugAcronymsOpposite,
+  getDrugClasses,
+  organismDrugLabel,
+} from '../../../../util/drugs';
 import { longestVisualWidth, truncateWord } from '../../../../util/helpers';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
 import { heatmapLegendGradient, heatmapTextColor, mixColorScale } from '../../Map/mapColorHelper';
@@ -457,7 +462,7 @@ export const BubbleMarkersPathotypeHeatmapGraph = ({ showFilter, setShowFilter, 
                         )
                         .map((option, i) => (
                           <MenuItem key={`pathotype-drug-${i}`} value={option}>
-                            {drugAcronymsOpposite[drugAcronyms[option] ?? option] ?? option}
+                            {organismDrugLabel(organism, option) ?? drugAcronymsOpposite[drugAcronyms[option] ?? option] ?? option}
                           </MenuItem>
                         ))}
                     </Select>
