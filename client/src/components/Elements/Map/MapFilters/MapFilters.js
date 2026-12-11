@@ -21,7 +21,12 @@ import { setCustomDropdownMapViewNG, setPrevalenceMapViewOptionsSelected } from 
 import { setMapView } from '../../../../stores/slices/mapSlice';
 import { darkGrey, lightGrey } from '../../../../util/colorHelper';
 import { statKeys } from '../../../../util/drugClassesRules';
-import { ciproAcronyms, drugAcronymsOpposite2, ngonoSusceptibleRule } from '../../../../util/drugs';
+import {
+  ciproAcronyms,
+  defaultPrevalenceDrugsFor,
+  drugAcronymsOpposite2,
+  ngonoSusceptibleRule,
+} from '../../../../util/drugs';
 import { genotypes } from '../../../../util/genotypes';
 import { mapLegends } from '../../../../util/mapLegends';
 import { organismsWithLotsGenotypes } from '../../../../util/organismsCards';
@@ -209,32 +214,7 @@ export const MapFilters = ({ showFilter, setShowFilter, anchorRef }) => {
     }
 
     if (isResPrevalence) {
-      switch (organism) {
-        case 'kpneumo':
-          dispatch(setPrevalenceMapViewOptionsSelected(['Carbapenems']));
-          break;
-        case 'styphi':
-          dispatch(setPrevalenceMapViewOptionsSelected(['CipR']));
-          break;
-        case 'ecoli':
-        case 'decoli':
-        case 'shige':
-        case 'senterica':
-        case 'sentericaints':
-          // All ECOLI-family: CipNS (≥1 Quinolone marker) vs CipR (≥2).
-          // Default to NS so the map lights up countries with any mechanism.
-          dispatch(setPrevalenceMapViewOptionsSelected(['Ciprofloxacin NS']));
-          break;
-        case 'strepneumo':
-          dispatch(setPrevalenceMapViewOptionsSelected(['Erythromycin']));
-          break;
-        case 'saureus':
-          dispatch(setPrevalenceMapViewOptionsSelected(['Methicillin']));
-          break;
-        default:
-          dispatch(setPrevalenceMapViewOptionsSelected(['Ciprofloxacin']));
-          break;
-      }
+      dispatch(setPrevalenceMapViewOptionsSelected(defaultPrevalenceDrugsFor(organism)));
       return;
     }
 

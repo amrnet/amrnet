@@ -30,7 +30,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { darkGrey, hoverColor } from '../../../../util/colorHelper';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
 import { statKeys } from '../../../../util/drugClassesRules';
-import { drugAcronyms, drugAcronymsOpposite } from '../../../../util/drugs';
+import {
+  drugAcronyms,
+  drugAcronymsOpposite,
+  MARKER_VIEWS_WITHOUT_SUMMARY,
+  WITHOUT_OWN_MARKERS,
+} from '../../../../util/drugs';
 import { mixColorScale } from '../../Map/mapColorHelper';
 import { longestVisualWidth } from '../../../../util/helpers';
 import { Clear, Close, InfoOutlined } from '@mui/icons-material';
@@ -72,8 +77,12 @@ export const BubbleHPGraph = ({ showFilter, setShowFilter, filterButtonRef }) =>
 
   const resistanceOptions = useMemo(() => {
     const options = statKeys[organism] ? statKeys[organism] : statKeys['others'];
+    // This plot asks which determinants sit behind each entry, so an entry with
+    // none of its own must not be offered: MDR and XDR count resistant classes
+    // and Pansusceptible is the absence of resistance.
+    const hidesSummary = MARKER_VIEWS_WITHOUT_SUMMARY.includes(organism);
     const resistance = options
-      .filter((option) => option.resistanceView)
+      .filter((option) => option.resistanceView && !(hidesSummary && WITHOUT_OWN_MARKERS.includes(option.name)))
       .map((option) => option.name);
     const drugs = {};
 

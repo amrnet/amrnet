@@ -35,7 +35,12 @@ import {
   variableGraphOptionsShige,
 } from '../../../../util/convergenceVariablesOptions';
 import { statKeys } from '../../../../util/drugClassesRules';
-import { drugAcronyms, drugAcronymsOpposite } from '../../../../util/drugs';
+import {
+  drugAcronyms,
+  drugAcronymsOpposite,
+  MARKER_VIEWS_WITHOUT_SUMMARY,
+  WITHOUT_OWN_MARKERS,
+} from '../../../../util/drugs';
 import { getAxisLabel } from '../../../../util/genotypes';
 import { longestVisualWidth } from '../../../../util/helpers';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
@@ -103,7 +108,13 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter, filterButtonRef
 
   const resistanceOptions = useMemo(() => {
     const options = statKeys[organism] ? statKeys[organism] : statKeys['others'];
-    const resistance = options.filter(option => option.resistanceView).map(option => option.name);
+    // The rows of this heatmap are determinants per entry, so an entry with no
+    // determinants of its own has nothing to show. See
+    // MARKER_VIEWS_WITHOUT_SUMMARY for why this is scoped and not global.
+    const hidesSummary = MARKER_VIEWS_WITHOUT_SUMMARY.includes(organism);
+    const resistance = options
+      .filter(option => option.resistanceView && !(hidesSummary && WITHOUT_OWN_MARKERS.includes(option.name)))
+      .map(option => option.name);
 
     if (organism === 'ngono') {
       resistance.splice(5, 0, ...['XDR', 'MDR']);

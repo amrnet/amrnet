@@ -84,7 +84,53 @@ export const drugsKP = statKeysKP.map(x => x.name);
 // counts of resistant categories. Picking one asks for the markers behind
 // something that has none. See markersDrugsSA/markersDrugsSP for the same rule
 // applied to the S. aureus and S. pneumoniae lists.
-const WITHOUT_OWN_MARKERS = ['Pansusceptible', 'MDR', 'XDR'];
+export const WITHOUT_OWN_MARKERS = ['Pansusceptible', 'MDR', 'XDR'];
+
+// Organisms whose 'AMR marker by ...' views drop the entries above from
+// their own option lists as well. The marker lists built below already
+// exclude them, but three plots build their rows straight from
+// statKeys[organism] filtered on `resistanceView`, which lets them back in.
+// Scoped to the two organisms raised in the December review rather than
+// applied to every organism: N. gonorrhoeae deliberately inserts MDR and
+// XDR into those rows, and the prevalence views want them everywhere.
+export const MARKER_VIEWS_WITHOUT_SUMMARY = ['shige', 'sentericaints'];
+
+/**
+ * The drug the map's 'Resistance prevalence' view opens on, per organism.
+ *
+ * Lives here because two places need the same answer: the map's own effect,
+ * which applies it when the organism or the view changes, and the Reset
+ * button, which used to set the view back to 'Resistance prevalence' without
+ * saying which drug — so a reset that did not also change the view left the
+ * selector empty and the map blank.
+ *
+ * @param {string} organism AMRnet organism key.
+ * @returns {string[]} One drug name, as the selector spells it.
+ */
+export function defaultPrevalenceDrugsFor(organism) {
+  switch (organism) {
+    case 'kpneumo':
+      return ['Carbapenems'];
+    case 'styphi':
+      return ['CipR'];
+    // Diarrhoeagenic E. coli opens on CipR (two or more quinolone markers)
+    // per the December review. The rest of the family opens on CipNS (one or
+    // more), which lights up every country carrying any mechanism.
+    case 'decoli':
+      return ['Ciprofloxacin R'];
+    case 'ecoli':
+    case 'shige':
+    case 'senterica':
+    case 'sentericaints':
+      return ['Ciprofloxacin NS'];
+    case 'strepneumo':
+      return ['Erythromycin'];
+    case 'saureus':
+      return ['Methicillin'];
+    default:
+      return ['Ciprofloxacin'];
+  }
+}
 export const markersDrugsKP = [
   ...drugsKP.filter(x => !WITHOUT_OWN_MARKERS.includes(x)),
   ...statKeysKPOnlyMarkers.map(x => x.name),
