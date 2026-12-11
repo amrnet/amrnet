@@ -39,7 +39,12 @@ import {
   variablesOptionsNG,
 } from '../../../../util/convergenceVariablesOptions';
 import { drugClassesRulesST } from '../../../../util/drugClassesRules';
-import { drugAcronyms, drugAcronymsOpposite, getDrugClasses } from '../../../../util/drugs';
+import {
+  drugAcronyms,
+  drugAcronymsOpposite,
+  getDrugClasses,
+  organismDrugLabel,
+} from '../../../../util/drugs';
 import { getAxisLabel } from '../../../../util/genotypes';
 import { longestVisualWidth, truncateWord } from '../../../../util/helpers';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
@@ -759,7 +764,7 @@ export const BubbleMarkersHeatmapGraph = ({ showFilter, setShowFilter, filterBut
                         )
                         .map((option, index) => (
                         <MenuItem key={`bubbler-markers-y-axis-type-${index}`} value={option}>
-                          {drugAcronymsOpposite[drugAcronyms[option] ?? option] ?? option}
+                          {organismDrugLabel(organism, option) ?? drugAcronymsOpposite[drugAcronyms[option] ?? option] ?? option}
                         </MenuItem>
                       ))}
                     </Select>

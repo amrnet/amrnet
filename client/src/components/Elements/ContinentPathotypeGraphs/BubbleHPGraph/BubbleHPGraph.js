@@ -30,7 +30,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { darkGrey, hoverColor } from '../../../../util/colorHelper';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
 import { statKeys } from '../../../../util/drugClassesRules';
-import { drugAcronyms, drugAcronymsOpposite } from '../../../../util/drugs';
+import {
+  drugAcronyms,
+  drugAcronymsOpposite,
+  MARKER_VIEWS_WITHOUT_SUMMARY,
+  organismDrugLabel,
+  organismDrugName,
+  WITHOUT_OWN_MARKERS,
+} from '../../../../util/drugs';
 import { mixColorScale } from '../../Map/mapColorHelper';
 import { longestVisualWidth } from '../../../../util/helpers';
 import { Clear, Close, InfoOutlined } from '@mui/icons-material';
@@ -72,8 +79,12 @@ export const BubbleHPGraph = ({ showFilter, setShowFilter, filterButtonRef }) =>
 
   const resistanceOptions = useMemo(() => {
     const options = statKeys[organism] ? statKeys[organism] : statKeys['others'];
+    // This plot asks which determinants sit behind each entry, so an entry with
+    // none of its own must not be offered: MDR and XDR count resistant classes
+    // and Pansusceptible is the absence of resistance.
+    const hidesSummary = MARKER_VIEWS_WITHOUT_SUMMARY.includes(organism);
     const resistance = options
-      .filter((option) => option.resistanceView)
+      .filter((option) => option.resistanceView && !(hidesSummary && WITHOUT_OWN_MARKERS.includes(option.name)))
       .map((option) => option.name);
     const drugs = {};
 
@@ -151,7 +162,7 @@ export const BubbleHPGraph = ({ showFilter, setShowFilter, filterButtonRef }) =>
   );
 
   const getOptionLabelY = useCallback((item) => {
-    return drugAcronymsOpposite[drugAcronyms[item] ?? item] ?? item;
+    return organismDrugLabel(organism, item) ?? drugAcronymsOpposite[drugAcronyms[item] ?? item] ?? item;
   }, []);
 
   function handleChangeXAxisSelected({ event = null, all = false }) {
@@ -219,6 +230,7 @@ export const BubbleHPGraph = ({ showFilter, setShowFilter, filterButtonRef }) =>
 
   const getTitle = useCallback((value) => {
     return (
+      organismDrugName(organism, value) ??
       drugAcronymsOpposite[value] ??
       Object.keys(drugAcronyms).find((key) => drugAcronyms[key] === value) ??
       value
@@ -238,7 +250,7 @@ export const BubbleHPGraph = ({ showFilter, setShowFilter, filterButtonRef }) =>
         Object.entries(item.drugs).forEach(([key, value]) => {
           if (yAxisSelected.includes(key)) {
             itemData.items.push({
-              itemName: drugAcronyms[key] ?? key,
+              itemName: organismDrugLabel(organism, key) ?? drugAcronyms[key] ?? key,
               drugName: key,
               percentage: value.percentage,
               count: value.count,

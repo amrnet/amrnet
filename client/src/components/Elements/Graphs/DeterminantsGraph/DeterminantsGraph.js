@@ -31,7 +31,11 @@ import {
   colorForMarkers,
   hoverColor,
 } from '../../../../util/colorHelper';
-import { drugAcronymsOpposite, getDrugClasses } from '../../../../util/drugs';
+import {
+  drugAcronymsOpposite,
+  getDrugClasses,
+  organismDrugLabel,
+} from '../../../../util/drugs';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
 import { SelectCountry } from '../../SelectCountry';
 import { SliderSizes } from '../../Slider/SliderSizes';
@@ -416,7 +420,8 @@ export const DeterminantsGraph = ({ showFilter, setShowFilter, filterButtonRef }
                     {getDrugClasses(organism).map((option, index) => {
                       return (
                         <MenuItem key={index + 'determinants-drug-classes'} value={option}>
-                          {option === 'Ciprofloxacin NS' ? 'Ciprofloxacin' : drugAcronymsOpposite[option] || option}
+                          {organismDrugLabel(organism, option) ??
+                            (option === 'Ciprofloxacin NS' ? 'Ciprofloxacin' : drugAcronymsOpposite[option] || option)}
                         </MenuItem>
                       );
                     })}

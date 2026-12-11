@@ -20,7 +20,12 @@ import { setActualCountry, setActualRegion, setCanFilterData } from '../../../st
 import { setCollapse } from '../../../stores/slices/graphSlice';
 import { setPosition, setTooltipContent } from '../../../stores/slices/mapSlice.ts';
 import { darkGrey, lightGrey, zeroCountColor, zeroPercentColor } from '../../../util/colorHelper';
-import { drugAcronymsOpposite, drugAcronymsOpposite2, ngonoSusceptibleRule } from '../../../util/drugs';
+import {
+  drugAcronymsOpposite,
+  drugAcronymsOpposite2,
+  ngonoSusceptibleRule,
+  organismDrugLabel,
+} from '../../../util/drugs';
 import { isTouchDevice } from '../../../util/isTouchDevice';
 import { mapViewToTranslationKey } from '../../../util/mapViewTranslationKeys';
 import { BottomLeftControls } from './BottomLeftControls';
@@ -205,7 +210,11 @@ export const Map = () => {
           if ((countryData?.count ?? 0) >= 20) {
             if (prevalenceMapViewOptionsSelected.length === 1) {
               const drug = prevalenceMapViewOptionsSelected[0];
-              const drugLabel = ngonoSusceptibleRule(drug, organism) || drugAcronymsOpposite2[drug] || drug;
+              const drugLabel =
+                organismDrugLabel(organism, drug) ||
+                ngonoSusceptibleRule(drug, organism) ||
+                drugAcronymsOpposite2[drug] ||
+                drug;
               const count = countryStats?.[drug]?.count ?? 0;
               const percentage = countryStats?.[drug]?.percentage ?? 0;
               tooltip.content[drugLabel] = `${count} (${percentage}%)`;
@@ -217,7 +226,7 @@ export const Map = () => {
               }, new Set());
 
               const labels = prevalenceMapViewOptionsSelected
-                .map(x => ngonoSusceptibleRule(x, organism) || drugAcronymsOpposite2[x] || x)
+                .map(x => organismDrugLabel(organism, x) || ngonoSusceptibleRule(x, organism) || drugAcronymsOpposite2[x] || x)
                 .join(' + ');
 
               const pct = tooltip.total ? Number(((names.size / tooltip.total) * 100).toFixed(2)) : 0;

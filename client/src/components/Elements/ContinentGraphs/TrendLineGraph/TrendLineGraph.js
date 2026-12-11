@@ -29,7 +29,12 @@ import { useAppSelector, useAppDispatch } from '../../../../stores/hooks';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
 import { hoverColor, lightGrey } from '../../../../util/colorHelper';
 import { Close, InfoOutlined } from '@mui/icons-material';
-import { drugAcronyms, drugAcronymsOpposite, getDrugClasses } from '../../../../util/drugs';
+import {
+  drugAcronyms,
+  drugAcronymsOpposite,
+  getDrugClasses,
+  organismDrugLabel,
+} from '../../../../util/drugs';
 import { getRange } from '../../../../util/helpers';
 import { setDrugClass, setDrugGene , setColoredOptions} from '../../../../stores/slices/graphSlice';
 import { PlottingOptionsHeader } from '../../Shared/PlottingOptionsHeader';
@@ -358,7 +363,7 @@ export const TrendLineGraph = ({ showFilter, setShowFilter }) => {
                 }
               >
                 <Label angle={-90} position="insideLeft" className={classes.graphLabel}>
-                  {`Number of genomes (${drugAcronyms[drugClass] ?? drugClass})`}
+                  {`Number of genomes (${organismDrugLabel(organism, drugClass) ?? drugAcronyms[drugClass] ?? drugClass})`}
                 </Label>
               </YAxis>
               {currentData?.length > 0 && (
@@ -511,7 +516,7 @@ export const TrendLineGraph = ({ showFilter, setShowFilter }) => {
                           <MenuItem key={index + 'trend-line-drug-classes'} value={option}>
                             {option === 'Ciprofloxacin NS'
                               ? 'Ciprofloxacin'
-                              : drugAcronymsOpposite[option] || option}
+                              : organismDrugLabel(organism, option) || drugAcronymsOpposite[option] || option}
                           </MenuItem>
                         );
                       })}

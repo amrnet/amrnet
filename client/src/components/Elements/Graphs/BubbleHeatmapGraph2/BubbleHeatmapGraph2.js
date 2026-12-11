@@ -35,7 +35,14 @@ import {
   variableGraphOptionsShige,
 } from '../../../../util/convergenceVariablesOptions';
 import { statKeys } from '../../../../util/drugClassesRules';
-import { drugAcronyms, drugAcronymsOpposite } from '../../../../util/drugs';
+import {
+  drugAcronyms,
+  drugAcronymsOpposite,
+  MARKER_VIEWS_WITHOUT_SUMMARY,
+  organismDrugLabel,
+  organismDrugName,
+  WITHOUT_OWN_MARKERS,
+} from '../../../../util/drugs';
 import { getAxisLabel } from '../../../../util/genotypes';
 import { longestVisualWidth } from '../../../../util/helpers';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
@@ -103,7 +110,13 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter, filterButtonRef
 
   const resistanceOptions = useMemo(() => {
     const options = statKeys[organism] ? statKeys[organism] : statKeys['others'];
-    const resistance = options.filter(option => option.resistanceView).map(option => option.name);
+    // The rows of this heatmap are determinants per entry, so an entry with no
+    // determinants of its own has nothing to show. See
+    // MARKER_VIEWS_WITHOUT_SUMMARY for why this is scoped and not global.
+    const hidesSummary = MARKER_VIEWS_WITHOUT_SUMMARY.includes(organism);
+    const resistance = options
+      .filter(option => option.resistanceView && !(hidesSummary && WITHOUT_OWN_MARKERS.includes(option.name)))
+      .map(option => option.name);
 
     if (organism === 'ngono') {
       resistance.splice(5, 0, ...['XDR', 'MDR']);
@@ -213,7 +226,10 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter, filterButtonRef
   }, [yAxisOptions]);
 
   const formatDrugLabel = useCallback(
-    name => (yAxisType === 'resistance' ? (drugAcronymsOpposite[drugAcronyms[name] ?? name] ?? name) : name),
+    name =>
+      yAxisType === 'resistance'
+        ? (organismDrugLabel(organism, name) ?? drugAcronymsOpposite[drugAcronyms[name] ?? name] ?? name)
+        : name,
     [yAxisType],
   );
 
@@ -233,7 +249,7 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter, filterButtonRef
   const getOptionLabelY = useCallback(
     item => {
       if (yAxisType === 'resistance') {
-        return drugAcronymsOpposite[drugAcronyms[item] ?? item] ?? item;
+        return organismDrugLabel(organism, item) ?? drugAcronymsOpposite[drugAcronyms[item] ?? item] ?? item;
       }
 
       return item;
@@ -295,7 +311,12 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter, filterButtonRef
   }
 
   const getTitle = useCallback(value => {
-    return drugAcronymsOpposite[value] ?? Object.keys(drugAcronyms).find(key => drugAcronyms[key] === value) ?? value;
+    return (
+      organismDrugName(organism, value) ??
+      drugAcronymsOpposite[value] ??
+      Object.keys(drugAcronyms).find(key => drugAcronyms[key] === value) ??
+      value
+    );
   }, []);
 
   const configuredMapData = useMemo(() => {

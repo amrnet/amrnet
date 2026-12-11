@@ -34,14 +34,16 @@ import { setDrugResistanceGraphView, setEndtimeDRT, setStarttimeDRT } from '../.
 import { hoverColor } from '../../../../util/colorHelper';
 import {
   ciproAcronyms,
+  defaultDrugsForDrugResistanceGraphNG,
   drugAcronymsOpposite,
   drugsECOLI,
   drugsKP,
-  defaultDrugsForDrugResistanceGraphNG,
   drugsNG,
-  drugsST,
   drugsSA,
   drugsSP,
+  drugsST,
+  organismDrugLabel,
+  organismDrugName,
 } from '../../../../util/drugs';
 import { getRange } from '../../../../util/helpers';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
@@ -49,6 +51,10 @@ import { SelectCountry } from '../../SelectCountry';
 import { PlottingOptionsHeader } from '../../Shared/PlottingOptionsHeader';
 import { PlottingOptionsPanel } from '../../Shared/PlottingOptionsPanel';
 import { getColorForDrug } from '../graphColorHelper';
+
+// Organisms whose AMR trends plot drops the combined 'Ciprofloxacin' series
+// because it duplicates 'Ciprofloxacin NS'. E. coli keeps it.
+const DROPS_COMBINED_CIPRO = ['senterica', 'sentericaints', 'decoli', 'shige'];
 import { useStyles } from './DrugResistanceGraphMUI';
 import { SliderSizes } from '../../Slider';
 import { useTranslation } from 'react-i18next';
@@ -164,6 +170,14 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter, filterButtonRef
       drugs = defaultDrugsForDrugResistanceGraphNG;
     } else if (['senterica', 'sentericaints', 'ecoli', 'decoli', 'shige'].includes(organism)) {
       drugs = drugsECOLI;
+      // The combined 'Ciprofloxacin' entry counts genomes with one or more
+      // quinolone markers, which is the same threshold as 'Ciprofloxacin NS':
+      // the two plot an identical line, so the trends plot showed the same
+      // series twice. Per the December review it comes off these four, which
+      // keep the NS/R split. E. coli was not on that list and keeps all three.
+      if (DROPS_COMBINED_CIPRO.includes(organism)) {
+        drugs = drugs.filter(drug => drug !== 'Ciprofloxacin');
+      }
     } else if (organism === 'saureus') {
       drugs = drugsSA;
     } else if (organism === 'strepneumo') {
@@ -313,7 +327,7 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter, filterButtonRef
         // }
 
         value.drugs.push({
-          label: ciproAcronyms[key] || key,
+          label: organismDrugLabel(organism, key) || ciproAcronyms[key] || key,
           count,
           percentage: Number(((count / value.count) * 100).toFixed(2)),
           fill: event.activePayload.find(x => x.name === key).stroke,
@@ -509,7 +523,10 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter, filterButtonRef
                             } else if (dataKey === 'Pansusceptible') {
                               dataKeyElement = t('drugs.Pansusceptible');
                             } else {
-                              dataKeyElement = t(`drugs.${dataKey}`, ciproAcronyms[dataKey] || dataKey);
+                              dataKeyElement = t(
+                                `drugs.${dataKey}`,
+                                organismDrugLabel(organism, dataKey) || ciproAcronyms[dataKey] || dataKey,
+                              );
                             }
                             return (
                               <div key={`drug-resistance-legend-${index}`} className={classes.legendItemWrapper}>
@@ -629,7 +646,9 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter, filterButtonRef
                   <div className={classes.tooltipContent}>
                     {currentTooltip.drugs.map((item, index) => {
                       const drugKey =
-                        Object.keys(ciproAcronyms).find(key => ciproAcronyms[key] === item.label) || item.label;
+                        organismDrugName(organism, item.label) ||
+                        Object.keys(ciproAcronyms).find(key => ciproAcronyms[key] === item.label) ||
+                        item.label;
 
                       const color = getColorForDrug(drugKey, colourPattern);
                       const lineStyle = getLineStyleForDrug(drugKey);
@@ -723,7 +742,26 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter, filterButtonRef
                 {getDrugs()?.map((drug, index) => (
                   <MenuItem key={`drug-resistance-option-${index}`} value={drug}>
                     <Checkbox checked={drugResistanceGraphView.indexOf(drug) > -1} />
-                    <ListItemText primary={drugAcronymsOpposite[drug] || ciproAcronyms[drug] || drug} />
+                    {/* The colour and dash pattern the line will be drawn in. The
+                        list used to be checkboxes and names only, so there was no
+                        way to tell which line belonged to MDR, or to any other
+                        entry, without selecting it and comparing the plot. */}
+                    <svg className={classes.optionLine} viewBox="0 0 24 8" aria-hidden="true">
+                      <line
+                        x1="0"
+                        y1="4"
+                        x2="24"
+                        y2="4"
+                        stroke={getColorForDrug(drug, colourPattern)}
+                        strokeWidth={colourPattern && index % 2 !== 0 ? 3 : 2}
+                        strokeDasharray={colourPattern ? getLineStyleForDrug(drug) : 'solid'}
+                      />
+                    </svg>
+                    <ListItemText
+                      primary={
+                        organismDrugLabel(organism, drug) || drugAcronymsOpposite[drug] || ciproAcronyms[drug] || drug
+                      }
+                    />
                   </MenuItem>
                 ))}
               </Select>

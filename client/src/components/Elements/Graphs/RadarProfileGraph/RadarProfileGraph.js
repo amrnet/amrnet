@@ -25,12 +25,13 @@ import {
 import { useAppSelector } from '../../../../stores/hooks';
 import { drugRulesST } from '../../../../util/drugClassesRules';
 import {
-  drugAcronymsOpposite,
   ciproAcronyms,
   defaultDrugsForDrugResistanceGraphNG,
   defaultDrugsForDrugResistanceGraphSA,
   defaultDrugsForDrugResistanceGraphST,
+  drugAcronymsOpposite,
   drugsST,
+  organismDrugLabel,
 } from '../../../../util/drugs';
 import { getLocalizedCountryName } from '../../../../util/countryLocalization';
 import { PlottingOptionsHeader } from '../../Shared/PlottingOptionsHeader';
@@ -50,6 +51,10 @@ const MAX_COUNTRIES = 5;
 const DEFAULT_X_AXIS_TYPE = 'region';
 const DEFAULT_REGIONS = ['Eastern Africa', 'Western Africa', 'Southern Asia', 'South-eastern Asia'];
 const DEFAULT_RADAR_DRUGS_ST = defaultDrugsForDrugResistanceGraphST;
+
+// Organisms whose radar shows per-drug prevalence only: MDR, XDR and
+// Pansusceptible come off both the axes and the selector.
+const DROPS_SUMMARY_AXES = ['ecoli', 'decoli', 'shige', 'senterica', 'sentericaints'];
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
@@ -177,17 +182,28 @@ export const RadarProfileGraph = ({ showFilter, setShowFilter, filterButtonRef }
   const drugNames = useMemo(() => {
     if (!drugsData || typeof drugsData !== 'object') return [];
     // Susceptible categories are never meaningful as resistance axes — always exclude them.
-    // MDR/XDR/Pansusceptible stay in drugNames and appear via extraDrugOptions so they remain selectable.
     const EXCLUDED = new Set(['Susceptible', 'Susceptible to cat I/II drugs']);
-    if (['ecoli', 'decoli', 'shige', 'senterica', 'sentericaints'].includes(organism)) {
+    if (DROPS_SUMMARY_AXES.includes(organism)) {
       EXCLUDED.add('Ciprofloxacin NS');
       EXCLUDED.add('Ciprofloxacin R');
+      // Per the December review these five drop MDR, XDR and Pansusceptible
+      // from the radar. They are not drugs: MDR and XDR are counts of
+      // resistant classes and Pansusceptible is the absence of resistance, so
+      // on a radar of per-drug prevalence they read as four more drugs and
+      // inflate the shape. The other organisms keep them.
+      EXCLUDED.add('MDR');
+      EXCLUDED.add('XDR');
+      EXCLUDED.add('Pansusceptible');
     }
     return Object.keys(drugsData).filter(d => !EXCLUDED.has(d));
   }, [drugsData, organism]);
 
   // Extra drug options: MDR, XDR, Pansusceptible — only those not already in drugNames
   const extraDrugOptions = useMemo(() => {
+    // Nothing to offer where the axes were dropped on purpose: adding them
+    // back here would put them in the selector, which is where they were
+    // being picked from.
+    if (DROPS_SUMMARY_AXES.includes(organism)) return [];
     const EXTRA_DRUGS = ['MDR', 'XDR', 'Pansusceptible'];
     return EXTRA_DRUGS.filter(drug => {
       if (drugNames.includes(drug)) return false; // already in the regular list
@@ -367,7 +383,9 @@ export const RadarProfileGraph = ({ showFilter, setShowFilter, filterButtonRef }
                 <PolarAngleAxis
                   dataKey="drug"
                   tick={{ fontSize: 10, fill: '#333' }}
-                  tickFormatter={drug => drugAcronymsOpposite[drug] || ciproAcronyms[drug] || drug}
+                  tickFormatter={drug =>
+                    organismDrugLabel(organism, drug) || drugAcronymsOpposite[drug] || ciproAcronyms[drug] || drug
+                  }
                 />
                 <PolarRadiusAxis angle={90} domain={[0, 100]} tick={{ fontSize: 10 }} tickCount={6} />
                 {selectedCountries.map((country, index) => (
@@ -534,7 +552,11 @@ export const RadarProfileGraph = ({ showFilter, setShowFilter, filterButtonRef }
                     {allDrugOptions.map(drug => (
                       <MenuItem key={drug} value={drug}>
                         <Checkbox checked={activeDrugsForSelector.includes(drug)} size="small" />
-                        <ListItemText primary={drugAcronymsOpposite[drug] || ciproAcronyms[drug] || drug} />
+                        <ListItemText
+                          primary={
+                            organismDrugLabel(organism, drug) || drugAcronymsOpposite[drug] || ciproAcronyms[drug] || drug
+                          }
+                        />
                       </MenuItem>
                     ))}
                   </Select>

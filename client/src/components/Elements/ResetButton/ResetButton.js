@@ -44,12 +44,14 @@ import {
   setResetBool,
   setTrendsGraphDrugClass,
   setTrendsGraphView,
+  setPrevalenceMapViewOptionsSelected,
 } from '../../../stores/slices/graphSlice';
 import { setDataset, setDatasetKP, setDatasetSA, setMapView, setPosition } from '../../../stores/slices/mapSlice';
 import {
   defaultDrugsForDrugResistanceGraphNG,
   defaultDrugsForDrugResistanceGraphSA,
   defaultDrugsForDrugResistanceGraphST,
+  defaultPrevalenceDrugsFor,
   drugsECOLI,
   drugsKP,
   drugsSP,
@@ -152,6 +154,11 @@ export const ResetButton = () => {
     if (['decoli', 'ecoli', 'shige'].includes(organism)) {
       dispatch(setDrugResistanceGraphView(drugsECOLI));
     }
+
+    // Reset put the map back to 'Resistance prevalence' without saying which
+    // drug. Where the view was already on it, nothing downstream re-applied a
+    // default, so the selector came back empty and the map blank.
+    dispatch(setPrevalenceMapViewOptionsSelected(defaultPrevalenceDrugsFor(organism)));
 
     dispatch(setFrequenciesGraphView('percentage'));
     dispatch(setDeterminantsGraphView('percentage'));

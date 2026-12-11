@@ -26,7 +26,11 @@ import {
 } from 'recharts';
 import { useAppSelector } from '../../../../stores/hooks';
 import { hoverColor, lightGrey } from '../../../../util/colorHelper';
-import { drugAcronyms, getDrugClasses } from '../../../../util/drugs';
+import {
+  drugAcronyms,
+  getDrugClasses,
+  organismDrugLabel,
+} from '../../../../util/drugs';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
 import { PlottingOptionsHeader } from '../../Shared/PlottingOptionsHeader';
 import { useStyles } from './TrendLineGraphMUI';
@@ -255,7 +259,7 @@ export const TrendLineGraph2 = ({ showFilter, setShowFilter }) => {
                 ]}
               >
                 <Label angle={-90} position="insideLeft" className={classes.graphLabel}>
-                  {`Number of genomes (${drugAcronyms[drugClass] ?? drugClass})`}
+                  {`Number of genomes (${organismDrugLabel(organism, drugClass) ?? drugAcronyms[drugClass] ?? drugClass})`}
                 </Label>
               </YAxis>
               {currentData?.length > 0 && <Brush dataKey="name" height={20} stroke={'rgb(31, 187, 211)'} />}
