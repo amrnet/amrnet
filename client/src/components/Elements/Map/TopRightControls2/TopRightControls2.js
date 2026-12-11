@@ -22,6 +22,7 @@ import {
   drugAcronymsOpposite2,
   ngonoSusceptibleRule,
   organismDrugLabel,
+  isHiddenDrug,
 } from '../../../../util/drugs';
 import { amrLikeOrganisms } from '../../../../util/organismsCards';
 import { useStyles } from './TopRightControls2MUI';
@@ -48,7 +49,9 @@ export const TopRightControls2 = () => {
   const isResPrevalence = useMemo(() => mapView === 'Resistance prevalence', [mapView]);
   const resistanceOptions = useMemo(() => {
     const options = statKeys[organism] ? statKeys[organism] : statKeys['others'];
-    return options.filter(option => option.resistanceView).map(option => option.name);
+    return options
+      .filter(option => option.resistanceView && !isHiddenDrug(organism, option.name))
+      .map(option => option.name);
   }, [organism]);
 
   useEffect(() => {

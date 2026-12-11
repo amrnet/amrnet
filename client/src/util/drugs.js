@@ -96,6 +96,38 @@ export const WITHOUT_OWN_MARKERS = ['Pansusceptible', 'MDR', 'XDR'];
 export const MARKER_VIEWS_WITHOUT_SUMMARY = ['shige', 'sentericaints'];
 
 /**
+ * Drugs kept out of the selectors, per organism.
+ *
+ * S. aureus: the four that are effectively flat on the dashboard. Of the
+ * genomes published at the time of the count, Moxifloxacin had 0 resistant,
+ * Vancomycin 14, Linezolid 73 and Daptomycin 100, against Penicillin at
+ * 85.96% and Methicillin at 58.12%. Offering them invites a reading of a plot
+ * that is a flat line at zero.
+ *
+ * This hides them; it does not remove them. The rules stay in drugRulesSA and
+ * statKeysSA, so the columns are still read and still count towards MDR and
+ * XDR — gating the selector changes what a curator is offered, not any
+ * number. Moxifloxacin is the exception: it was already commented out of both
+ * lists before this, so it is absent from the counts rather than hidden from
+ * them. It is named here anyway, so the intent is in one place and reinstating
+ * it is a question of this list plus those two rules.
+ */
+export const HIDDEN_DRUGS = {
+  saureus: ['Moxifloxacin', 'Vancomycin', 'Linezolid', 'Daptomycin'],
+};
+
+/**
+ * Whether a drug is hidden for an organism.
+ *
+ * @param {string} organism AMRnet organism key.
+ * @param {string} name The drug name as the lists spell it.
+ * @returns {boolean} True when it should not be offered.
+ */
+export function isHiddenDrug(organism, name) {
+  return Boolean(HIDDEN_DRUGS[organism]?.includes(name));
+}
+
+/**
  * Per-organism display names for a drug entry.
  *
  * A few entries are stored under one name and read under another, and only
@@ -216,7 +248,7 @@ export const drugClassesST = [
 export const drugClassesNG = Object.keys(drugClassesRulesNG).sort();
 
 // S. aureus drug list
-export const drugsSA = drugRulesSA.map(x => x.key);
+export const drugsSA = drugRulesSA.map(x => x.key).filter(key => !isHiddenDrug('saureus', key));
 
 // Methicillin alone, as S. pneumoniae opens on Erythromycin alone. The eight
 // drugs this replaced were mostly flat: of the 86,634 S. aureus genomes on the
@@ -239,7 +271,10 @@ export const drugsSP = drugRulesSP.map(x => x.key);
 // Mirrors markersDrugsKP/markersDrugsSH/markersDrugsINTS, which drop
 // Pansusceptible for the same reason.
 const hasOwnMarkers = rule => !rule.pansusceptible && !rule.computed;
-export const markersDrugsSA = drugRulesSA.filter(hasOwnMarkers).map(x => x.key);
+export const markersDrugsSA = drugRulesSA
+  .filter(hasOwnMarkers)
+  .map(x => x.key)
+  .filter(key => !isHiddenDrug('saureus', key));
 export const markersDrugsSP = drugRulesSP.filter(hasOwnMarkers).map(x => x.key);
 
 // Per review, the S. pneumoniae AMR trends plot opens on Erythromycin. Keep

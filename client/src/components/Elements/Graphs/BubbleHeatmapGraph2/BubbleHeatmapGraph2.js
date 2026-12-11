@@ -42,6 +42,7 @@ import {
   organismDrugLabel,
   organismDrugName,
   WITHOUT_OWN_MARKERS,
+  isHiddenDrug,
 } from '../../../../util/drugs';
 import { getAxisLabel } from '../../../../util/genotypes';
 import { longestVisualWidth } from '../../../../util/helpers';
@@ -115,7 +116,12 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter, filterButtonRef
     // MARKER_VIEWS_WITHOUT_SUMMARY for why this is scoped and not global.
     const hidesSummary = MARKER_VIEWS_WITHOUT_SUMMARY.includes(organism);
     const resistance = options
-      .filter(option => option.resistanceView && !(hidesSummary && WITHOUT_OWN_MARKERS.includes(option.name)))
+      .filter(
+        option =>
+          option.resistanceView &&
+          !(hidesSummary && WITHOUT_OWN_MARKERS.includes(option.name)) &&
+          !isHiddenDrug(organism, option.name),
+      )
       .map(option => option.name);
 
     if (organism === 'ngono') {
