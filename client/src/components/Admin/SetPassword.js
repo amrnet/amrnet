@@ -35,6 +35,17 @@ export const SetPassword = () => {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    /*
+     * A new token means a new check, so clear what the last one left. Without
+     * this, a curator who opens a dead link and then a working one keeps the
+     * dead link's error above the form; the other way round is worse, because
+     * the previous invitation stays on screen and offers to set a password
+     * that the token in the URL can no longer set.
+     */
+    setError('');
+    setInvitation(null);
+    setChecking(true);
+
     if (!token) {
       setError('This link is missing its token. Use the link from your invitation email.');
       setChecking(false);
