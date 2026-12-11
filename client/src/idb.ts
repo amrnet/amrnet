@@ -28,7 +28,14 @@ const DB_NAME = 'amrnetdb';
 // gained genomes, and S. aureus and K. pneumoniae had already grown from their
 // completed downloads. A browser that has visited keeps serving the old counts
 // until this number moves, so the growth is invisible without it.
-const DB_VERSION = 45;
+//
+// Bumped again for the reload that applies the Always-on project filter and
+// the failed-QC drop, which had never run in the publishing pipeline: S. aureus
+// goes from 102,326 genomes to 98,944 and S. pneumoniae from 85,069 to 81,197.
+// This reload only removes genomes, so a cached browser would keep reporting
+// the higher totals and the resistance percentages computed over them, with
+// nothing on screen to say the figures are the old ones.
+const DB_VERSION = 46;
 
 // List of all stores used by the app
 const OBJECT_STORES = [
