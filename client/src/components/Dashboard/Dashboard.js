@@ -8,7 +8,6 @@ import { DownloadData } from '../Elements/DownloadData';
 import { GlobalOverviewTabs } from '../Elements/GlobalOverviewTabs';
 import { Note } from '../Elements/Note';
 import { MainLayout } from '../Layout';
-// import optimizedDataService from '../../services/optimizedDataService'; // Unused import
 import { useIndexedDB } from '../../context/IndexedDBContext';
 import { convergenceStore, derivedStore } from '../../idb';
 import {
