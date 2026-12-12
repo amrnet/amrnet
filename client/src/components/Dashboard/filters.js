@@ -37,7 +37,7 @@ import {
   statKeysKP,
   statKeysKPOnlyMarkers,
 } from '../../util/drugClassesRules';
-import { drugsSA, drugsSP, markersDrugsKP, markersDrugsSH } from '../../util/drugs';
+import { drugsSP, markersDrugsKP, markersDrugsSH } from '../../util/drugs';
 import { countQuinoloneMarkers, extractQuinoloneMarkers } from '../../util/quinoloneMarkers';
 import { expandMarkers, isMDRByClassCount, isXDRByClassCount } from '../../util/resistance';
 import { amrLikeOrganisms } from '../../util/organismsCards';
@@ -1011,7 +1011,11 @@ export function getYearsData({ data, years, organism, getUniqueGenotypes = false
   } else if (organism === 'senterica' || organism === 'sentericaints') {
     initializeDataStructures(markersDrugsSH);
   } else if (organism === 'saureus') {
-    initializeDataStructures(drugsSA);
+    // Keyed by every rule the loop below iterates, not by the selector list.
+    // `drugsSA` drops the drugs that are hidden from the selectors, so keying
+    // on it left the hidden ones without an array and the loop pushed into
+    // undefined — which threw before a single year was built.
+    initializeDataStructures(drugRulesSA.map(x => x.key));
   } else if (organism === 'strepneumo') {
     initializeDataStructures(drugsSP);
   } else {
