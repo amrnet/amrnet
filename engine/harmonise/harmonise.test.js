@@ -70,6 +70,12 @@ describe('parseCollectionDate', () => {
     assert.equal(parseCollectionDate('2099', 2026).year, null);
   });
 
+  it('accepts the current year and rejects the next one by default', () => {
+    const thisYear = new Date().getUTCFullYear();
+    assert.equal(parseCollectionDate(String(thisYear)).year, thisYear);
+    assert.equal(parseCollectionDate(String(thisYear + 1)).year, null);
+  });
+
   it('drops an impossible month but keeps the year', () => {
     assert.deepEqual(parseCollectionDate('2024-13', 2026), { year: 2024, month: null, day: null });
   });
