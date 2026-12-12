@@ -253,18 +253,20 @@ export const BubbleHPGraph = ({ showFilter, setShowFilter, filterButtonRef }) =>
       .map((item) => {
         const itemData = { name: item.name, items: [] };
 
-        Object.entries(item.drugs).forEach(([key, value]) => {
-          if (yAxisSelected.includes(key)) {
-            itemData.items.push({
-              itemName: organismDrugLabel(organism, key) ?? drugAcronyms[key] ?? key,
-              drugName: key,
-              percentage: value.percentage,
-              count: value.count,
-              index: 1,
-              typeName: item.name,
-              total: item.count,
-            });
-          }
+        // Driven by the selected drugs rather than by the keys the entry
+        // happens to carry: an entry leaves out a drug that scored zero, and
+        // such a drug still belongs on the plot as an empty cell.
+        yAxisSelected.forEach((key) => {
+          const value = item.drugs?.[key];
+          itemData.items.push({
+            itemName: organismDrugLabel(organism, key) ?? drugAcronyms[key] ?? key,
+            drugName: key,
+            percentage: value?.percentage ?? 0,
+            count: value?.count ?? 0,
+            index: 1,
+            typeName: item.name,
+            total: item.count,
+          });
         });
 
         // Same order as resistanceOptions, which is statKeys[organism] filtered

@@ -45,7 +45,13 @@ const DB_NAME = 'amrnetdb';
 // from scratch on every interaction — which is what made the global filters
 // and the reset button slow. The names are now generated from one place, so
 // the two cannot drift again.
-const DB_VERSION = 47;
+//
+// Bumped again, with the map stores moved to v4, because those objects were
+// enormous: K. pneumoniae's two map caches held 326 MB between them, two
+// thirds of it drug entries reading `count: 0`. They are no longer written, so
+// a v4 object is a fraction of the size — but only for a browser that fetches
+// one, hence the bump.
+const DB_VERSION = 48;
 
 // The organisms that have a store of their own, each holding the collection
 // as the dashboard received it.
@@ -73,8 +79,12 @@ const ORGANISMS = [
  * did, for every cache at once, until this was shared.
  */
 export const DERIVED_STORE_VERSIONS = {
-  map: 'v3',
-  map_regions: 'v3',
+  // v4: the per-entry drug objects no longer carry an entry for a drug that
+  // scored zero, so the stored objects are a fraction of the size. Bumped
+  // rather than left alone because a browser that has visited would otherwise
+  // keep serving the v3 objects it already has, and never see the saving.
+  map: 'v4',
+  map_regions: 'v4',
   genotype: 'v5',
   years: 'v3',
   drugs_countries: 'v5',

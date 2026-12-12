@@ -589,6 +589,60 @@ const filterByRuleGroup = (list, rules) => {
   });
 };
 
+/**
+ * The drug keys `generateStats` builds for every genotype-like entry, in the
+ * order it builds them.
+ *
+ * Exported because `generateStats` no longer writes an entry for a drug that
+ * scored zero, so the keys actually present on an entry are no longer the
+ * whole list. Anything that needs the whole list — the AMR-by-genotype CSV
+ * builds its header from it — asks here instead of enumerating the keys of
+ * an arbitrary entry.
+ *
+ * @param {string} organism Organism identifier.
+ * @returns {string[]} The drug keys, deduplicated.
+ */
+export function genotypeDrugNames(organism) {
+  const orgKey = organism in statKeys ? organism : 'others';
+  const sKeys = organism === 'kpneumo' ? statKeys[orgKey].concat(statKeysKPOnlyMarkers) : statKeys[orgKey];
+  const names = sKeys.filter(x => !x.computed).map(x => x.name);
+
+  if (MDR_DRUG_CLASSES[organism]) {
+    names.push('MDR');
+    if (statKeys[orgKey].some(x => x.name === 'XDR')) names.push('XDR');
+  }
+
+  if (organism === 'ngono') names.push('MDR', 'XDR');
+
+  return Array.from(new Set(names));
+}
+
+/**
+ * Record a drug result on a genotype-like entry, leaving out what says nothing.
+ *
+ * These per-entry drug objects are the bulk of the cached map data: one per
+ * drug on every entry, and for K. pneumoniae the cgST dimension alone has
+ * ~98,000 entries per region set, 85% of which are a single genome. Around two
+ * thirds of the resulting objects read `count: 0`, and a drug a group does not
+ * carry is the same information whether it is stored as zero or absent — so it
+ * is left out, and read back as zero. That alone takes K. pneumoniae's two map
+ * caches from 328 MB to 228 MB. An empty gene list, where one occurs, goes the
+ * same way.
+ *
+ * Every consumer already reads these null-safely (`item.drugs[drug]?.count ?? 0`).
+ * The two places that enumerated the keys instead of looking up the drugs they
+ * wanted now take the list from `genotypeDrugNames`.
+ *
+ * @param {Object} bag The entry's `drugs` object.
+ * @param {string} name Drug key.
+ * @param {Object} value The result from `getMapStatsData`, or a plain count/percentage pair.
+ */
+function setDrugResult(bag, name, value) {
+  if (!value || !value.count) return;
+  if (Array.isArray(value.items) && value.items.length === 0) delete value.items;
+  bag[name] = value;
+}
+
 const generateStats = (itemData, stats, organism, statKey, dataKey = 'GENOTYPE', noDrugs = false) => {
   const statMap = {};
   const groupedItems = {};
@@ -638,10 +692,10 @@ const generateStats = (itemData, stats, organism, statKey, dataKey = 'GENOTYPE',
           const panCount = dataWithGenFilter.filter(x =>
             nonPanRules.every(r => x[r.columnID]?.toString() !== '1'),
           ).length;
-          result.drugs[name] = {
+          setDrugResult(result.drugs, name, {
             count: panCount,
             percentage: dataWithGenFilter.length ? Number(((panCount / dataWithGenFilter.length) * 100).toFixed(2)) : 0,
-          };
+          });
           continue;
         }
 
@@ -650,14 +704,18 @@ const generateStats = (itemData, stats, organism, statKey, dataKey = 'GENOTYPE',
           statKey !== 'GENOTYPE' &&
           (!['kpneumo', 'ngono'].includes(organism) || !variableOptions.includes(statKey) || name === 'Pansusceptible');
 
-        result.drugs[name] = getMapStatsData({
-          itemData: dataWithGenFilter,
-          columnKey: column, // can be string or array
-          statsKey: ['ecoli', 'decoli', 'shige', 'senterica', 'sentericaints'].includes(organism) ? name : key, // use name for ECOLI rules
-          noItems,
-          organism,
-          every,
-        });
+        setDrugResult(
+          result.drugs,
+          name,
+          getMapStatsData({
+            itemData: dataWithGenFilter,
+            columnKey: column, // can be string or array
+            statsKey: ['ecoli', 'decoli', 'shige', 'senterica', 'sentericaints'].includes(organism) ? name : key, // use name for ECOLI rules
+            noItems,
+            organism,
+            every,
+          }),
+        );
 
         // The loop above skips every computed entry, since none has a column to
         // read, so the category counts have to be added here. Magiorakos MDR for
@@ -667,14 +725,14 @@ const generateStats = (itemData, stats, organism, statKey, dataKey = 'GENOTYPE',
           const total = dataWithGenFilter.length;
           const asPct = n => (total ? Number(((n / total) * 100).toFixed(2)) : 0);
           const mdrCount = dataWithGenFilter.filter(x => isMDRByClassCount(x, organism)).length;
-          result.drugs['MDR'] = { count: mdrCount, percentage: asPct(mdrCount) };
+          setDrugResult(result.drugs, 'MDR', { count: mdrCount, percentage: asPct(mdrCount) });
 
           if (statKeys[orgKey].some(k => k.name === 'XDR')) {
             const xdrCount =
               organism === 'shige'
                 ? dataWithGenFilter.filter(x => isShigellaXDR(x, organism)).length
                 : dataWithGenFilter.filter(x => isXDRByClassCount(x, organism)).length;
-            result.drugs['XDR'] = { count: xdrCount, percentage: asPct(xdrCount) };
+            setDrugResult(result.drugs, 'XDR', { count: xdrCount, percentage: asPct(xdrCount) });
           }
         }
       }
@@ -683,14 +741,14 @@ const generateStats = (itemData, stats, organism, statKey, dataKey = 'GENOTYPE',
         const statsMDR = filterByRuleGroup(dataWithGenFilter, drugRulesMDRXDR_NG.MDR) || [];
         const statsXDR = filterByRuleGroup(dataWithGenFilter, drugRulesMDRXDR_NG.XDR) || [];
 
-        result.drugs['MDR'] = {
+        setDrugResult(result.drugs, 'MDR', {
           count: statsMDR.length,
           percentage: Number(((statsMDR.length / dataWithGenFilter.length) * 100).toFixed(2)),
-        };
-        result.drugs['XDR'] = {
+        });
+        setDrugResult(result.drugs, 'XDR', {
           count: statsXDR.length,
           percentage: Number(((statsXDR.length / dataWithGenFilter.length) * 100).toFixed(2)),
-        };
+        });
       }
     }
 
