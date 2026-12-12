@@ -34,15 +34,24 @@ const DUMMY_HASH = bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), BCRYP
 // that needs a budget. Ten attempts per quarter hour is generous for one
 // curator and useless for guessing a password.
 //
-// The budget is per account per address, not per address alone: behind nginx
-// on the dev EC2 the app sees the proxy's address for everyone, so a plain
-// per-address limit would let one curator's typos lock out the whole team.
+// The budget is per account, and deliberately not per address as well. Until
+// `trust proxy` was set, req.ip was nginx's address on every request, so a key
+// of account-plus-address was an account-only key in all but name — ten
+// attempts per account per quarter hour, however many machines they came from.
+// Now that req.ip is the real client, adding it back to the key would hand an
+// attacker ten fresh attempts for every address they can reach the site from,
+// which is the one guarantee here worth keeping. So the address is left out and
+// the budget stays what it has always been in practice.
+//
+// What this does not stop is one address working through many accounts: each
+// gets its own budget. Guarding that needs a second, per-address limiter on
+// this route, which is a change of its own and not made here.
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: req => `${String(req.body?.username || '').toLowerCase()}|${ipKeyGenerator(req.ip)}`,
+  keyGenerator: req => String(req.body?.username || '').toLowerCase(),
   message: { error: 'Too many sign-in attempts. Please try again in a few minutes.' },
 });
 

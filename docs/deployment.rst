@@ -209,6 +209,24 @@ EC2 Deployment
         # PORT is the port nginx proxies to; server.js falls back to 3000 when unset
         PORT=3000
 
+        # Number of proxies in front of the app. Unset means one, which is
+        # right when nginx on this host is the only hop. Set it only if
+        # something else sits in front, and set it to the true count: see below.
+        # TRUST_PROXY_HOPS=1
+
+    .. container:: justify-text
+
+        ``TRUST_PROXY_HOPS`` tells Express how far to trust
+        ``X-Forwarded-For``, and it must match the deployment exactly. Express
+        counts hops from the right of that header, and nginx appends the
+        address it saw to whatever the client sent, so with one trusted hop a
+        forged ``X-Forwarded-For`` lands to the left and is ignored. Every hop
+        beyond the real number moves Express one position further left, into
+        part of the header the client controls — and a client that can choose
+        its own ``req.ip`` can choose its own rate-limit bucket. Too low a
+        number is the milder mistake: rate limiting then treats unrelated
+        clients as one.
+
     **4. Release Steps:**
 
     .. container:: justify-text
