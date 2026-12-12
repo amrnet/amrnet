@@ -24,6 +24,7 @@ import { AMRNET_FIELDS, ORGANISM_SOURCE, columnsFor, purposeOfSampling } from '.
 import {
   MIN_STUDY_GENOMES,
   genotype,
+  latestCollectionYear,
   normaliseHcColumns,
   normaliseSerovar,
   parseCollectionDate,
@@ -211,7 +212,11 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
   }
   const columns = columnsFor(organism, overrides);
   const validators = validatorsFor(organism);
-  const latestYear = maxYear ?? new Date().getUTCFullYear() + 1;
+  // The bound itself lives in rules.js. It was duplicated here with a `+ 1`,
+  // which is the copy the whole pipeline actually used — so changing the
+  // default on `parseCollectionDate` alone changed nothing, and a reload still
+  // accepted next year's dates.
+  const latestYear = maxYear ?? latestCollectionYear();
   // One value for the whole collection, so it is read once rather than per row.
   const purpose = purposeOfSampling(organism);
 
@@ -278,4 +283,4 @@ export function harmonise(rawRows, { organism, columns: overrides, maxYear } = {
 
 export { columnsFor } from './columns.js';
 export { INTS_LINEAGES, intsLineage } from './lineages.js';
-export { parseCollectionDate, validatorsFor, VALIDATORS } from './rules.js';
+export { latestCollectionYear, parseCollectionDate, validatorsFor, VALIDATORS } from './rules.js';

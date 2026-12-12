@@ -171,6 +171,26 @@ const IIIB_SEROVAR = /^IIIb\s/i;
 /** Earliest collection year treated as plausible. */
 export const EARLIEST_YEAR = 1900;
 
+/**
+ * The latest collection year treated as plausible.
+ *
+ * A specimen cannot be collected in a year that has not happened, so this is
+ * the current year with no slack. It read `+ 1` until December 2026, which let
+ * two S. aureus genomes dated 2027 onto the dashboard and stretched the x-axis
+ * of every trend plot by a year for their sake.
+ *
+ * Read through a function rather than held in a constant because the bound
+ * moves with the clock: a module loaded in December must not still be refusing
+ * January's dates. A genome rejected only because its year has not arrived
+ * becomes valid on 1 January without anybody editing a rule, which is the
+ * wanted behaviour — and the reason the engine's tests pass an explicit
+ * `maxYear` rather than leaning on this, since a test that read the clock
+ * would change meaning every January.
+ *
+ * @returns {number} The latest plausible collection year.
+ */
+export const latestCollectionYear = () => new Date().getUTCFullYear();
+
 const str = value => (value == null ? '' : String(value).trim());
 
 /* ------------------------------------------------------------------ *
@@ -202,20 +222,11 @@ export function normaliseHcColumns(row) {
  * the board lists as seen in the wild (-2205, 0, 1, 235, 1200, 1545, 201906) —
  * yields a null year, which the date validator then rejects.
  *
- * The latest year accepted is the current one. A specimen cannot be collected
- * in a year that has not happened, so there is no slack: the default used to
- * be next year, which let two S. aureus genomes dated 2027 through in December
- * 2026 and stretched every trend axis by a year for their sake. Because the
- * bound moves with the clock, a genome rejected for this reason becomes valid
- * on 1 January without anybody deciding — which is the behaviour wanted, and
- * the reason the engine's tests pass an explicit `maxYear` rather than leaning
- * on this default.
- *
  * @param {string} value Raw collection date.
- * @param {number} [maxYear] Latest plausible year; defaults to the current year.
+ * @param {number} [maxYear] Latest plausible year; see `latestCollectionYear`.
  * @returns {{year: number|null, month: number|null, day: number|null}} Parts.
  */
-export function parseCollectionDate(value, maxYear = new Date().getUTCFullYear()) {
+export function parseCollectionDate(value, maxYear = latestCollectionYear()) {
   const text = str(value);
   const empty = { year: null, month: null, day: null };
   if (!text) return empty;

@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { amrnetId, harmonise } from './index.js';
-import { MIN_STUDY_GENOMES, normaliseSerovar, parseCollectionDate } from './rules.js';
+import { MIN_STUDY_GENOMES, latestCollectionYear, normaliseSerovar, parseCollectionDate } from './rules.js';
 import { CANONICAL, DASHBOARD_VIEW } from '../../shared/fieldNames.js';
 
 /**
@@ -71,7 +71,8 @@ describe('parseCollectionDate', () => {
   });
 
   it('accepts the current year and rejects the next one by default', () => {
-    const thisYear = new Date().getUTCFullYear();
+    const thisYear = latestCollectionYear();
+    assert.equal(thisYear, new Date().getUTCFullYear());
     assert.equal(parseCollectionDate(String(thisYear)).year, thisYear);
     assert.equal(parseCollectionDate(String(thisYear + 1)).year, null);
   });
@@ -720,6 +721,33 @@ describe('normalisers and derived columns', () => {
     const snapshot = JSON.parse(JSON.stringify(input));
     run(input);
     assert.deepEqual(input, snapshot);
+  });
+});
+
+describe('the collection-year bound the pipeline uses', () => {
+  // The bound was duplicated inside harmonise() with a `+ 1`, and that copy is
+  // the one every reload went through — so parseCollectionDate's own default
+  // could be correct while a reload still accepted next year's dates. This
+  // exercises harmonise with no maxYear, which is how the loaders call it.
+  it('excludes next year when no maxYear is given', () => {
+    const nextYear = latestCollectionYear() + 1;
+    const { report } = harmonise([goodRow({ Collection_date: `${nextYear}-11-24` })], { organism: 'senterica' });
+
+    assert.equal(report.included, 0);
+    assert.equal(report.excluded, 1);
+    assert.deepEqual(
+      report.exclusions.map(e => e.id),
+      ['date-invalid'],
+    );
+  });
+
+  it('keeps the current year when no maxYear is given', () => {
+    const { report } = harmonise([goodRow({ Collection_date: `${latestCollectionYear()}-01-09` })], {
+      organism: 'senterica',
+    });
+
+    assert.equal(report.included, 1);
+    assert.equal(report.excluded, 0);
   });
 });
 
