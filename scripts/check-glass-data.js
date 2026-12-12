@@ -2,12 +2,28 @@
 /**
  * Check GLASS data availability and save a copy to MongoDB for offline use.
  * Run: node scripts/check-glass-data.js
+ *
+ * DORMANT. Nothing in the dashboard reads this any more. Its three consumers —
+ * Data Availability, Genomic vs Phenotypic and ATB Correlation — are tabs of
+ * AMR Insights, which is hidden on every deployed host (see showAmrInsights in
+ * client/src/util/env.js), and that analysis has moved to the separate
+ * antibiotic-use dashboard. The script, the /api/glass-mongodb endpoint and the
+ * amrnet_admin.glass_data collection are left in place rather than removed, so
+ * the tab still works on a local dev server and so a future release can bring
+ * it back by setting REACT_APP_SHOW_AMR_INSIGHTS=true. There is no need to
+ * re-run this to keep AMRnet current.
+ *
+ * GLASS AMU/AMR is sourced ONLY from the WHO GHO OData API (direct from WHO).
+ * The previous compiled CSV (scraped from the qleclerc/GLASS2022 GitHub repo,
+ * itself extracted from the GLASS 2022 report PDF) was removed on data-governance
+ * grounds — its provenance/status is unclear and GLASS data must come directly
+ * from WHO under the WHO data terms:
+ * https://www.who.int/about/policies/publishing/data-policy/terms-and-conditions
  */
 
 import connectDB from '../config/db.js';
 
 const GHO_API = 'https://ghoapi.azureedge.net/api';
-const GLASS_CSV_URL = 'https://raw.githubusercontent.com/qleclerc/GLASS2022/master/compiled_WHO_GLASS_2022.csv';
 
 const ISO3_TO_COUNTRY = {
   AFG: 'Afghanistan', ALB: 'Albania', DZA: 'Algeria', AGO: 'Angola', ARG: 'Argentina',
@@ -43,28 +59,9 @@ const ISO3_TO_COUNTRY = {
   HKG: 'Hong Kong',
 };
 
-function normalizeCountry(name) {
-  if (!name) return '';
-  const map = {
-    'United Kingdom of Great Britain and Northern Ireland': 'United Kingdom',
-    'Iran (Islamic Republic of)': 'Iran',
-    'Republic of Korea': 'South Korea',
-    'Republic of Moldova': 'Moldova',
-    'Russian Federation': 'Russia',
-    'Viet Nam': 'Vietnam',
-    "Lao People's Democratic Republic": 'Laos',
-    'Türkiye': 'Turkey',
-    'Bolivia (Plurinational State of)': 'Bolivia',
-    'Venezuela (Bolivarian Republic of)': 'Venezuela',
-    'United Republic of Tanzania': 'Tanzania',
-    'Brunei Darussalam': 'Brunei',
-  };
-  return map[name] || name.trim();
-}
-
 // ─────────────────────────────────────────────────────────────
-// 1. Fetch GHO indicators
-// ────────────────────────────────────────────────────────────���
+// Fetch GHO indicators (direct from WHO)
+// ─────────────────────────────────────────────────────────────
 const GHO_INDICATORS = {
   GLASSAMC_TC: 'Total ATB consumption (DDD/1000/day)',
   AMR_INFECT_ECOLI: 'E. coli 3GC resistance (%)',
@@ -96,45 +93,7 @@ async function fetchGHOIndicator(code) {
 }
 
 // ─────────────────────────────────────────────────────────────
-// 2. Fetch GLASS CSV
-// ─────────────────────────────────────────────────────────────
-async function fetchGLASSCSV() {
-  console.log(`  Fetching GLASS CSV from GitHub...`);
-  const res = await fetch(GLASS_CSV_URL);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const text = await res.text();
-  const lines = text.split('\n').filter(l => l.trim());
-  const headers = lines[0].split(',').map(h => h.replace(/"/g, '').trim());
-  const data = [];
-
-  for (let i = 1; i < lines.length; i++) {
-    const values = lines[i].split(',').map(v => v.replace(/"/g, '').trim());
-    if (values.length < headers.length) continue;
-    const row = {};
-    headers.forEach((h, j) => { row[h] = values[j]; });
-
-    if (['BLOOD', 'STOOL', 'URINE', 'GENITAL'].includes(row.Specimen)) {
-      data.push({
-        source: 'GLASS_CSV',
-        country: normalizeCountry(row.CountryTerritoryArea),
-        iso3: row.Iso3,
-        region: row.WHORegionName,
-        year: parseInt(row.Year),
-        specimen: row.Specimen,
-        pathogen: row.PathogenName,
-        antibiotic: row.AbTargets,
-        tested: parseInt(row.InterpretableAST) || 0,
-        resistant: parseInt(row.Resistant) || 0,
-        percentResistant: parseFloat(row.PercentResistant) || 0,
-      });
-    }
-  }
-  console.log(`    → ${data.length} records`);
-  return data;
-}
-
-// ─────────────────────────────────────────────────────────────
-// 3. Main
+// Main
 // ─────────────────────────────────────────────────────────────
 async function main() {
   console.log('═══════════════════════════════════════');
@@ -142,36 +101,32 @@ async function main() {
   console.log('═══════════════════════════════════════\n');
 
   // ── Fetch all GHO indicators ──
-  console.log('[1/3] Fetching GHO API indicators...');
+  console.log('[1/2] Fetching GHO API indicators (direct from WHO)...');
   const ghoRecords = [];
-  for (const [code, label] of Object.entries(GHO_INDICATORS)) {
+  const failed = [];
+  for (const [code] of Object.entries(GHO_INDICATORS)) {
     try {
       const records = await fetchGHOIndicator(code);
-      ghoRecords.push(...records);
+      if (records.length === 0) {
+        // A 200 with nothing in it is a failure too: it would otherwise
+        // silently drop a whole indicator from the cache.
+        failed.push(`${code} (empty response)`);
+      } else {
+        ghoRecords.push(...records);
+      }
     } catch (err) {
       console.error(`  ✗ FAILED: ${code} — ${err.message}`);
+      failed.push(`${code} (${err.message})`);
     }
   }
   console.log(`  Total GHO records: ${ghoRecords.length}\n`);
 
-  // ── Fetch GLASS CSV ──
-  console.log('[2/3] Fetching GLASS CSV (compiled_WHO_GLASS_2022)...');
-  let csvRecords = [];
-  try {
-    csvRecords = await fetchGLASSCSV();
-  } catch (err) {
-    console.error(`  ✗ FAILED: ${err.message}`);
-  }
-
   // ── Summary ──
-  console.log('\n─── Summary ───');
-
-  // GHO consumption
+  console.log('─── Summary ───');
   const consumption = ghoRecords.filter(r => r.indicator === 'GLASSAMC_TC');
   const consumptionCountries = [...new Set(consumption.map(r => r.country))];
   console.log(`Consumption (GLASSAMC_TC): ${consumption.length} records, ${consumptionCountries.length} countries`);
 
-  // GHO resistance
   for (const [code, label] of Object.entries(GHO_INDICATORS)) {
     if (code === 'GLASSAMC_TC') continue;
     const recs = ghoRecords.filter(r => r.indicator === code);
@@ -179,84 +134,56 @@ async function main() {
     console.log(`${label} (${code}): ${recs.length} records, ${countries.length} countries`);
   }
 
-  // CSV pathogens
-  const pathogens = [...new Set(csvRecords.map(r => r.pathogen))].sort();
-  console.log(`\nGLASS CSV pathogens: ${pathogens.join(', ')}`);
-
-  // Per pathogen+antibiotic combos
-  const combos = {};
-  csvRecords.forEach(r => {
-    const key = `${r.pathogen} | ${r.antibiotic} | ${r.specimen}`;
-    if (!combos[key]) combos[key] = { count: 0, countries: new Set() };
-    combos[key].count++;
-    combos[key].countries.add(r.country);
-  });
-
-  console.log('\nGLASS CSV breakdown (pathogen | antibiotic | specimen):');
-  Object.entries(combos)
-    .sort(([, a], [, b]) => b.count - a.count)
-    .forEach(([key, { count, countries }]) => {
-      console.log(`  ${key}: ${count} records, ${countries.size} countries`);
-    });
-
-  // ── Check overlap: consumption + resistance ──
-  console.log('\n─── Consumption × Resistance overlap ───');
-  const consumptionSet = new Set(consumptionCountries);
-
-  const testCombos = [
-    { label: 'Salmonella + Ciprofloxacin (BLOOD)', pathogen: 'Salmonella', antibiotic: 'Ciprofloxacin', specimen: 'BLOOD' },
-    { label: 'Salmonella + Ciprofloxacin (all)', pathogen: 'Salmonella', antibiotic: 'Ciprofloxacin' },
-    { label: 'E. coli + Ciprofloxacin (all)', pathogen: 'Escherichia coli', antibiotic: 'Ciprofloxacin' },
-    { label: 'E. coli + Ceftriaxone (all)', pathogen: 'Escherichia coli', antibiotic: 'Ceftriaxone' },
-    { label: 'K. pneumoniae + Meropenem (BLOOD)', pathogen: 'Klebsiella pneumoniae', antibiotic: 'Meropenem', specimen: 'BLOOD' },
-    { label: 'Shigella + Ciprofloxacin (all)', pathogen: 'Shigella', antibiotic: 'Ciprofloxacin' },
-    { label: 'S. pneumoniae + SXT (all)', pathogen: 'Streptococcus pneumoniae', antibiotic: 'Trimethoprim/sulfamethoxazole' },
-    { label: 'Salmonella + Ampicillin (all)', pathogen: 'Salmonella', antibiotic: 'Ampicillin' },
-    { label: 'Salmonella + Gentamicin (all)', pathogen: 'Salmonella', antibiotic: 'Gentamicin' },
-    { label: 'Salmonella + Ceftriaxone (all)', pathogen: 'Salmonella', antibiotic: 'Ceftriaxone' },
-  ];
-
-  testCombos.forEach(({ label, pathogen, antibiotic, specimen }) => {
-    const resCountries = new Set(
-      csvRecords
-        .filter(r => r.pathogen === pathogen && r.antibiotic === antibiotic && r.tested >= 10 && (!specimen || r.specimen === specimen))
-        .map(r => r.country),
-    );
-    const overlap = [...resCountries].filter(c => consumptionSet.has(c));
-    console.log(`  ${label}: ${resCountries.size} res countries, ${overlap.length} with consumption data`);
-    if (overlap.length > 0 && overlap.length <= 5) console.log(`    → ${overlap.join(', ')}`);
-  });
-
   // ── Save to MongoDB ──
-  console.log('\n[3/3] Saving to MongoDB (amrnet_admin.glass_data)...');
+  //
+  // The write replaces the whole collection, so it must not run on a bad
+  // fetch. Unattended (this runs monthly from cron), a WHO outage would
+  // otherwise empty the cache and every country count in the dashboard would
+  // silently drop to zero. Two guards, both of which abort before any delete:
+  // every indicator must have returned rows, and the new set must not be a
+  // large shrink on what is already stored.
+  const SHRINK_FLOOR = 0.8;
+
+  console.log('\n[2/2] Saving to MongoDB (amrnet_admin.glass_data)...');
   try {
     const client = await connectDB();
     const db = client.db('amrnet_admin');
     const col = db.collection('glass_data');
 
-    await col.deleteMany({});
-
-    const allRecords = [
-      ...ghoRecords.map(r => ({ ...r, source: 'GHO_API' })),
-      ...csvRecords,
-    ];
-
-    if (allRecords.length > 0) {
-      await col.insertMany(allRecords);
-      console.log(`  ✓ Saved ${allRecords.length} records (${ghoRecords.length} GHO + ${csvRecords.length} CSV)`);
+    if (failed.length > 0) {
+      console.error(`  ✗ ABORTED: ${failed.length} indicator(s) did not return data: ${failed.join(', ')}`);
+      console.error('    The stored cache is unchanged. Re-run when the GHO API is healthy.');
+      process.exit(1);
     }
+
+    const existing = await col.countDocuments({});
+    if (existing > 0 && ghoRecords.length < existing * SHRINK_FLOOR) {
+      console.error(
+        `  ✗ ABORTED: fetched ${ghoRecords.length} records against ${existing} stored ` +
+          `(below the ${Math.round(SHRINK_FLOOR * 100)}% floor).`,
+      );
+      console.error('    The stored cache is unchanged. Check the GHO API, then re-run with --force to accept it.');
+      if (!process.argv.includes('--force')) process.exit(1);
+      console.error('    --force given, continuing anyway.');
+    }
+
+    const allRecords = ghoRecords.map(r => ({ ...r, source: 'GHO_API' }));
+
+    await col.deleteMany({});
+    await col.insertMany(allRecords);
+    console.log(`  ✓ Saved ${allRecords.length} GHO records (was ${existing})`);
 
     // Create indexes
     await col.createIndex({ source: 1, indicator: 1, country: 1 });
-    await col.createIndex({ source: 1, pathogen: 1, antibiotic: 1, country: 1 });
     console.log('  ✓ Indexes created');
   } catch (err) {
     console.error(`  ✗ MongoDB save failed: ${err.message}`);
+    process.exit(1);
   }
 
   console.log('\n═══════════════════════════════════════');
   console.log('  Done!');
-  console.log('════════════════════════════════════��══');
+  console.log('═══════════════════════════════════════');
   process.exit(0);
 }
 

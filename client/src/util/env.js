@@ -25,3 +25,21 @@ export function isProduction() {
 export function isDevelopment() {
   return !isProduction();
 }
+
+/**
+ * Whether to show the AMR Insights tab.
+ *
+ * It is not for release, so it is hidden on every deployed host —
+ * dev.amrnet.org included — and shown only on a local dev server, where the
+ * plots can still be worked on. The tab and all its graphs stay in the build;
+ * set REACT_APP_SHOW_AMR_INSIGHTS=true to bring it back on a deployed host
+ * without touching this code.
+ *
+ * @returns {boolean} True when the tab should render.
+ */
+export function showAmrInsights() {
+  if (process.env.REACT_APP_SHOW_AMR_INSIGHTS === 'true') return true;
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname;
+  return !host || host === 'localhost' || host === '127.0.0.1';
+}

@@ -3,25 +3,23 @@
 export const drugRulesST = [
   { key: 'Ampicillin/Amoxicillin', columnID: 'blaTEM-1D', values: ['1'] },
   { key: 'Azithromycin', columnID: 'azith_pred_pheno', values: ['AzithR'] },
-  { key: 'Chloramphenicol', columnID: 'chloramphenicol_category', values: ['ChlR'] },
-  { key: 'Trimethoprim-sulfamethoxazole', columnID: 'co_trim', values: ['1'] },
   { key: 'Ceftriaxone', columnID: 'ESBL_category', values: ['ESBL'] },
+  { key: 'Chloramphenicol', columnID: 'chloramphenicol_category', values: ['ChlR'] },
   {
+    // Ciprofloxacin non-susceptible (CipNS) = intermediate + resistant, per the
+    // WHO/CLSI convention that "non-susceptible" includes the resistant subset.
+    // This is the headline ciprofloxacin metric (TyphiNET terminology). The
+    // separate 'Ciprofloxacin' rule was removed as redundant with this.
     key: 'Ciprofloxacin NS',
     columnID: 'cip_pred_pheno',
-    values: ['CipNS'],
+    values: ['CipNS', 'CipR'],
     legends: 'Ciprofloxacin (non-susceptible)',
   },
   { key: 'Ciprofloxacin R', columnID: 'cip_pred_pheno', values: ['CipR'], legends: 'Ciprofloxacin (resistant)' },
-  {
-    key: 'Ciprofloxacin',
-    columnID: 'cip_pred_pheno',
-    values: ['CipNS', 'CipR'],
-    legends: 'Ciprofloxacin',
-  },
   { key: 'Sulfonamides', columnID: 'sul_any', values: ['1'] },
   { key: 'Tetracycline', columnID: 'tetracycline_category', values: ['TetR'] },
   { key: 'Trimethoprim', columnID: 'dfra_any', values: ['1'] },
+  { key: 'Trimethoprim-sulfamethoxazole', columnID: 'co_trim', values: ['1'] },
   { key: 'MDR', columnID: 'MDR', values: ['MDR'], legends: 'Multidrug resistant (MDR)' },
   { key: 'XDR', columnID: 'XDR', values: ['XDR'], legends: 'Extensively drug resistant (XDR)' },
   { key: 'Pansusceptible', columnID: 'amr_category', values: ['No AMR detected'] },
@@ -32,7 +30,10 @@ export const statKeysST = [
   { name: 'Azithromycin', column: 'azith_pred_pheno', key: 'AzithR', resistanceView: true },
   { name: 'Ceftriaxone', column: 'ESBL_category', key: 'ESBL', resistanceView: true },
   { name: 'Chloramphenicol', column: 'chloramphenicol_category', key: 'ChlR', resistanceView: true },
-  { name: 'CipNS', column: 'cip_pred_pheno', key: 'CipNS', resistanceView: true },
+  // CipNS here must equal NS + R (see drugRulesST). The statKeys format matches a
+  // single key, which can't express "CipNS OR CipR" on cip_pred_pheno, so read
+  // the precomputed boolean `CipNS` column (1 = non-susceptible, i.e. NS or R).
+  { name: 'CipNS', column: 'CipNS', key: 1, resistanceView: true },
   { name: 'CipR', column: 'cip_pred_pheno', key: 'CipR', resistanceView: true },
   { name: 'H58', column: 'GENOTYPE_SIMPLE', key: 'H58' },
   { name: 'Sulfonamides', column: 'sul_any', key: '1', resistanceView: true },
@@ -83,7 +84,24 @@ export const statKeysKP = [
   { name: 'Tetracycline', column: 'Tet_acquired', key: '-', resistanceView: true },
   { name: 'Tigecycline', column: 'Tgc_acquired', key: '-', resistanceView: true },
   { name: 'Trimethoprim', column: 'Tmt_acquired', key: '-', resistanceView: true },
-  { name: 'Trimethoprim-sulfamethoxazole', column: ['Tmt_acquired', 'Sul_acquired'], key: '-', resistanceView: true },
+  // Co-trimoxazole needs BOTH determinants (mirrors markerRulesKP's `every: true`
+  // for this drug): a genome with only a trimethoprim OR only a sulfonamide
+  // marker is not co-trimoxazole resistant. Without `every` here, getMapStatsData
+  // treated either column as sufficient (OR), making the map's
+  // 'Trimethoprim-sulfamethoxazole' a superset of 'Trimethoprim' instead of a
+  // subset — so selecting both together on the map did not collapse to the
+  // smaller set (the same class of bug as the CipR ⊄ CipNS combination).
+  {
+    name: 'Trimethoprim-sulfamethoxazole',
+    column: ['Tmt_acquired', 'Sul_acquired'],
+    key: '-',
+    resistanceView: true,
+    every: true,
+  },
+  // Magiorakos over the ten categories drugRulesKP can score: MDR at three or
+  // more, XDR at all but two of them. Computed, with no column to read.
+  { name: 'MDR', column: null, key: 'MDR', resistanceView: true, computed: true, classCount: true },
+  { name: 'XDR', column: null, key: 'XDR', resistanceView: true, computed: true, classCount: true },
   { name: 'Pansusceptible', column: 'num_resistance_classes', key: '0', resistanceView: true },
 ];
 
@@ -1313,71 +1331,177 @@ export const drugClassesRulesNG = {
 
 // Gene name patterns used for within-column classification of the shared
 // `Beta-lactam` column (which merges Penicillin/Carbapenemase/ESBL).
-export const BETA_LACTAM_CARBAPENEMASE_RE = '^bla(KPC|NDM|IMP|VIM|GES|SPM|IMI|SME|FRI|OXA-(23|24|40|48|58|72|162|181|204|232|244|252|436|484|517|519|538|538a|681))(\\b|[-_])';
-export const BETA_LACTAM_ESBL_RE = '^bla(CTX-M|SHV-(2|5|12|14|18|27|28|30|31|32|33|38|52|55|56|57|60|73|76|79|106|115|120|128|129|133|137|148|180)|TEM-(3|4|5|6|7|8|9|10|11|12|15|16|17|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|122|123|124|125|126|127|128|129|130|131|132|133|134|135|136|137|138|139|140|141|142|143|144|145|146|147|148|149|150|151|152|153|154|155|156|157|158|159|160|161|162|163|164|165|166|167|168|169|170|171|172|173|174|175|176|177|178|179|180|181|182|183|184|185|186|187|188|189|190|191|192|193|194|195|196|197|198|199|200)|CMY|DHA|ACC|FOX|MOX|LAT|MIR|ACT|CFE|OXY-2|OXY-5|PER|VEB|BES|TLA|SFO|BEL)(\\b|[-_])';
+export const BETA_LACTAM_CARBAPENEMASE_RE =
+  '^bla(KPC|NDM|IMP|VIM|GES|SPM|IMI|SME|FRI|OXA-(23|24|40|48|58|72|162|181|204|232|244|252|436|484|517|519|538|538a|681))(\\b|[-_])';
+export const BETA_LACTAM_ESBL_RE =
+  '^bla(CTX-M|SHV-(2|5|12|14|18|27|28|30|31|32|33|38|52|55|56|57|60|73|76|79|106|115|120|128|129|133|137|148|180)|TEM-(3|4|5|6|7|8|9|10|11|12|15|16|17|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|122|123|124|125|126|127|128|129|130|131|132|133|134|135|136|137|138|139|140|141|142|143|144|145|146|147|148|149|150|151|152|153|154|155|156|157|158|159|160|161|162|163|164|165|166|167|168|169|170|171|172|173|174|175|176|177|178|179|180|181|182|183|184|185|186|187|188|189|190|191|192|193|194|195|196|197|198|199|200)|CMY|DHA|ACC|FOX|MOX|LAT|MIR|ACT|CFE|OXY-2|OXY-5|PER|VEB|BES|TLA|SFO|BEL)(\\b|[-_])';
 export const MACROLIDE_RESISTANCE_RE = '^(mph\\(A\\)|acrB_R717)';
 
 // Shared "≥1 marker in column" drug rules used by both Shigella/E. coli
 // and non-typhoidal Salmonella (senterica / sentericaints).
+// PmrB substitutions that track E. coli phylogeny rather than colistin
+// resistance, so a genome carrying only these is NOT counted as resistant.
+// Butters et al. 2024 (Microbiol Spectr 12(10):e00532-24,
+// doi:10.1128/spectrum.00532-24) screened >16,000 genomes: Y358N is carried by
+// 98.2% of phylogroup B1, 98.1% of C and 99.8% of ST11/ST335, and E123D is
+// found only in B2, while colistin MICs in isolates carrying either were no
+// higher than in isolates without them. The paper names AMRfinderplus as the
+// tool that reports both as putative colistin resistance. Acquired mcr genes
+// and every other pmrB substitution still count — V161G in particular is
+// resistance-associated (Quesada et al. 2015).
+const PMRB_PHYLOGENETIC = ['pmrB_Y358N', 'pmrB_E123D'];
+
+// glpT_E448K is wildtype and does not confer fosfomycin resistance.
+const FOSFOMYCIN_WILDTYPE = ['glpT_E448K'];
+
+// Markers a genome may carry without being called resistant for that class,
+// keyed by drug-class column. Exported so the few places that read the
+// columns directly, instead of going through these rules, agree with them.
+export const WILDTYPE_MARKERS = {
+  Colistin: PMRB_PHYLOGENETIC,
+  Fosfomycin: FOSFOMYCIN_WILDTYPE,
+};
+
 const ECOLI_COMMON_RULES = [
-  { name: 'Aminoglycosides',   resistanceView: true, rules: [{ column: 'Aminoglycoside', value: '-', equal: false }], every: true },
-  { name: 'Chloramphenicol',   resistanceView: true, rules: [{ column: 'Phenicol',       value: '-', equal: false }], every: true },
-  { name: 'Colistin',          resistanceView: true, rules: [{ column: 'Colistin',       value: '-', equal: false }], every: true },
+  {
+    name: 'Aminoglycosides',
+    resistanceView: true,
+    rules: [{ column: 'Aminoglycoside', value: '-', equal: false }],
+    every: true,
+  },
+  {
+    name: 'Chloramphenicol',
+    resistanceView: true,
+    rules: [{ column: 'Phenicol', value: '-', equal: false }],
+    every: true,
+  },
+  {
+    name: 'Colistin',
+    resistanceView: true,
+    rules: [{ column: 'Colistin', value: '-', equal: false, excludeGenes: PMRB_PHYLOGENETIC }],
+    every: true,
+  },
   // glpT_E448K is wildtype and does NOT confer fosfomycin resistance —
   // exclude it from the marker count even though AMRfinderplus reports it.
-  { name: 'Fosfomycin',        resistanceView: true, rules: [{ column: 'Fosfomycin',     value: '-', equal: false, excludeGenes: ['glpT_E448K'] }], every: true },
-  { name: 'Tetracycline',      resistanceView: true, rules: [{ column: 'Tetracycline',   value: '-', equal: false }], every: true },
-  { name: 'Trimethoprim',      resistanceView: true, rules: [{ column: 'Trimethoprim',   value: '-', equal: false }], every: true },
+  {
+    name: 'Fosfomycin',
+    resistanceView: true,
+    rules: [{ column: 'Fosfomycin', value: '-', equal: false, excludeGenes: FOSFOMYCIN_WILDTYPE }],
+    every: true,
+  },
+  {
+    name: 'Tetracycline',
+    resistanceView: true,
+    rules: [{ column: 'Tetracycline', value: '-', equal: false }],
+    every: true,
+  },
+  {
+    name: 'Trimethoprim',
+    resistanceView: true,
+    rules: [{ column: 'Trimethoprim', value: '-', equal: false }],
+    every: true,
+  },
 
   // ── Beta-lactam drugs (parse gene names in the Beta-lactam column) ──
-  { name: 'Ampicillin',        resistanceView: true, rules: [{ column: 'Beta-lactam',    value: '-', equal: false }], every: true },
-  { name: 'Carbapenems',       resistanceView: true, rules: [{ column: 'Beta-lactam',    match: BETA_LACTAM_CARBAPENEMASE_RE }], every: true },
-  { name: 'ESBL',              resistanceView: true, rules: [{ column: 'Beta-lactam',    match: BETA_LACTAM_ESBL_RE }, { column: 'Beta-lactam', match: BETA_LACTAM_CARBAPENEMASE_RE }], every: false },
+  {
+    name: 'Ampicillin',
+    resistanceView: true,
+    rules: [{ column: 'Beta-lactam', value: '-', equal: false }],
+    every: true,
+  },
+  {
+    name: 'Carbapenems',
+    resistanceView: true,
+    rules: [{ column: 'Beta-lactam', match: BETA_LACTAM_CARBAPENEMASE_RE }],
+    every: true,
+  },
+  {
+    name: 'ESBL',
+    resistanceView: true,
+    rules: [
+      { column: 'Beta-lactam', match: BETA_LACTAM_ESBL_RE },
+      { column: 'Beta-lactam', match: BETA_LACTAM_CARBAPENEMASE_RE },
+    ],
+    every: false,
+  },
 
   // ── Macrolide: specific genes only (mph(A) or acrB_R717) ──
-  { name: 'Macrolide',         resistanceView: true, rules: [{ column: 'Macrolide',      match: MACROLIDE_RESISTANCE_RE }], every: true },
+  {
+    name: 'Macrolide',
+    resistanceView: true,
+    rules: [{ column: 'Macrolide', match: MACROLIDE_RESISTANCE_RE }],
+    every: true,
+  },
 
   // ── Multi-column AND rule ──
-  { name: 'Trimethoprim-Sulfamethoxazole', resistanceView: true, rules: [
-    { column: 'Trimethoprim', value: '-', equal: false },
-    { column: 'Sulfonamide',  value: '-', equal: false },
-  ], every: true },
+  {
+    name: 'Trimethoprim-Sulfamethoxazole',
+    resistanceView: true,
+    rules: [
+      { column: 'Trimethoprim', value: '-', equal: false },
+      { column: 'Sulfonamide', value: '-', equal: false },
+    ],
+    every: true,
+  },
 ];
 
 // Pansusceptible: no AMR markers in any column.
-// Fosfomycin excludes the wildtype SNP glpT_E448K so rows containing only
-// that marker still count as susceptible.
+// Fosfomycin excludes the wildtype SNP glpT_E448K, and Colistin excludes the
+// two phylogenetic PmrB substitutions, so rows carrying only those markers
+// still count as susceptible.
 const ECOLI_PAN_RULE = {
   name: 'Pansusceptible',
   resistanceView: true,
   rules: [
-    ...['Aminoglycoside', 'Phenicol', 'Quinolone', 'Colistin', 'Tetracycline', 'Trimethoprim', 'Beta-lactam', 'Macrolide', 'Sulfonamide']
-      .map(col => ({ column: col, value: '-', equal: true })),
-    { column: 'Fosfomycin', value: '-', equal: true, excludeGenes: ['glpT_E448K'] },
+    ...[
+      'Aminoglycoside',
+      'Phenicol',
+      'Quinolone',
+      'Tetracycline',
+      'Trimethoprim',
+      'Beta-lactam',
+      'Macrolide',
+      'Sulfonamide',
+    ].map(col => ({ column: col, value: '-', equal: true })),
+    { column: 'Fosfomycin', value: '-', equal: true, excludeGenes: FOSFOMYCIN_WILDTYPE },
+    { column: 'Colistin', value: '-', equal: true, excludeGenes: PMRB_PHYLOGENETIC },
   ],
   every: true,
 };
 
 // All ECOLI-family organisms (ecoli / decoli / shige / senterica /
-// sentericaints) share the same Ciprofloxacin definition — the Quinolone
+// sentericaints) share this Ciprofloxacin definition list — the Quinolone
 // column is parsed gene-by-gene via countQuinoloneMarkers:
-// - CipNS (non-susceptible) = ≥1 qnr gene OR ≥1 QRDR (gyrA/B/parC) mutation
-//   OR aac(6')-Ib-cr
-// - CipR  (resistant)       = ≥2 such markers (multiple mechanisms)
+// - CipNS (non-susceptible) = ≥1 quinolone determinant (QRDR mutation OR qnr).
+//   Genotype equivalent of the ECOFF NWT threshold; one determinant is enough.
+// - CipR  (resistant)       = ≥2 determinants from different loci (e.g. gyrA+parC,
+//   two gyrA mutations at different codons, gyrA+qnr).
+// IMPORTANT — the determinant matcher is organism-scoped (in countQuinoloneMarkers):
+//   • E. coli / Shigella / decoli (reviewer's strict rule): count gyrA & parC QRDR
+//     mutations + qnr genes; gyrB/parE and aac(6')-Ib-cr are EXCLUDED (aac(6')-Ib-cr
+//     alone is wildtype + S, ECO1001).
+//   • Salmonella (senterica / sentericaints): unchanged broader matcher (gyrA/B +
+//     parC/E + aac(6')-Ib-cr) until a Salmonella-specific spec is provided.
 // Both are computed per-record in getECOLIDrugClassData via that helper.
+// MDR by Magiorakos category count. Computed like the Ciprofloxacin entries —
+// no column of its own — and placed after the drugs so the order reads
+// drugs, MDR, (XDR), Pansusceptible, which is what the March review asked for.
+const ECOLI_MDR_RULE = { name: 'MDR', resistanceView: true, computed: true, classCount: true, rules: [] };
+
 export const statKeysSalmonella = [
   ...[
     ...ECOLI_COMMON_RULES,
-  { name: 'Ciprofloxacin NS', resistanceView: true, computed: true, rules: [{ column: 'Quinolone' }], every: true },
-  { name: 'Ciprofloxacin R',  resistanceView: true, computed: true, rules: [{ column: 'Quinolone' }], every: true },
-  // Combined Ciprofloxacin (≥1 marker in Quinolone col). Intentionally omits
-  // `resistanceView` so the prevalence-oriented views (main map legend,
-  // BubbleGeographicGraph in 'resistance' mode, CooccurrenceGraph, etc.) keep
-  // showing CipNS and CipR separately. The marker-oriented views
-  // (MarkerTrendsGraph, BubbleHeatmapGraph2, RadarProfileGraph, and the
-  // 'determinant' mode of BubbleGeographicGraph) opt in to this single entry.
-  { name: 'Ciprofloxacin', computed: true, rules: [{ column: 'Quinolone' }], every: true },
+    { name: 'Ciprofloxacin NS', resistanceView: true, computed: true, rules: [{ column: 'Quinolone' }], every: true },
+    { name: 'Ciprofloxacin R', resistanceView: true, computed: true, rules: [{ column: 'Quinolone' }], every: true },
+    // Combined Ciprofloxacin (≥1 marker in Quinolone col). Intentionally omits
+    // `resistanceView` so the prevalence-oriented views (main map legend,
+    // BubbleGeographicGraph in 'resistance' mode, CooccurrenceGraph, etc.) keep
+    // showing CipNS and CipR separately. The marker-oriented views
+    // (MarkerTrendsGraph, BubbleHeatmapGraph2, RadarProfileGraph, and the
+    // 'determinant' mode of BubbleGeographicGraph) opt in to this single entry.
+    { name: 'Ciprofloxacin', computed: true, rules: [{ column: 'Quinolone' }], every: true },
   ].sort((a, b) => a.name.localeCompare(b.name)),
+  ECOLI_MDR_RULE,
   ECOLI_PAN_RULE,
 ];
 
@@ -1386,39 +1510,231 @@ export const statKeysSalmonella = [
 // non-specific markers slip through. Aliased for clarity at import sites.
 export const statKeysEcoliShige = statKeysSalmonella;
 
+// ── Shigella: XDR ───────────────────────────────────────────────────────────
+// Agreed at the 7 Dec 2026 meeting as an interim category named 'Difficult to
+// treat' while the Shigella genomics working group settled a consensus XDR
+// definition; it is labelled 'XDR' by the project owner's decision, with the
+// definition unchanged. It follows the published clinical definition -
+// non-susceptible to an extended-spectrum cephalosporin AND a fluoroquinolone
+// AND a macrolide - mapped onto variables we already compute:
+//   ESBL             blaCTX-M / ESBL-type SHV or TEM / AmpC, or a carbapenemase
+//                    (which also removes the 3GCs) - the ESBL entry above
+//   Ciprofloxacin R  >=2 quinolone determinants - the CipR threshold
+//   Macrolide        mph(A) or acrB_R717 - the Macrolide entry above
+// All three are required. It is `computed` because CipR is a count of markers
+// rather than a column test, so the combination cannot be expressed as a rules
+// array; the evaluation lives in isShigellaXDR() in filters.js. The
+// `rules` here name the columns it reads, for the views that inspect them.
+//
+// Naming it 'XDR' also brings it under COMPOUND_FLAGS in util/resistance.js,
+// which is correct: it is a summary verdict over three drugs, not a drug, so
+// the co-occurrence matrix and the per-class rates should withhold it rather
+// than plot it against its own components.
+export const SHIGE_XDR = 'XDR';
+
+const SHIGE_DTR_RULE = {
+  name: SHIGE_XDR,
+  resistanceView: true,
+  computed: true,
+  rules: [{ column: 'Beta-lactam' }, { column: 'Quinolone' }, { column: 'Macrolide' }],
+  every: true,
+};
+
+// Shigella only. E. coli and diarrhoeagenic E. coli keep the shared list: the
+// definition above was agreed for Shigella, and the working group has not
+// extended it.
+export const statKeysShige = [
+  // MDR and XDR are verdicts over the drugs, not drugs, so they sit after them
+  // rather than sorting in among them, where M and X would scatter the pair.
+  ...statKeysEcoliShige
+    .filter(drug => ![ECOLI_PAN_RULE.name, ECOLI_MDR_RULE.name].includes(drug.name))
+    .sort((a, b) => a.name.localeCompare(b.name)),
+  ECOLI_MDR_RULE,
+  SHIGE_DTR_RULE,
+  ECOLI_PAN_RULE,
+];
+
 // Backwards-compatible alias: `statKeysECOLI` used to be the only list.
 // Default to the Salmonella-flavoured one (superset of the Shige/E. coli one);
 // getECOLIDrugClassData already handles `computed` entries, and the extra
 // CipNS/CipR rules only surface on organisms whose statKeys map points here.
 export const statKeysECOLI = statKeysSalmonella;
 
+// Fallback for an organism with no list of its own. Same order as the rest:
+// drugs first, then the verdicts over them, MDR, XDR, Pansusceptible.
 export const statKeysOthers = [
-  { name: 'Pansusceptible', column: 'num_resistance_classes', key: '0' },
-  { name: 'MDR', column: 'MDR', key: 'MDR' },
-  { name: 'XDR', column: 'XDR', key: 'XDR' },
   { name: 'ESBL', column: 'Bla_ESBL_acquired', key: '-' },
   // { name: 'Carbapenemase', column: 'Bla_Carb_acquired', key: '-' },
+  { name: 'MDR', column: 'MDR', key: 'MDR' },
+  { name: 'XDR', column: 'XDR', key: 'XDR' },
+  { name: 'Pansusceptible', column: 'num_resistance_classes', key: '0' },
 ];
+
+// ── MDR for S. aureus and S. pneumoniae ─────────────────────────────────────
+// "Resistant to three or more drug classes", from the March 2026 review. Kat
+// asked there whether "more than 3" meant three or four, and Natacha settled
+// it: "yes you're right it is 3 or more". The same review removed Trimethoprim
+// and Teicoplanin from the S. aureus dashboard, so neither appears in
+// drugRulesSA and the exclusion needs no special case here.
+//
+// The count is over CLASSES, which is the whole reason this map exists. Four
+// of the S. aureus drugs are aminoglycosides, so counting drug names would let
+// a genome resistant to kanamycin, tobramycin and amikacin alone — one class,
+// typically one determinant — read as MDR. Grouping them means it does not.
+// Penicillin and methicillin are likewise one class, which matters because
+// mecA removes essentially every beta-lactam at once.
+//
+// Each drug the dashboard scores must appear here, or it silently counts
+// towards nothing; MDR_UNCLASSED_DRUGS in resistance.js is the guard for that.
+export const MDR_CLASS_THRESHOLD = 3;
+
+// Magiorakos et al. 2012 (Clin Microbiol Infect 18:268-281,
+// doi:10.1016/j.cmi.2011.09.002) remains the standard: Tan et al. 2026
+// (JAC-AMR, doi:10.1093/jacamr/dlag205) reviewed 2,465 papers published up to
+// August 2025 and found it still the most used definition by a wide margin,
+// with no successor consensus — only a call for one. So it is what we apply.
+//
+// MDR is "non-susceptible to >=1 agent in >=3 antimicrobial categories", which
+// is why these maps exist: the unit is the CATEGORY, not the drug. For
+// K. pneumoniae, Trimethoprim, Sulfonamides and Trimethoprim-sulfamethoxazole
+// are three of the twelve drugs but one category (folate pathway inhibitors),
+// and counting drug names would let a genome with a single sul/dfr marker read
+// as three-quarters of the way to MDR.
+//
+// Two caveats worth keeping in view:
+//  - Magiorakos is an AST/phenotype definition. We infer phenotype from
+//    genotype, which Tan et al. list as a recognised deviation. These numbers
+//    are genotype-inferred, not AST-equivalent.
+//  - It assumes the full category panel was tested. We score only the
+//    categories AMRnet has determinants for, so XDR here means "all but two of
+//    the categories we can score" — the literature's "possible XDR".
+const ENTEROBACTERALES_CLASSES = {
+  Aminoglycosides: 'Aminoglycosides',
+  Ampicillin: 'Penicillins',
+  Carbapenems: 'Carbapenems',
+  Chloramphenicol: 'Phenicols',
+  // Both thresholds are the fluoroquinolone category; the Set collapses them.
+  'Ciprofloxacin NS': 'Fluoroquinolones',
+  'Ciprofloxacin R': 'Fluoroquinolones',
+  Colistin: 'Polymyxins',
+  ESBL: 'Extended-spectrum cephalosporins',
+  Fosfomycin: 'Phosphonic acids',
+  Macrolide: 'Macrolides',
+  Sulfonamides: 'Folate pathway inhibitors',
+  Tetracycline: 'Tetracyclines',
+  Tigecycline: 'Glycylcyclines',
+  Trimethoprim: 'Folate pathway inhibitors',
+  'Trimethoprim-sulfamethoxazole': 'Folate pathway inhibitors',
+  'Trimethoprim-Sulfamethoxazole': 'Folate pathway inhibitors',
+};
+
+// XDR is "non-susceptible to >=1 agent in all but <=2 categories".
+export const XDR_SPARED_CATEGORIES = 2;
+
+// Magiorakos gives S. aureus an MDR criterion the other organisms do not have.
+// Table 1, verbatim: "MDR (one or more of these have to apply): (i) an MRSA is
+// always considered MDR by virtue of being an MRSA, (ii) non-susceptible to >=1
+// agent in >3 antimicrobial categories." Methicillin resistance alone is
+// therefore MDR, whatever the category count. Keyed by the drug whose
+// resistance call stands for it, so this reads the same Methicillin series the
+// dashboard plots instead of re-deriving MRSA from the mec genes.
+//
+// On that ">3": the paper's own abstract says "three or more", and the later
+// literature cites three or more, so the table's ">" is a slip. We use three or
+// more — the same reading Natacha confirmed for the March review.
+export const ALWAYS_MDR_DRUG = { saureus: 'Methicillin' };
+
+export const MDR_DRUG_CLASSES = {
+  // Magiorakos Table 1 (S. aureus) names the categories below. Three places
+  // where AMRnet and that table do not line up exactly:
+  //  - There is no separate 'Penicillins' category for S. aureus. The only
+  //    beta-lactam category is the anti-staphylococcal one, tested with
+  //    oxacillin/cefoxitin, whose footnote (a) says that agent "represents all
+  //    other beta-lactams". Penicillin resistance is folded into it rather than
+  //    counted apart, which is what the old name already did in effect.
+  //  - Mupirocin is not in the table at all. It stays a category because AMRnet
+  //    scores it and it is real resistance: dropping it would make a
+  //    mupirocin-resistant genome count towards nothing. It is the one category
+  //    here that is ours rather than the paper's.
+  //  - Six of the table's categories have no AMRnet determinant (anti-MRSA
+  //    cephalosporins, folate pathway inhibitors, glycylcyclines, phenicols,
+  //    phosphonic acids, streptogramins), so we score 12 of its 17.
+  //  - Moxifloxacin is listed here but is commented out of drugRulesSA and
+  //    statKeysSA (0 resistant genomes), so nothing actually reads it today. It
+  //    is kept so the category is already right if the drug comes back, and it
+  //    changes no count either way: Ciprofloxacin covers the same category.
+  saureus: {
+    Penicillin: 'Anti-staphylococcal beta-lactams',
+    Methicillin: 'Anti-staphylococcal beta-lactams',
+    Amikacin: 'Aminoglycosides',
+    Gentamicin: 'Aminoglycosides',
+    Kanamycin: 'Aminoglycosides',
+    Tobramycin: 'Aminoglycosides',
+    Erythromycin: 'Macrolides',
+    Clindamycin: 'Lincosamides',
+    Ciprofloxacin: 'Fluoroquinolones',
+    Moxifloxacin: 'Fluoroquinolones',
+    Tetracycline: 'Tetracyclines',
+    Vancomycin: 'Glycopeptides',
+    Linezolid: 'Oxazolidinones',
+    Daptomycin: 'Lipopeptides',
+    Rifampicin: 'Ansamycins',
+    'Fusidic Acid': 'Fucidanes',
+    Mupirocin: 'Mupirocin',
+  },
+  // Magiorakos does not cover S. pneumoniae — it covers S. aureus, Enterococcus,
+  // Enterobacteriaceae, P. aeruginosa and Acinetobacter. The three-or-more rule
+  // here is the team's own, from the March 2026 review. Linezolid is listed but
+  // commented out of drugRulesSP and statKeysSP (0 resistant genomes), so seven
+  // classes are actually scored, not eight.
+  strepneumo: {
+    Chloramphenicol: 'Phenicols',
+    Clindamycin: 'Lincosamides',
+    'Co-Trimoxazole': 'Folate pathway inhibitors',
+    Erythromycin: 'Macrolides',
+    Fluoroquinolones: 'Fluoroquinolones',
+    Kanamycin: 'Aminoglycosides',
+    Linezolid: 'Oxazolidinones',
+    Tetracycline: 'Tetracyclines',
+  },
+  // One shared map: drugRulesKP and statKeysECOLI name the same categories, and
+  // a key the organism does not score simply never comes up.
+  kpneumo: ENTEROBACTERALES_CLASSES,
+  ecoli: ENTEROBACTERALES_CLASSES,
+  decoli: ENTEROBACTERALES_CLASSES,
+  shige: ENTEROBACTERALES_CLASSES,
+  senterica: ENTEROBACTERALES_CLASSES,
+  sentericaints: ENTEROBACTERALES_CLASSES,
+};
 
 export const statKeysSA = [
   { name: 'Amikacin', column: 'Amikacin', key: '1', resistanceView: true },
+  { name: 'Gentamicin', column: 'Gentamicin', key: '1', resistanceView: true },
+  { name: 'Kanamycin', column: 'Kanamycin', key: '1', resistanceView: true },
+  { name: 'Tobramycin', column: 'Tobramycin', key: '1', resistanceView: true },
+  { name: 'Rifampicin', column: 'Rifampicin', key: '1', resistanceView: true },
+  { name: 'Methicillin', column: 'Methicillin', key: '1', resistanceView: true },
+  { name: 'Penicillin', column: 'Penicillin', key: '1', resistanceView: true },
   { name: 'Ciprofloxacin', column: 'Ciprofloxacin', key: '1', resistanceView: true },
+  // Hidden: 0 resistant of 86,634 genomes. Restore when the data shows any.
+  // { name: 'Moxifloxacin', column: 'Moxifloxacin', key: '1', resistanceView: true },
+  { name: 'Fusidic Acid', column: 'Fusidic Acid', key: '1', resistanceView: true },
+  { name: 'Vancomycin', column: 'Vancomycin', key: '1', resistanceView: true },
   { name: 'Clindamycin', column: 'Clindamycin', key: '1', resistanceView: true },
   { name: 'Daptomycin', column: 'Daptomycin', key: '1', resistanceView: true },
   { name: 'Erythromycin', column: 'Erythromycin', key: '1', resistanceView: true },
-  { name: 'Fusidic Acid', column: 'Fusidic Acid', key: '1', resistanceView: true },
-  { name: 'Gentamicin', column: 'Gentamicin', key: '1', resistanceView: true },
-  { name: 'Kanamycin', column: 'Kanamycin', key: '1', resistanceView: true },
-  { name: 'Linezolid', column: 'Linezolid', key: '1', resistanceView: true },
-  { name: 'Methicillin', column: 'Methicillin', key: '1', resistanceView: true },
-  { name: 'Moxifloxacin', column: 'Moxifloxacin', key: '1', resistanceView: true },
   { name: 'Mupirocin', column: 'Mupirocin', key: '1', resistanceView: true },
-  { name: 'Pansusceptible', column: null, key: null, resistanceView: true, pansusceptible: true },
-  { name: 'Penicillin', column: 'Penicillin', key: '1', resistanceView: true },
-  { name: 'Rifampicin', column: 'Rifampicin', key: '1', resistanceView: true },
+  { name: 'Linezolid', column: 'Linezolid', key: '1', resistanceView: true },
   { name: 'Tetracycline', column: 'Tetracycline', key: '1', resistanceView: true },
-  { name: 'Tobramycin', column: 'Tobramycin', key: '1', resistanceView: true },
-  { name: 'Vancomycin', column: 'Vancomycin', key: '1', resistanceView: true },
+  // `key` has to carry the name, not null. The map builder passes `key` as
+  // getMapStatsData's `statsKey` for every non-E. coli organism, and that
+  // function scores the class count by testing `statsKey === 'MDR'`. With null
+  // the test never fired, so the top-level stats reported 0 — and the drug
+  // selectors drop any option whose count is 0, so MDR and XDR could not even
+  // be picked in the heatmaps. Same reason statKeysKP carries its names here.
+  { name: 'MDR', column: null, key: 'MDR', resistanceView: true, computed: true },
+  { name: 'XDR', column: null, key: 'XDR', resistanceView: true, computed: true },
+  { name: 'Pansusceptible', column: null, key: null, resistanceView: true, pansusceptible: true },
 ];
 
 export const statKeysSP = [
@@ -1430,6 +1746,7 @@ export const statKeysSP = [
   { name: 'Kanamycin', column: 'Kanamycin', key: '1', resistanceView: true },
   // { name: 'Linezolid', column: 'Linezolid', key: '1', resistanceView: true },
   { name: 'Tetracycline', column: 'Tetracycline', key: '1', resistanceView: true },
+  { name: 'MDR', column: null, key: 'MDR', resistanceView: true, computed: true },
   { name: 'Pansusceptible', column: 'amr_gene_count', key: '0', resistanceView: true, pansusceptible: true },
 ];
 
@@ -1441,7 +1758,8 @@ export const statKeys = {
   sentericaints: statKeysSalmonella,
   senterica: statKeysSalmonella,
   // Shigella / E. coli: single "Ciprofloxacin" (≥1 marker in Quinolone col).
-  shige: statKeysEcoliShige,
+  // Shigella additionally carries its own computed 'XDR' category.
+  shige: statKeysShige,
   ecoli: statKeysEcoliShige,
   decoli: statKeysEcoliShige,
   saureus: statKeysSA,
@@ -1449,28 +1767,43 @@ export const statKeys = {
   others: statKeysOthers,
 };
 
+/**
+ * The stat-key list for an ECOLI-family organism.
+ *
+ * `statKeysECOLI` is the shared default and is what most call sites used, but
+ * the lists are no longer identical: Shigella carries its own computed 'XDR'
+ * category the others do not. Anywhere an organism is in scope, resolve the
+ * list through here rather than reaching for statKeysECOLI, or Shigella-only
+ * entries are silently dropped.
+ */
+export function statKeysForOrganism(organism) {
+  return statKeys[organism] ?? statKeysECOLI;
+}
+
 // ---------------------------------------------------------------------------
 // S. aureus — resistance stored as 1 (resistant) / 0 (susceptible)
 // ---------------------------------------------------------------------------
 export const drugRulesSA = [
   { key: 'Amikacin', columnID: 'Amikacin', values: ['1'] },
+  { key: 'Gentamicin', columnID: 'Gentamicin', values: ['1'] },
+  { key: 'Kanamycin', columnID: 'Kanamycin', values: ['1'] },
+  { key: 'Tobramycin', columnID: 'Tobramycin', values: ['1'] },
+  { key: 'Rifampicin', columnID: 'Rifampicin', values: ['1'] },
+  { key: 'Methicillin', columnID: 'Methicillin', values: ['1'] },
+  { key: 'Penicillin', columnID: 'Penicillin', values: ['1'] },
   { key: 'Ciprofloxacin', columnID: 'Ciprofloxacin', values: ['1'] },
+  // { key: 'Moxifloxacin', columnID: 'Moxifloxacin', values: ['1'] },
+  { key: 'Fusidic Acid', columnID: 'Fusidic Acid', values: ['1'] },
+  { key: 'Vancomycin', columnID: 'Vancomycin', values: ['1'] },
   { key: 'Clindamycin', columnID: 'Clindamycin', values: ['1'] },
   { key: 'Daptomycin', columnID: 'Daptomycin', values: ['1'] },
   { key: 'Erythromycin', columnID: 'Erythromycin', values: ['1'] },
-  { key: 'Fusidic Acid', columnID: 'Fusidic Acid', values: ['1'] },
-  { key: 'Gentamicin', columnID: 'Gentamicin', values: ['1'] },
-  { key: 'Kanamycin', columnID: 'Kanamycin', values: ['1'] },
-  { key: 'Linezolid', columnID: 'Linezolid', values: ['1'] },
-  { key: 'Methicillin', columnID: 'Methicillin', values: ['1'] },
-  { key: 'Moxifloxacin', columnID: 'Moxifloxacin', values: ['1'] },
   { key: 'Mupirocin', columnID: 'Mupirocin', values: ['1'] },
-  { key: 'Penicillin', columnID: 'Penicillin', values: ['1'] },
-  { key: 'Pansusceptible', columnID: null, values: [], pansusceptible: true },
-  { key: 'Rifampicin', columnID: 'Rifampicin', values: ['1'] },
+  { key: 'Linezolid', columnID: 'Linezolid', values: ['1'] },
   { key: 'Tetracycline', columnID: 'Tetracycline', values: ['1'] },
-  { key: 'Tobramycin', columnID: 'Tobramycin', values: ['1'] },
-  { key: 'Vancomycin', columnID: 'Vancomycin', values: ['1'] },
+  { key: 'MDR', columnID: null, values: [], computed: true },
+  { key: 'XDR', columnID: null, values: [], computed: true },
+  { key: 'Pansusceptible', columnID: null, values: [], pansusceptible: true },
 ];
 
 // ---------------------------------------------------------------------------
@@ -1484,8 +1817,9 @@ export const drugRulesSP = [
   { key: 'Fluoroquinolones', columnID: 'Fluoroquinolones', values: ['1'] },
   { key: 'Kanamycin', columnID: 'Kanamycin', values: ['1'] },
   // { key: 'Linezolid', columnID: 'Linezolid', values: ['1'] },
-  { key: 'Pansusceptible', columnID: 'amr_gene_count', values: ['0'], pansusceptible: true },
   { key: 'Tetracycline', columnID: 'Tetracycline', values: ['1'] },
+  { key: 'MDR', columnID: null, values: [], computed: true },
+  { key: 'Pansusceptible', columnID: 'amr_gene_count', values: ['0'], pansusceptible: true },
 ];
 
 // ---------------------------------------------------------------------------
@@ -1731,7 +2065,11 @@ export const markerRulesSP = {
       'parE_P454S',
     ],
   },
-  Kanamycin: { acquired: ['aph_3prime_III_1'], variants: [] },
+  // Both spellings: the rule was written 'aph_3prime_III_1' and the data says
+  // "aph_3'_III_1", so Kanamycin matched none of the 498 S. pneumoniae genomes
+  // that carry the gene. Keeping the old spelling too, in case a future
+  // download writes it that way.
+  Kanamycin: { acquired: ["aph_3'_III_1", 'aph_3prime_III_1'], variants: [] },
   Linezolid: { acquired: [], variants: [] },
   Tetracycline: {
     acquired: [

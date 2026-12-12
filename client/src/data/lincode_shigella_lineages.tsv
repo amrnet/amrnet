@@ -1,0 +1,97 @@
+species	prefix	level	lineage_label_text	lineage_label_numeric	serotype	n_correct	n_labelled_reference	purity	n_all_genomes	n_all_from_api_delta	n_species_match	species_purity_all	species_mix	n_no_species	species_purity_called	n_other_species	source_export_date	note
+EIEC (Escherichia coli)	0-0-0-0-1-0-0-0-0	l9	EIEC_linA		EIEC_unknown	33	33	1.0	8090	2251	8071		Escherichia coli 8071; (none) 11; Shigella flexneri 7; Escherichia fergusonii 1	11		8	EnteroBase export 2026-02-03 + API delta to 2026-12-07	NOT SPECIFIC: 33 EIEC reference genomes sit in a prefix with 8,090 genomes, 99.8% non-Shigella E. coli (E. coli field cannot confirm EIEC pathovar). Needs a deeper prefix before use.
+EIEC (Escherichia coli)	0-0-17-0-0-0-0-2-9	l9	O164		O164	6	6	1.0	11	3	0		Shigella boydii 11	0		11	EnteroBase export 2026-02-03 + API delta to 2026-12-07	All 11 genomes carry the S. boydii species label; the 6 EIEC-O164 reference genomes fall in an S. boydii cluster. Check serotype (Sb13/O164?) before use.
+EIEC (Escherichia coli)	0-0-0-4-7-0-0-0-0	l9	O96		O96	15	16	0.938	16	0	16		Escherichia coli 16	0		0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+S. boydii	0-6-0-1-0-1-2-0-1-2-0	l11	Sb20		Sb20	8	8	1.0	8	0	8	1.0	Shigella boydii 8	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+S. boydii	0-6-0-0-1-0-6-1-4-0-5	l11	Sb2		Sb2	7	7	1.0	7	0	7	1.0	Shigella boydii 7	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+S. boydii	0-12-0-1-0	l5	Sb9		Sb9	5	5	1.0	5	0	5	1.0	Shigella boydii 5	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+S. boydii	0-6-0-1-3	l5	Sb3		Sb3	12	13	0.923	13	0	13	1.0	Shigella boydii 13	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+S. boydii	0-12-0-0-2	l5	Sb15		Sb15	11	12	0.917	15	3	14	0.933	Shigella boydii 14; (none) 1	1	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+S. boydii	0-3-0-6-0-0-0	l7	Sb22		Sb22	37	41	0.902	62	7	47	0.758	Shigella boydii 47; Shigella flexneri 12; (none) 3	3	0.797	12	EnteroBase export 2026-02-03 + API delta to 2026-12-07	Mixed-species lineage: S. boydii Sb22 and S. flexneri (FlexIt genotype 9, serotype Y) share this prefix; no prefix up to 13 positions separates them (the 14 FlexIt-9 genomes fall in boydii-majority sub-prefixes). Do not use to assign species.
+S. boydii	0-6-0-1-0-1-3-5-0	l9	Sb18		Sb18	9	9	1.0	10	1	10	1.0	Shigella boydii 10	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+S. boydii	0-6-0-1-0-1-4-0-2	l9	Sb1		Sb1	6	6	1.0	7	1	7	1.0	Shigella boydii 7	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+S. dysenteriae	0-36-0-0-0-6-0-0-0-0-0	l11	linA		Sd_unknown	5	5	1.0	5	0	5	1.0	Shigella dysenteriae 5	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+S. dysenteriae	0-6-1-0-3-0-2-0-2-0-0	l11	Sd16		Sd16	9	10	0.9	11	0	10	0.909	Shigella dysenteriae 10; Shigella boydii 1	0	0.909	1	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+S. dysenteriae	0-0-4-2	l4	8		8	10	10	1.0	10	0	10	1.0	Shigella dysenteriae 10	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+S. dysenteriae	0-6-1-0-0-0-1	l7	Sd13		Sd13	7	7	1.0	8	0	7	0.875	Shigella dysenteriae 7; (none) 1	1	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+S. dysenteriae	0-36-0-0-0-3-1-1-6	l9	Sd1		Sd1	29	29	1.0	29	0	29	1.0	Shigella dysenteriae 29	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+S. dysenteriae	0-6-1-0-3-0-3-1-0	l9	Sd12		Sd12	14	14	1.0	15	0	14	0.933	Shigella dysenteriae 14; (none) 1	1	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+S. dysenteriae	0-12-0-0-1-0-0-0-3	l9	Sd prov. BEDP 02-5104		Sd prov. BEDP 02-5104	7	7	1.0	7	0	7	1.0	Shigella dysenteriae 7	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+S. dysenteriae	0-6-1-0-2-0-0-0-0	l9	Sd4		Sd4	5	5	1.0	5	0	5	1.0	Shigella dysenteriae 5	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+S. dysenteriae	0-12-0-0-1-0-1-0-1	l9	Sd2		Sd2	17	18	0.944	18	0	18	1.0	Shigella dysenteriae 18	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+S. dysenteriae	0-6-1-0-3-0-0-0-0	l9	Sd3		Sd3	11	12	0.917	14	1	13	0.929	Shigella dysenteriae 13; (none) 1	1	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-3-1	l5		4.2		16	16	1.0	22	0	21	0.955	Shigella flexneri 21; (none) 1	1	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-3-0	l5		4.4		28	28	1.0	79	1	72	0.911	Shigella flexneri 72; (none) 6; Escherichia coli 1	6	0.986	1	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-5-0	l5		5.2		14	14	1.0	25	0	25	1.0	Shigella flexneri 25	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-2-0	l5		7.1		50	50	1.0	69	0	69	1.0	Shigella flexneri 69	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-2-2	l5		7.2		28	28	1.0	105	18	96	0.914	Shigella flexneri 96; (none) 8; Shigella sonnei 1	8	0.99	1	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-6-0	l5	9			14	14	1.0	106	11	18	0.17	Shigella boydii 83; Shigella flexneri 18; (none) 3; Shigella sonnei 1	3	0.175	85	EnteroBase export 2026-02-03 + API delta to 2026-12-07	Mixed-species lineage: S. boydii Sb22 and S. flexneri (FlexIt genotype 9, serotype Y) share this prefix; no prefix up to 13 positions separates them (the 14 FlexIt-9 genomes fall in boydii-majority sub-prefixes). Do not use to assign species.
+Shigella flexneri	0-3-0-0-2-2-0	l7		1.1.5.1		14	14	1.0	47	11	46	0.979	Shigella flexneri 46; Escherichia coli 1	0	0.979	1	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-0-1-0-5	l7		1.2.2.2		10	10	1.0	310	48	251	0.81	Shigella flexneri 251; Escherichia coli 48; (none) 9; Shigella sonnei 2	9	0.834	50	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-1-0-0-4	l7		2.1.2		12	12	1.0	12	0	12	1.0	Shigella flexneri 12	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-1-0-0-3	l7		2.1.2.4		10	10	1.0	11	0	11	1.0	Shigella flexneri 11	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-1-1-4-0	l7		2.3.3.3		14	14	1.0	26	3	25	0.962	Shigella flexneri 25; (none) 1	1	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-1-1-0-0	l7		2.3.5		407	407	1.0	2515	419	2177	0.866	Shigella flexneri 2177; Escherichia coli 240; (none) 84; Shigella sp. 11	84	0.896	254	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-1-1-2-0	l7		2.3.6.2		17	17	1.0	26	3	25	0.962	Shigella flexneri 25; Shigella sp. 1	0	0.962	1	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-0-0-1-2	l7		3.1.1.3		13	13	1.0	39	1	38	0.974	Shigella flexneri 38; Escherichia coli 1	0	0.974	1	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-0-0-0-26	l7		3.2.1.1		13	13	1.0	40	0	40	1.0	Shigella flexneri 40	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-0-0-0-6	l7		3.2.1.4		29	29	1.0	140	20	137	0.979	Shigella flexneri 137; Escherichia coli 2; (none) 1	1	0.986	2	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-4-0-0-0	l7		6.3.1		14	14	1.0	17	1	17	1.0	Shigella flexneri 17	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-2-1-0-0	l7		7.3.1		19	19	1.0	27	0	26	0.963	Shigella flexneri 26; (none) 1	1	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-2-1-1-0	l7		7.3.2		65	65	1.0	191	14	189	0.99	Shigella flexneri 189; (none) 1; Escherichia coli 1	1	0.995	1	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-1-1-1-0	l7		2.3.8.3		55	56	0.982	255	54	242	0.949	Shigella flexneri 242; Escherichia coli 7; (none) 6	6	0.972	7	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-0-1-0-2	l7		1.2.2.4		25	27	0.926	151	13	146	0.967	Shigella flexneri 146; (none) 4; Escherichia coli 1	4	0.993	1	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-0-1-0-0-1-0	l9		1.2.2.5		48	48	1.0	64	0	64	1.0	Shigella flexneri 64	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-0-1-0-0-87-0	l9		1.2.2.5.11		17	17	1.0	111	1	111	1.0	Shigella flexneri 111	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-0-1-0-0-32-0	l9		1.2.2.5.12		56	56	1.0	3187	720	2703	0.848	Shigella flexneri 2703; Escherichia coli 360; (none) 108; Shigella sp. 10	108	0.878	376	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-0-1-0-0-6-2	l9		1.2.2.5.4		37	37	1.0	177	4	176	0.994	Shigella flexneri 176; Escherichia coli 1	0	0.994	1	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-0-1-0-0-7-0	l9		1.2.2.5.6		109	109	1.0	746	110	699	0.937	Shigella flexneri 699; Escherichia coli 23; (none) 18; Shigella sp. 3	18	0.96	29	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-0-1-0-0-19-2	l9		1.2.2.5.9		44	44	1.0	150	44	124	0.827	Shigella flexneri 124; Escherichia coli 23; Shigella sonnei 2; Shigella sp. 1	0	0.827	26	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-1-0-0-1-0-0	l9		2.1.2.2		35	35	1.0	35	0	35	1.0	Shigella flexneri 35	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-1-0-0-2-1-0	l9		2.1.2.5		14	14	1.0	14	0	14	1.0	Shigella flexneri 14	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-1-0-0-2-0-0	l9		2.1.2.6		17	17	1.0	45	27	45	1.0	Shigella flexneri 45	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-1-0-0-0-0-0	l9		2.1.2.7		12	12	1.0	20	0	20	1.0	Shigella flexneri 20	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-1-0-0-0-1-0	l9		2.1.2.7.1		11	11	1.0	25	7	24	0.96	Shigella flexneri 24; (none) 1	1	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-0-0-1-0-0-0	l9		3.1.1.1		50	50	1.0	50	0	50	1.0	Shigella flexneri 50	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-0-0-0-0-1-0	l9		3.2.1		85	85	1.0	85	0	85	1.0	Shigella flexneri 85	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-0-0-0-1-19-1	l9		3.2.1.3		13	13	1.0	62	8	62	1.0	Shigella flexneri 62	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-0-0-0-1-0-0	l9		3.2.1.3.1		639	639	1.0	1386	12	1358	0.98	Shigella flexneri 1358; (none) 25; Escherichia coli 1; Shigella sp. 1	25	0.998	3	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-0-0-0-0-0-0	l9		3.2.1.5		138	138	1.0	140	0	140	1.0	Shigella flexneri 140	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-0-0-0-0-155-1	l9		3.2.1.5.3		32	32	1.0	130	1	130	1.0	Shigella flexneri 130	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-0-0-0-0-0-1	l9		3.2.1.5.5		18	18	1.0	19	0	19	1.0	Shigella flexneri 19	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella flexneri	0-3-0-0-0-0-0-2-0	l9		3.2.1.5.5.1		104	104	1.0	249	15	241	0.968	Shigella flexneri 241; (none) 7; Shigella sp. 1	7	0.996	1	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-1-0-150-1	l11	CipR.SEA	3.6.1.1.1		28	28	1.0	46	0	44	0.957	Shigella sonnei 44; (none) 2	2	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-1-0-1-0	l11	CipR.MSM5	3.6.1.1.2		690	690	1.0	2066	53	2047	0.991	Shigella sonnei 2047; (none) 16; Escherichia coli 3	16	0.999	3	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-0-1-0-1	l11	Global III OJC;OJC			66	66	1.0	76	0	76	1.0	Shigella sonnei 76	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-1-2	l7	Korea II			10	10	1.0	10	0	10	1.0	Shigella sonnei 10	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-6-0	l7	3;Lineage III			10	10	1.0	45	2	43	0.956	Shigella sonnei 43; (none) 1; Escherichia coli 1	1	0.977	1	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-2	l7	3.1 (CipR clade)	3.1		16	16	1.0	61	0	61	1.0	Shigella sonnei 61	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-1-0-0	l8	LAtin America IIa;Latin America IIa			60	60	1.0	203	17	193	0.951	Shigella sonnei 193; Escherichia coli 8; (none) 2	2	0.96	8	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-1-0-1	l8	Latin America IIb			26	26	1.0	27	0	27	1.0	Shigella sonnei 27	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-1-0-29	l8	Latin America IIb	2.11.4		15	15	1.0	43	2	43	1.0	Shigella sonnei 43	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-1-0-2	l8	Latin America IIb			20	20	1.0	21	0	21	1.0	Shigella sonnei 21	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-1-0-30	l8		2.7.1		10	10	1.0	20	2	20	1.0	Shigella sonnei 20	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-1-0-27	l8		2.7.3		16	16	1.0	222	14	84	0.378	(none) 136; Shigella sonnei 84; Shigella sp. 1; Escherichia coli 1	136	0.977	2	EnteroBase export 2026-02-03 + API delta to 2026-12-07	Low species_purity_all is missing metadata, not a mixed lineage: most genomes (Pathology Queensland) have no species field; among genomes with a species call it is >97% S. sonnei.
+Shigella sonnei	0-2-0-0-0-1-0-26	l8		2.7.4		12	12	1.0	62	17	51	0.823	Shigella sonnei 51; (none) 10; Escherichia coli 1	10	0.981	1	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-3	l8	Latin America III	3.4.1		126	126	1.0	398	3	391	0.982	Shigella sonnei 391; (none) 4; Escherichia coli 3	4	0.992	3	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-10	l8	Global III	3.7.28		11	11	1.0	86	0	86	1.0	Shigella sonnei 86	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-4	l8	Global III	3.7.7		27	27	1.0	155	21	152	0.981	Shigella sonnei 152; (none) 2; Escherichia coli 1	2	0.993	1	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-1-0-3	l8	Latin America IIb			21	23	0.913	74	4	57	0.77	Shigella sonnei 57; Escherichia coli 15; (none) 1; Shigella flexneri 1	1	0.781	16	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-1-5	l9	CipR_parent	3.6.1		173	173	1.0	1766	377	1554	0.88	Shigella sonnei 1554; Escherichia coli 142; (none) 61; Shigella sp. 5	61	0.911	151	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-1-2	l9	Central Asia III			127	127	1.0	1073	88	1055	0.983	Shigella sonnei 1055; (none) 14; Escherichia coli 3; Shigella sp. 1	14	0.996	4	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-1-1	l9	Central Asia III	3.6.3		356	356	1.0	1744	170	1661	0.952	Shigella sonnei 1661; (none) 71; Shigella sp. 6; Escherichia coli 5	71	0.993	12	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-1-52	l9	Central Asia III			54	54	1.0	121	4	114	0.942	Shigella sonnei 114; (none) 6; Shigella flexneri 1	6	0.991	1	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-0-120	l9	Global III	3.7		11	11	1.0	14	0	14	1.0	Shigella sonnei 14	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-0-130	l9	Global III	3.7.10		41	41	1.0	265	39	259	0.977	Shigella sonnei 259; (none) 6	6	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-0-14	l9	Global III	3.7.11		21	21	1.0	214	38	209	0.977	Shigella sonnei 209; (none) 3; Escherichia coli 2	3	0.991	2	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-0-113	l9	Global III	3.7.16		38	38	1.0	101	1	101	1.0	Shigella sonnei 101	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-0-21	l9	Global III	3.7.21		45	45	1.0	140	15	136	0.971	Shigella sonnei 136; Escherichia coli 2; Shigella sp. PNUSAE183330 1; (none) 1	1	0.978	3	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-0-17	l9	Global III	3.7.22		10	10	1.0	10	0	10	1.0	Shigella sonnei 10	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-0-5	l9		3.7.23		33	33	1.0	42	0	42	1.0	Shigella sonnei 42	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-0-4	l9	3.7.25 (CipR clade);Global III;MSM4	3.7.25		277	277	1.0	2340	301	2166	0.926	Shigella sonnei 2166; Escherichia coli 84; (none) 76; Shigella sp. 12	76	0.957	98	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-0-158	l9	Global III VN2.KH1.Aus;VN2.KH1.Aus			37	37	1.0	830	41	632	0.761	Shigella sonnei 632; (none) 181; Escherichia coli 15; Shigella flexneri 2	181	0.974	17	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-0-132	l9	Global III	3.7.3		28	28	1.0	71	3	61	0.859	Shigella sonnei 61; (none) 9; Escherichia coli 1	9	0.984	1	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-0-138	l9	Global III Middle East III;Middle East III	3.7.30.1		22	22	1.0	79	3	76	0.962	Shigella sonnei 76; (none) 3	3	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-0-7	l9	Global III Israel;Israel III	3.7.30.4		145	145	1.0	169	0	169	1.0	Shigella sonnei 169	0	1.0	0	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-0-59	l9	Global III	3.7.4		15	15	1.0	84	0	82	0.976	Shigella sonnei 82; Shigella flexneri 1; (none) 1	1	0.988	1	EnteroBase export 2026-02-03 + API delta to 2026-12-07	
+Shigella sonnei	0-2-0-0-0-0-0-0-3	l9	Global III	3.7.18		238	239	0.996	2226	369	2010	0.903	Shigella sonnei 2010; Escherichia coli 167; (none) 24; Shigella sp. 13	24	0.913	192	EnteroBase export 2026-02-03 + API delta to 2026-12-07	

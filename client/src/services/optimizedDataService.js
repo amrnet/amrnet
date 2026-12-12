@@ -9,7 +9,8 @@ const API_ENDPOINT = process.env.REACT_APP_API_ENDPOINT || '/api';
 const _LARGE_DATASET_ORGANISMS = ['ecoli', 'kpneumo', 'decoli'];
 
 // Enhanced data service with parallel loading and caching
-// Specifically designed to address Heroku dyno memory constraints and Atlas query optimization
+// Keeps the payload and the number of database round trips down, so a single
+// application instance is not held up serving the largest organisms.
 class OptimizedDataService {
   constructor() {
     this.cache = new Map();
@@ -73,20 +74,20 @@ class OptimizedDataService {
     return `${endpoint}_${JSON.stringify(filters)}`;
   }
 
-  // Generic fetch with caching and Heroku-specific optimizations
+  // Generic fetch with caching and request de-duplication
   async fetchWithCache(endpoint, filters = {}, forceRefresh = false) {
     const cacheKey = this.generateCacheKey(endpoint, filters);
     const _startTime = performance.now();
 
     // Return cached data if available and not forcing refresh
-    // This reduces Heroku dyno CPU usage and Atlas query load
+    // Serving from cache spares both the server's CPU and the database
     if (!forceRefresh && this.cache.has(cacheKey)) {
       this.performanceMetrics.cacheHits++;
-      console.log(`🎯 Cache hit for ${endpoint} - saving Heroku dyno resources`);
+      console.log(`🎯 Cache hit for ${endpoint} - no request sent`);
       return this.cache.get(cacheKey);
     }
 
-    // Check if request is already pending (deduplication for Heroku efficiency)
+    // Check if request is already pending, so concurrent callers share one request
     if (this.pendingRequests.has(cacheKey)) {
       console.log(`⏳ Request already pending for ${endpoint} - preventing duplicate Atlas queries`);
       return this.pendingRequests.get(cacheKey);
@@ -105,7 +106,7 @@ class OptimizedDataService {
       this.cache.set(cacheKey, result);
       this.pendingRequests.delete(cacheKey);
 
-      // Update performance metrics for Heroku monitoring
+      // Update performance metrics
       this.performanceMetrics.totalRequests++;
       this.performanceMetrics.averageResponseTime =
         (this.performanceMetrics.averageResponseTime * (this.performanceMetrics.totalRequests - 1) + responseTime) /
@@ -127,11 +128,11 @@ class OptimizedDataService {
     }
   }
 
-  // Make actual HTTP request with Heroku/Atlas optimizations
+  // Make the actual HTTP request, asking for a compressed response
   async makeRequest(endpoint, filters = {}) {
     const params = Object.keys(filters).length > 0 ? { filters: JSON.stringify(filters) } : {};
 
-    // Add compression acceptance header for Heroku bandwidth optimization
+    // Accept a compressed response; these payloads are large
     const headers = {
       'Accept-Encoding': 'gzip, deflate, br',
       'Content-Type': 'application/json',
@@ -142,9 +143,9 @@ class OptimizedDataService {
       headers,
       maxContentLength: Infinity,
       maxBodyLength: Infinity,
-      // Enable compression to reduce Atlas -> Heroku transfer
+      // Decompress the response body
       decompress: true,
-      // Timeout to prevent Heroku dyno blocking on slow Atlas queries
+      // Give up rather than hold a connection open on a slow query
       timeout: 30000,
     });
 
@@ -224,7 +225,7 @@ class OptimizedDataService {
 
   // Load all organism data in parallel - addresses "monolithic data dump" issue
   async loadOrganismData(organism, globalFilters = {}) {
-    console.log(`🚀 Loading data for ${organism} with parallel Atlas queries (Heroku optimized)...`);
+    console.log(`🚀 Loading data for ${organism} with parallel queries...`);
     const start = performance.now();
 
     try {
@@ -492,7 +493,7 @@ class OptimizedDataService {
     }
   }
 
-  // Get cache statistics with Heroku-specific metrics
+  // Get cache statistics
   getCacheStats() {
     const cacheSize = this.cache.size;
     const cacheHitRate =
@@ -504,7 +505,7 @@ class OptimizedDataService {
       size: cacheSize,
       keys: Array.from(this.cache.keys()),
       pendingRequests: this.pendingRequests.size,
-      // Heroku-specific metrics
+      // Aggregate counters for the summary below
       performance: {
         totalRequests: this.performanceMetrics.totalRequests,
         cacheHitRate: `${cacheHitRate}%`,
@@ -515,15 +516,15 @@ class OptimizedDataService {
     };
   }
 
-  // Log performance summary for Heroku monitoring
+  // Log performance summary
   logPerformanceSummary() {
     const stats = this.getCacheStats();
-    console.log('🏆 AMRnet Performance Summary (Heroku/Atlas Optimized):');
+    console.log('🏆 AMRnet Performance Summary:');
     console.log(`   📊 Cache Hit Rate: ${stats.performance.cacheHitRate}`);
     console.log(`   ⚡ Average Response: ${stats.performance.averageResponseTime}`);
     console.log(`   💾 Data Transferred: ${stats.performance.totalDataTransferred}`);
     console.log(`   🎯 Atlas Queries Saved: ${stats.performance.cacheHitRate} of requests served from cache`);
-    console.log(`   🚀 Heroku Memory Efficiency: ${stats.performance.memoryEfficiency}`);
+    console.log(`   🚀 Cache Efficiency: ${stats.performance.memoryEfficiency}`);
   }
 }
 
@@ -537,18 +538,16 @@ export default optimizedDataService;
 // This addresses the 75.9MB payload issue by routing to optimized endpoints
 export const getStoreOrGenerateData = async (storeName, handleGetData) => {
   // This function maintains compatibility with the existing code
-  // but uses the optimized service under the hood to solve Heroku/Atlas performance issues
+  // but uses the optimized service under the hood to keep the payloads small
 
   const organism = storeName.split('_')[0];
   const dataType = storeName.split('_')[1];
-
-  // Performance monitoring for Heroku dyno memory usage
 
   try {
     let result;
 
     // Route to optimized endpoints that return minimal field sets
-    // This drastically reduces data transfer between Atlas and Heroku
+    // This drastically reduces the data transferred to the browser
     switch (dataType) {
       case 'map':
         result = await optimizedDataService.fetchWithCache(`optimized/map/${organism}`);
@@ -579,14 +578,12 @@ export const getStoreOrGenerateData = async (storeName, handleGetData) => {
         result = await handleGetData();
     }
 
-    // Performance logging for Heroku monitoring
-
     return result;
   } catch (error) {
     console.error(`❌ Optimized service failed for ${storeName}, falling back to original:`, error);
 
     // Fallback to original function with performance warning
-    console.warn(`⚠️ Falling back to legacy endpoint - this may cause Heroku dyno strain`);
+    console.warn(`⚠️ Falling back to legacy endpoint - expect a much larger payload`);
 
     try {
       return await handleGetData();

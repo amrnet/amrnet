@@ -30,14 +30,23 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { darkGrey, hoverColor } from '../../../../util/colorHelper';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
 import { statKeys } from '../../../../util/drugClassesRules';
-import { drugAcronyms, drugAcronymsOpposite } from '../../../../util/drugs';
+import {
+  drugAcronyms,
+  drugAcronymsOpposite,
+  MARKER_VIEWS_WITHOUT_SUMMARY,
+  organismDrugLabel,
+  organismDrugName,
+  WITHOUT_OWN_MARKERS,
+  isHiddenDrug,
+} from '../../../../util/drugs';
 import { mixColorScale } from '../../Map/mapColorHelper';
 import { longestVisualWidth } from '../../../../util/helpers';
 import { Clear, Close, InfoOutlined } from '@mui/icons-material';
 import {setResetBool} from '../../../../stores/slices/graphSlice';
 import { useTranslation } from 'react-i18next';
+import { PlottingOptionsPanel } from '../../Shared/PlottingOptionsPanel';
 
-export const BubbleHPGraph = ({ showFilter, setShowFilter }) => {
+export const BubbleHPGraph = ({ showFilter, setShowFilter, filterButtonRef }) => {
   const classes = useStyles();
   const dispatch = useAppDispatch();
   const [xAxisSelected, setXAxisSelected] = useState([]);
@@ -71,8 +80,17 @@ export const BubbleHPGraph = ({ showFilter, setShowFilter }) => {
 
   const resistanceOptions = useMemo(() => {
     const options = statKeys[organism] ? statKeys[organism] : statKeys['others'];
+    // This plot asks which determinants sit behind each entry, so an entry with
+    // none of its own must not be offered: MDR and XDR count resistant classes
+    // and Pansusceptible is the absence of resistance.
+    const hidesSummary = MARKER_VIEWS_WITHOUT_SUMMARY.includes(organism);
     const resistance = options
-      .filter((option) => option.resistanceView)
+      .filter(
+        (option) =>
+          option.resistanceView &&
+          !(hidesSummary && WITHOUT_OWN_MARKERS.includes(option.name)) &&
+          !isHiddenDrug(organism, option.name),
+      )
       .map((option) => option.name);
     const drugs = {};
 
@@ -150,7 +168,7 @@ export const BubbleHPGraph = ({ showFilter, setShowFilter }) => {
   );
 
   const getOptionLabelY = useCallback((item) => {
-    return drugAcronymsOpposite[drugAcronyms[item] ?? item] ?? item;
+    return organismDrugLabel(organism, item) ?? drugAcronymsOpposite[drugAcronyms[item] ?? item] ?? item;
   }, []);
 
   function handleChangeXAxisSelected({ event = null, all = false }) {
@@ -218,6 +236,7 @@ export const BubbleHPGraph = ({ showFilter, setShowFilter }) => {
 
   const getTitle = useCallback((value) => {
     return (
+      organismDrugName(organism, value) ??
       drugAcronymsOpposite[value] ??
       Object.keys(drugAcronyms).find((key) => drugAcronyms[key] === value) ??
       value
@@ -234,20 +253,33 @@ export const BubbleHPGraph = ({ showFilter, setShowFilter }) => {
       .map((item) => {
         const itemData = { name: item.name, items: [] };
 
-        Object.entries(item.drugs).forEach(([key, value]) => {
-          if (yAxisSelected.includes(key)) {
-            itemData.items.push({
-              itemName: drugAcronyms[key] ?? key,
-              percentage: value.percentage,
-              count: value.count,
-              index: 1,
-              typeName: item.name,
-              total: item.count,
-            });
-          }
+        // Driven by the selected drugs rather than by the keys the entry
+        // happens to carry: an entry leaves out a drug that scored zero, and
+        // such a drug still belongs on the plot as an empty cell.
+        yAxisSelected.forEach((key) => {
+          const value = item.drugs?.[key];
+          itemData.items.push({
+            itemName: organismDrugLabel(organism, key) ?? drugAcronyms[key] ?? key,
+            drugName: key,
+            percentage: value?.percentage ?? 0,
+            count: value?.count ?? 0,
+            index: 1,
+            typeName: item.name,
+            total: item.count,
+          });
         });
 
-        itemData.items.sort((a, b) => a.itemName.localeCompare(b.itemName));
+        // Same order as resistanceOptions, which is statKeys[organism] filtered
+        // by resistanceView — the list this plot's own drug selector renders.
+        // itemName holds the acronym, so sorting on it ordered the columns by
+        // acronym while the labels read as drug names, putting SXT before TET
+        // and TMP. The moveToStart/moveToEnd calls below still compare
+        // acronyms, which is what itemName holds.
+        const orderOf = (name) => {
+          const i = resistanceOptions.indexOf(name);
+          return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+        };
+        itemData.items.sort((a, b) => orderOf(a.drugName) - orderOf(b.drugName));
 
         const moveToStart = (name) => {
           const i = itemData.items.findIndex((x) => x.itemName === name);
@@ -267,7 +299,7 @@ export const BubbleHPGraph = ({ showFilter, setShowFilter }) => {
 
         return itemData;
       });
-  }, [organism, selectedCRData, xAxisSelected, yAxisSelected]);
+  }, [organism, resistanceOptions, selectedCRData, xAxisSelected, yAxisSelected]);
 
   useEffect(() => {
     if (canGetData) {
@@ -443,8 +475,7 @@ useEffect(() => {
           <Typography fontSize="0.75rem">100%</Typography>
         </div>
       </div>
-      {showFilter && !canFilterData && (
-        <Box className={classes.floatingFilter}>
+      <PlottingOptionsPanel show={showFilter && !canFilterData} className={classes.floatingFilter} anchorRef={filterButtonRef}>
           <Card elevation={3}>
             <CardContent>
               <div className={classes.titleWrapper}>
@@ -637,8 +668,7 @@ useEffect(() => {
               </div>
             </CardContent>
           </Card>
-        </Box>
-      )}
+        </PlottingOptionsPanel>
     </CardContent>
   );
 };

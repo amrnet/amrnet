@@ -9,6 +9,10 @@ import {
   setActualTimeInitial,
   setCanFilterData,
   setCanGetData,
+  setFrequenciesGraphSelectedGenotypes,
+  setGenotypesForFilterSelected,
+  setGenotypesForFilterSelectedRD,
+  setKOForFilterSelected,
   setSelectedLineages,
 } from '../../../stores/slices/dashboardSlice';
 import {
@@ -40,14 +44,16 @@ import {
   setResetBool,
   setTrendsGraphDrugClass,
   setTrendsGraphView,
+  setPrevalenceMapViewOptionsSelected,
 } from '../../../stores/slices/graphSlice';
-import { setDataset, setDatasetKP, setMapView, setPosition } from '../../../stores/slices/mapSlice';
+import { setDataset, setDatasetKP, setDatasetSA, setMapView, setPosition } from '../../../stores/slices/mapSlice';
 import {
   defaultDrugsForDrugResistanceGraphNG,
+  defaultDrugsForDrugResistanceGraphSA,
   defaultDrugsForDrugResistanceGraphST,
+  defaultPrevalenceDrugsFor,
   drugsECOLI,
   drugsKP,
-  drugsSA,
   drugsSP,
   markersDrugsKP,
 } from '../../../util/drugs';
@@ -74,6 +80,7 @@ export const ResetButton = () => {
   const yearsCompleteListToShowInGlobalFilter = useAppSelector(
     state => state.dashboard.yearsCompleteListToShowInGlobalFilter,
   );
+  const uniqueGenotypes = useAppSelector(state => state.dashboard.uniqueGenotypes);
 
   async function handleClick() {
     dispatch(setResetBool(true));
@@ -81,6 +88,7 @@ export const ResetButton = () => {
 
     dispatch(setDataset('All'));
     dispatch(setDatasetKP('All'));
+    dispatch(setDatasetSA('All'));
     dispatch(setActualTimeInitial(yearsCompleteListToShowInGlobalFilter[0]));
     dispatch(
       setActualTimeFinal(yearsCompleteListToShowInGlobalFilter[yearsCompleteListToShowInGlobalFilter.length - 1]),
@@ -88,6 +96,19 @@ export const ResetButton = () => {
     dispatch(setPosition({ coordinates: [0, 0], zoom: 1 }));
     dispatch(setActualRegion('All'));
     dispatch(setActualCountry('All'));
+
+    // The per-plot selections. Reset restored the global filters and the graph
+    // view options but never these, so a genotype or K/O locus chosen inside a
+    // plot survived the reset and the dashboard came back still filtered —
+    // which reads as the button not working. They all start empty.
+    dispatch(setGenotypesForFilterSelected([]));
+    dispatch(setGenotypesForFilterSelectedRD([]));
+    dispatch(setKOForFilterSelected([]));
+    // Not empty: the frequencies plot opens on the ten commonest genotypes, and
+    // dashboardSlice only refills an empty selection when it next receives the
+    // genotype list. Setting the ten here does not wait for that, so the plot
+    // comes back populated instead of blank.
+    dispatch(setFrequenciesGraphSelectedGenotypes((uniqueGenotypes || []).slice(0, 10)));
 
     // const storeData = await getItems(organism);
     // const ngmastData = getNgmastData({ data: storeData, ngmast, organism });
@@ -134,6 +155,11 @@ export const ResetButton = () => {
       dispatch(setDrugResistanceGraphView(drugsECOLI));
     }
 
+    // Reset put the map back to 'Resistance prevalence' without saying which
+    // drug. Where the view was already on it, nothing downstream re-applied a
+    // default, so the selector came back empty and the map blank.
+    dispatch(setPrevalenceMapViewOptionsSelected(defaultPrevalenceDrugsFor(organism)));
+
     dispatch(setFrequenciesGraphView('percentage'));
     dispatch(setDeterminantsGraphView('percentage'));
     dispatch(setDistributionGraphView('percentage'));
@@ -144,7 +170,6 @@ export const ResetButton = () => {
     dispatch(setBubbleKOHeatmapGraphVariable('GENOTYPE'));
     dispatch(setBubbleKOYAxisType('O_locus'));
     dispatch(setBubbleMarkersHeatmapGraphVariable('GENOTYPE'));
-    
 
     if (organism === 'ngono') {
       dispatch(setCurrentSliderValueRD(maxSliderValueRD));
@@ -153,7 +178,10 @@ export const ResetButton = () => {
       dispatch(setDeterminantsGraphDrugClass('Azithromycin'));
     }
     if (organism === 'saureus') {
-      dispatch(setDrugResistanceGraphView(drugsSA));
+      dispatch(setDrugResistanceGraphView(defaultDrugsForDrugResistanceGraphSA));
+      dispatch(setDeterminantsGraphDrugClass('Methicillin'));
+      dispatch(setTrendsGraphDrugClass('Methicillin'));
+      dispatch(setBubbleMarkersYAxisType('Methicillin'));
     }
     if (organism === 'strepneumo') {
       dispatch(setDrugResistanceGraphView(drugsSP));
@@ -169,8 +197,7 @@ export const ResetButton = () => {
 
   return (
     <div className={classes.resetButton}>
-        
-      <Tooltip title="API documentation (api.amrnet.org)" placement="left">
+      <Tooltip title="APIs (api.amrnet.org)" placement="left">
         <span>
           <IconButton
             href="https://api.amrnet.org"

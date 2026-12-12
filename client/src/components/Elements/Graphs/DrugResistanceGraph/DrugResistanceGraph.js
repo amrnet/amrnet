@@ -34,20 +34,27 @@ import { setDrugResistanceGraphView, setEndtimeDRT, setStarttimeDRT } from '../.
 import { hoverColor } from '../../../../util/colorHelper';
 import {
   ciproAcronyms,
+  defaultDrugsForDrugResistanceGraphNG,
   drugAcronymsOpposite,
   drugsECOLI,
   drugsKP,
-  defaultDrugsForDrugResistanceGraphNG,
   drugsNG,
-  drugsST,
   drugsSA,
   drugsSP,
+  drugsST,
+  organismDrugLabel,
+  organismDrugName,
 } from '../../../../util/drugs';
 import { getRange } from '../../../../util/helpers';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
 import { SelectCountry } from '../../SelectCountry';
 import { PlottingOptionsHeader } from '../../Shared/PlottingOptionsHeader';
+import { PlottingOptionsPanel } from '../../Shared/PlottingOptionsPanel';
 import { getColorForDrug } from '../graphColorHelper';
+
+// Organisms whose AMR trends plot drops the combined 'Ciprofloxacin' series
+// because it duplicates 'Ciprofloxacin NS'. E. coli keeps it.
+const DROPS_COMBINED_CIPRO = ['senterica', 'sentericaints', 'decoli', 'shige'];
 import { useStyles } from './DrugResistanceGraphMUI';
 import { SliderSizes } from '../../Slider';
 import { useTranslation } from 'react-i18next';
@@ -75,7 +82,7 @@ import { useTranslation } from 'react-i18next';
  *   />
  * )
  */
-export const DrugResistanceGraph = ({ showFilter, setShowFilter }) => {
+export const DrugResistanceGraph = ({ showFilter, setShowFilter, filterButtonRef }) => {
   const classes = useStyles();
   const { t } = useTranslation();
   const [currentTooltip, setCurrentTooltip] = useState(null);
@@ -104,6 +111,7 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter }) => {
   const organism = useAppSelector(state => state.dashboard.organism);
   const canFilterData = useAppSelector(state => state.dashboard.canFilterData);
   const colourPattern = useAppSelector(state => state.dashboard.colourPattern);
+  const loadingPDF = useAppSelector(state => state.dashboard.loadingPDF);
 
   useEffect(() => {
     setCurrentTooltip(null);
@@ -162,6 +170,14 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter }) => {
       drugs = defaultDrugsForDrugResistanceGraphNG;
     } else if (['senterica', 'sentericaints', 'ecoli', 'decoli', 'shige'].includes(organism)) {
       drugs = drugsECOLI;
+      // The combined 'Ciprofloxacin' entry counts genomes with one or more
+      // quinolone markers, which is the same threshold as 'Ciprofloxacin NS':
+      // the two plot an identical line, so the trends plot showed the same
+      // series twice. Per the December review it comes off these four, which
+      // keep the NS/R split. E. coli was not on that list and keeps all three.
+      if (DROPS_COMBINED_CIPRO.includes(organism)) {
+        drugs = drugs.filter(drug => drug !== 'Ciprofloxacin');
+      }
     } else if (organism === 'saureus') {
       drugs = drugsSA;
     } else if (organism === 'strepneumo') {
@@ -200,9 +216,7 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter }) => {
   function getDrugsForLegends() {
     if (organism === 'none') return [];
 
-    return drugResistanceGraphView.filter(drug =>
-      chartData.some(d => d?.[drug] != null)
-    );
+    return drugResistanceGraphView.filter(drug => chartData.some(d => d?.[drug] != null));
   }
 
   function handleSwitchScale(event) {
@@ -211,7 +225,7 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter }) => {
   }
 
   function handleSliderChangeDataView(event) {
-      setYAxisSliderValue(event.target.value);
+    setYAxisSliderValue(event.target.value);
   }
 
   function getXDRDefinition() {
@@ -220,6 +234,16 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter }) => {
         return 'XDR, extensively drug resistant (MDR plus resistant to ciprofloxacin and ceftriaxone)';
       case 'ngono':
         return 'XDR, extensively drug resistant (resistant to two of Azithromycin, Ceftriaxone, Cefixime [category I drugs], AND resistant to Benzylpenicillin, Ciprofloxacin and Spectinomycin [category II drugs])';
+      // Shigella's own computed category, labelled XDR by the project owner's
+      // decision; the definition is the one agreed on 7 Dec 2026. Without this
+      // case the tooltip fell through to the default and told the reader no
+      // definition was available.
+      case 'shige':
+        return 'XDR, extensively drug resistant (non-susceptible to an extended-spectrum cephalosporin [an ESBL or a carbapenemase], a fluoroquinolone [two or more ciprofloxacin determinants] and a macrolide [mph(A) or acrB_R717])';
+      case 'saureus':
+        return 'XDR, extensively drug resistant (non-susceptible to at least one agent in all but two of the drug categories scored here — Magiorakos et al. 2012)';
+      case 'kpneumo':
+        return 'XDR, extensively drug resistant (non-susceptible to at least one agent in all but two of the drug categories scored here — Magiorakos et al. 2012)';
       default:
         return 'XDR definition not available for this organism';
     }
@@ -231,6 +255,13 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter }) => {
         return 'MDR, multidrug resistant (resistant to ampicillin, chloramphenicol, and trimethoprim-sulfamethoxazole)';
       case 'ngono':
         return 'MDR, multidrug resistant (resistant to one of Azithromycin, Ceftriaxone, Cefixime [category I drugs], plus two or more of Benzylpenicillin, Ciprofloxacin, Spectinomycin [category II drugs])';
+      // Agreed in the March 2026 review: three or more drug classes, with
+      // Natacha confirming "3 or more" against Kat's query. The count is over
+      // classes, so the four aminoglycosides count once between them.
+      case 'saureus':
+        return 'MDR, multidrug resistant (resistant to three or more drug categories, or any MRSA — Magiorakos et al. 2012 counts an MRSA as MDR by virtue of being an MRSA)';
+      case 'strepneumo':
+        return 'MDR, multidrug resistant (resistant to three or more drug classes)';
       default:
         return 'MDR definition not available for this organism';
     }
@@ -266,12 +297,6 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter }) => {
     dispatch(setDrugResistanceGraphView(newValues));
   }
 
- function getDomain() {
-   // percentage view -> zoomable 0–100
-
-   return [yAxisSliderValue[0], yAxisSliderValue[1]];
- }
-
   function handleClickChart(event) {
     const year = event?.activeLabel;
     const data = Array.isArray(drugsYearData)
@@ -302,7 +327,7 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter }) => {
         // }
 
         value.drugs.push({
-          label: ciproAcronyms[key] || key,
+          label: organismDrugLabel(organism, key) || ciproAcronyms[key] || key,
           count,
           percentage: Number(((count / value.count) * 100).toFixed(2)),
           fill: event.activePayload.find(x => x.name === key).stroke,
@@ -335,7 +360,10 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter }) => {
   // Effect to ensure all drugs are selected by default for paginated organisms
   useEffect(() => {
     // Handle auto-selection for paginated organisms (kpneumo, ecoli, decoli, shige, senterica, sentericaints)
-    if (['kpneumo', 'ecoli', 'decoli', 'shige', 'senterica', 'sentericaints'].includes(organism) && drugsYearData.length > 0) {
+    if (
+      ['kpneumo', 'ecoli', 'decoli', 'shige', 'senterica', 'sentericaints'].includes(organism) &&
+      drugsYearData.length > 0
+    ) {
       // Union keys across all years, not just the first — the first year may
       // have count=0 and therefore no drug keys, which used to drop low-prevalence
       // drugs like Tigecycline from the auto-selection.
@@ -495,7 +523,10 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter }) => {
                             } else if (dataKey === 'Pansusceptible') {
                               dataKeyElement = t('drugs.Pansusceptible');
                             } else {
-                              dataKeyElement = t(`drugs.${dataKey}`, ciproAcronyms[dataKey] || dataKey);
+                              dataKeyElement = t(
+                                `drugs.${dataKey}`,
+                                organismDrugLabel(organism, dataKey) || ciproAcronyms[dataKey] || dataKey,
+                              );
                             }
                             return (
                               <div key={`drug-resistance-legend-${index}`} className={classes.legendItemWrapper}>
@@ -525,10 +556,16 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter }) => {
                 <ChartTooltip
                   cursor={{ fill: hoverColor }}
                   content={({ payload, active, label }) => {
-                    if (payload !== null && active) {
-                      return <div className={classes.chartTooltipLabel}>{label}</div>;
-                    }
-                    return null;
+                    if (!active || !payload?.length) return null;
+                    const count = payload[0]?.payload?.count;
+                    return (
+                      <div className={classes.chartTooltipLabel}>
+                        <Typography variant="body2" fontWeight={600} sx={{ marginBottom: '4px' }}>
+                          {label}
+                        </Typography>
+                        {count != null && <Typography variant="caption">N = {count}</Typography>}
+                      </div>
+                    );
                   }}
                 />
                 {getDrugsForLegends().map((option, index) => {
@@ -544,6 +581,7 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter }) => {
                       connectNulls
                       type="monotone"
                       activeDot={timeInitial === timeFinal}
+                      isAnimationActive={!loadingPDF}
                     />
                   );
                 })}
@@ -565,42 +603,41 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter }) => {
         </div>
         <div className={classes.rightSide}>
           {/* <SliderSizes value={'KP_GE'} style={{ width: '100%' }} /> */}
-            <FormGroup className={classes.formGroup}>
-              <FormControlLabel
+          <FormGroup className={classes.formGroup}>
+            <FormControlLabel
               label={
                 <Box display="flex" alignItems="center" gap={0.5}>
-                 {t('common.changeYAxisLimits')} <Typography variant="caption">
-                  </Typography>
+                  {t('common.changeYAxisLimits')} <Typography variant="caption"></Typography>
                   <Tooltip title={t('common.dataZoomTooltip')} placement="top">
                     <InfoOutlined color="action" fontSize="small" />
                   </Tooltip>
                 </Box>
               }
-                control={<Switch checked={logScale} onChange={handleSwitchScale} />}
+              control={<Switch checked={logScale} onChange={handleSwitchScale} />}
+            />
+          </FormGroup>
+          {logScale ? (
+            <>
+              <Typography variant="caption">{t('common.adjustYRange')}</Typography>
+              <Slider
+                value={yAxisSliderValue}
+                onChange={handleSliderChangeDataView}
+                step={1}
+                min={0}
+                max={100}
+                valueLabelDisplay="auto"
               />
-            </FormGroup>
-            {logScale ? (
-              <>
-                <Typography variant="caption">{t('common.adjustYRange')}</Typography>
-                <Slider
-                  value={yAxisSliderValue}
-                  onChange={handleSliderChangeDataView}
-                  step={1}
-                  min={0}
-                  max={100}
-                  valueLabelDisplay="auto"
-                />
-              </>
-            ) : null}
+            </>
+          ) : null}
           <div className={classes.tooltipWrapper}>
             {currentTooltip ? (
               <div className={classes.tooltip}>
                 <div className={classes.tooltipTitle}>
-                  <Typography variant="h5" fontWeight="600">
+                  <Typography fontSize="15px" fontWeight="600">
                     {currentTooltip.name}
                   </Typography>
                   {currentTooltip.count !== 'ID' && (
-                    <Typography variant="subtitle1">{'N = ' + currentTooltip.count}</Typography>
+                    <Typography fontSize="13px">{'N = ' + currentTooltip.count}</Typography>
                   )}
                 </div>
                 {currentTooltip.count === 'ID' ? (
@@ -609,7 +646,9 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter }) => {
                   <div className={classes.tooltipContent}>
                     {currentTooltip.drugs.map((item, index) => {
                       const drugKey =
-                        Object.keys(ciproAcronyms).find(key => ciproAcronyms[key] === item.label) || item.label;
+                        organismDrugName(organism, item.label) ||
+                        Object.keys(ciproAcronyms).find(key => ciproAcronyms[key] === item.label) ||
+                        item.label;
 
                       const color = getColorForDrug(drugKey, colourPattern);
                       const lineStyle = getLineStyleForDrug(drugKey);
@@ -632,11 +671,18 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter }) => {
                             />
                           )}
                           <div className={classes.tooltipItemStats}>
-                            <Typography variant="body2" fontWeight="500">
+                            <Typography fontSize="11px" fontWeight="500" noWrap sx={{ flex: 1, minWidth: 0 }}>
                               {item.label}
                             </Typography>
-                            <Typography variant="caption" noWrap>{`N = ${item.count}`}</Typography>
-                            <Typography fontSize="10px">{`${item.percentage}%`}</Typography>
+                            <Typography
+                              fontSize="11px"
+                              noWrap
+                              sx={{ whiteSpace: 'nowrap' }}
+                            >{`N=${item.count}`}</Typography>
+                            <Typography
+                              fontSize="11px"
+                              sx={{ whiteSpace: 'nowrap' }}
+                            >{`${item.percentage}%`}</Typography>
                           </div>
                         </div>
                       );
@@ -652,57 +698,77 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter }) => {
           </div>
         </div>
       </div>
-      {showFilter && !canFilterData && (
-        <Box className={classes.floatingFilter}>
-          <Card elevation={3}>
-            <CardContent>
-              <PlottingOptionsHeader onClose={() => setShowFilter(false)} className={classes.titleWrapper} />
-              <SelectCountry />
-              <div className={classes.selectWrapper}>
-                <div className={classes.labelWrapper}>
-                  <Typography variant="caption">{t('common.selectDrugsClasses')}</Typography>
-                  <Tooltip
-                    title={t('common.selectDrugsClassesTooltip')}
-                    placement="top"
-                  >
-                    <InfoOutlined color="action" fontSize="small" className={classes.labelTooltipIcon} />
-                  </Tooltip>
-                </div>
-                <Select
-                  multiple
-                  value={drugResistanceGraphView}
-                  onChange={event => handleChangeDrugsView({ event })}
-                  displayEmpty
-                  disabled={organism === 'none'}
-                  endAdornment={
-                    <Button
-                      variant="outlined"
-                      className={classes.selectButton}
-                      onClick={() => handleChangeDrugsView({ all: true })}
-                      disabled={organism === 'none'}
-                      color={drugResistanceGraphView.length === getDrugs()?.length ? 'error' : 'primary'}
-                    >
-                      {drugResistanceGraphView.length === getDrugs()?.length ? t('common.clearAll') : t('common.selectAll')}
-                    </Button>
-                  }
-                  inputProps={{ className: classes.selectInput }}
-                  MenuProps={{
-                    classes: { paper: classes.menuPaper, list: classes.selectMenu },
-                  }}
-                  renderValue={selected => <div>{`${selected.length} of ${getDrugs()?.length} selected`}</div>}
-                >
-                  {getDrugs()?.map((drug, index) => (
-                    <MenuItem key={`drug-resistance-option-${index}`} value={drug}>
-                      <Checkbox checked={drugResistanceGraphView.indexOf(drug) > -1} />
-                      <ListItemText primary={drugAcronymsOpposite[drug] || ciproAcronyms[drug] || drug} />
-                    </MenuItem>
-                  ))}
-                </Select>
+      <PlottingOptionsPanel
+        show={showFilter && !canFilterData}
+        className={classes.floatingFilter}
+        anchorRef={filterButtonRef}
+      >
+        <Card elevation={3}>
+          <CardContent>
+            <PlottingOptionsHeader onClose={() => setShowFilter(false)} className={classes.titleWrapper} />
+            <SelectCountry />
+            <div className={classes.selectWrapper}>
+              <div className={classes.labelWrapper}>
+                <Typography variant="caption">{t('common.selectDrugsClasses')}</Typography>
+                <Tooltip title={t('common.selectDrugsClassesTooltip')} placement="top">
+                  <InfoOutlined color="action" fontSize="small" className={classes.labelTooltipIcon} />
+                </Tooltip>
               </div>
-            </CardContent>
-          </Card>
-        </Box>
-      )}
+              <Select
+                multiple
+                value={drugResistanceGraphView}
+                onChange={event => handleChangeDrugsView({ event })}
+                displayEmpty
+                disabled={organism === 'none'}
+                endAdornment={
+                  <Button
+                    variant="outlined"
+                    className={classes.selectButton}
+                    onClick={() => handleChangeDrugsView({ all: true })}
+                    disabled={organism === 'none'}
+                    color={drugResistanceGraphView.length === getDrugs()?.length ? 'error' : 'primary'}
+                  >
+                    {drugResistanceGraphView.length === getDrugs()?.length
+                      ? t('common.clearAll')
+                      : t('common.selectAll')}
+                  </Button>
+                }
+                inputProps={{ className: classes.selectInput }}
+                MenuProps={{
+                  classes: { paper: classes.menuPaper, list: classes.selectMenu },
+                }}
+                renderValue={selected => <div>{`${selected.length} of ${getDrugs()?.length} selected`}</div>}
+              >
+                {getDrugs()?.map((drug, index) => (
+                  <MenuItem key={`drug-resistance-option-${index}`} value={drug}>
+                    <Checkbox checked={drugResistanceGraphView.indexOf(drug) > -1} />
+                    {/* The colour and dash pattern the line will be drawn in. The
+                        list used to be checkboxes and names only, so there was no
+                        way to tell which line belonged to MDR, or to any other
+                        entry, without selecting it and comparing the plot. */}
+                    <svg className={classes.optionLine} viewBox="0 0 24 8" aria-hidden="true">
+                      <line
+                        x1="0"
+                        y1="4"
+                        x2="24"
+                        y2="4"
+                        stroke={getColorForDrug(drug, colourPattern)}
+                        strokeWidth={colourPattern && index % 2 !== 0 ? 3 : 2}
+                        strokeDasharray={colourPattern ? getLineStyleForDrug(drug) : 'solid'}
+                      />
+                    </svg>
+                    <ListItemText
+                      primary={
+                        organismDrugLabel(organism, drug) || drugAcronymsOpposite[drug] || ciproAcronyms[drug] || drug
+                      }
+                    />
+                  </MenuItem>
+                ))}
+              </Select>
+            </div>
+          </CardContent>
+        </Card>
+      </PlottingOptionsPanel>
     </CardContent>
   );
 };

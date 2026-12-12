@@ -45,9 +45,19 @@ Development Environment
         # Database
         MONGODB_URI=mongodb://localhost:27017/amrnet
 
+        # Admin dashboard: signing key for curator sessions.
+        # At least 32 characters. Generate with: openssl rand -base64 48
+        # Unset means nobody can sign in and every admin endpoint answers 503.
+        AMRNET_JWT_SECRET=
+
         # Development settings
-        REACT_APP_API_URL=http://localhost:8080/api/
+        # The client calls the API at a relative ``/api`` path, so no API URL is
+        # configured here. In development the CRA dev server proxies ``/api`` to
+        # the Express port via the ``proxy`` field in ``client/package.json``;
+        # in production the client is served from the same origin as the API.
         ENABLE_DEBUG_LOGS=true
+
+    See ``.env.example`` for the full list, including ``AMRNET_ADMIN_KEY``.
 
     **Start Development Servers:**
 
@@ -75,69 +85,139 @@ Staging Environment
         # Start production server
         NODE_ENV=production npm start
 
-Production Deployment
----------------------
-
-Heroku Deployment
-~~~~~~~~~~~~~~~~~
+Curator Accounts for the Admin Dashboard
+----------------------------------------
 
 .. container:: justify-text
 
-    AMRnet is optimized for Heroku deployment with automatic build processes:
+    The admin dashboard at ``/#/admin`` lets database curators review changes and
+    replace the combined collection, so it is behind a sign-in. Both halves are
+    required: ``AMRNET_JWT_SECRET`` in the server environment, and at least one
+    curator account in MongoDB. With either missing, nobody can sign in — the
+    dashboard fails closed rather than running unprotected.
 
-    **1. Heroku App Setup:**
-
-    .. code-block:: bash
-
-        # Install Heroku CLI and login
-        heroku login
-
-        # Create new app
-        heroku create your-app-name
-
-        # Provision MongoDB (e.g., mLab sandbox or an external managed cluster).
-        # AMRnet production itself runs MongoDB on the same EC2 host as the app;
-        # Heroku is shown here as an alternative hosting path.
-        heroku addons:create mongolab:sandbox
-
-    **2. Environment Configuration:**
+    There is no self-service registration. Accounts are created on the server
+    with ``scripts/seed-curator.js``, which stores a bcrypt hash in
+    ``amrnet_admin.curators``:
 
     .. code-block:: bash
 
-        # Set environment variables
-        heroku config:set NODE_ENV=production
-        heroku config:set MONGODB_URI="your-mongodb-connection-string"
-        heroku config:set REACT_APP_API_URL="https://your-app-name.herokuapp.com/api/"
+        # create an account with a generated password, printed once
+        node scripts/seed-curator.js add --username jbloggs --name "J Bloggs" \
+          --organisms kpneumo --generate
 
-    **3. Deployment:**
+        # create or change one, typing the password at a prompt
+        node scripts/seed-curator.js add --username jbloggs --name "J Bloggs" \
+          --organisms kpneumo
+
+        # who has access, what they curate, and when they last signed in
+        node scripts/seed-curator.js list
+
+        # revoke access without losing the record
+        node scripts/seed-curator.js deactivate --username jbloggs
+
+    Re-running ``add`` for an existing username replaces that curator's
+    password, which is how a forgotten or leaked one is reset. Re-running it
+    without ``--organisms`` keeps the remit they already had.
+
+Who curates what
+~~~~~~~~~~~~~~~~
+
+.. container:: justify-text
+
+    Each curator is responsible for named organisms, and the per-organism admin
+    endpoints enforce it: the person who curates *N. gonorrhoeae* cannot
+    re-import *K. pneumoniae* by calling its endpoint directly. An ``admin``
+    covers every organism, so Louise can step in for any dataset without being
+    named against each one.
+
+    Organism keys: ``styphi``, ``kpneumo``, ``ngono``, ``ecoli``, ``decoli``,
+    ``shige``, ``senterica``, ``sentericaints``, ``saureus``, ``strepneumo``.
 
     .. code-block:: bash
 
-        # Deploy to Heroku
-        git add .
-        git commit -m "Deploy to Heroku"
-        git push heroku main
+        node scripts/seed-curator.js add --username ncouto   --name "Natacha Couto" \
+          --organisms saureus,strepneumo --generate
 
-        # Monitor deployment
-        heroku logs --tail
+        node scripts/seed-curator.js add --username efnyarko --name "Ebenn Foster-Nyarko" \
+          --organisms shige,ecoli,decoli --generate
 
-    **Heroku Configuration Files:**
+        node scripts/seed-curator.js add --username zdyson   --name "Zoe Dyson" \
+          --organisms styphi,senterica,sentericaints --generate
 
-    **Procfile:**
+        node scripts/seed-curator.js add --username kholt    --name "Kat Holt" \
+          --organisms kpneumo --generate
 
-    .. code-block:: text
+        node scripts/seed-curator.js add --username mmaranga --name "Mary Maranga" \
+          --organisms ngono --generate
 
-        web: node server.js
+        node scripts/seed-curator.js add --username lcerdeira --name "Louise Cerdeira" \
+          --role admin --generate
 
-    **package.json (heroku-postbuild script):**
+    Each ``--generate`` prints a password once; send it to that curator over a
+    channel you trust. An account created before remits existed has none, so it
+    cannot act on any organism until it is re-added with ``--organisms``.
 
-    .. code-block:: json
+    Sessions last eight hours and are held in the browser tab, so closing the
+    tab signs the curator out. Changing ``AMRNET_JWT_SECRET`` signs everyone out
+    immediately.
 
-        {
-          "scripts": {
-            "heroku-postbuild": "cd client && npm install && npm run build"
-          }
-        }
+Production Deployment
+---------------------
+
+EC2 Deployment
+~~~~~~~~~~~~~~
+
+.. container:: justify-text
+
+    AMRnet production and development both run on AWS EC2 instances. The
+    application is served by Express from ``/opt/amrnet``, which also serves
+    the compiled React bundle, so there is no separate web tier to deploy.
+
+    **1. Host Layout:**
+
+    - Application root: ``/opt/amrnet``
+    - Credentials: ``/opt/amrnet/.credentials``, ``chmod 600`` (see
+      *Environment Security* below)
+    - Client bundle: ``/opt/amrnet/client/build``, served by ``server.js``
+      together with the SPA fallback, so every client route is answered from
+      ``client/build/index.html``
+
+    **2. Building the Client on the Host:**
+
+    .. code-block:: bash
+
+        cd /opt/amrnet
+        NODE_OPTIONS=--max-old-space-size=3072 npm --prefix client run build
+
+    .. container:: justify-text
+
+        The heap bump is not optional on a small instance: the default limit
+        leaves the CRA build to be killed partway through, which empties
+        ``client/build`` and makes every route fail with ``ENOENT`` on
+        ``index.html`` rather than with a build error.
+
+    **3. Environment Configuration:**
+
+    .. code-block:: bash
+
+        # /opt/amrnet/.env — production
+        NODE_ENV=production
+        MONGODB_URI=mongodb://amrnet_user:password@127.0.0.1:27017/amrnet?authSource=admin
+        AMRNET_JWT_SECRET=<32+ characters; shorter or unset fails the admin API closed>
+
+        # PORT is the port nginx proxies to; server.js falls back to 3000 when unset
+        PORT=3000
+
+    **4. Release Steps:**
+
+    .. container:: justify-text
+
+        The scripts that drive a release live in ``deploy/``, which is
+        gitignored and is not distributed with the repository. Heroku is no
+        longer used: there is no Procfile, no buildpack pin and no
+        ``heroku-postbuild`` hook, and the ``heroku`` git remote has been
+        removed. Push only to ``origin``.
 
 MongoDB on EC2 Configuration
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -163,15 +243,51 @@ MongoDB on EC2 Configuration
         # Production .env (EC2) — loopback only
         MONGODB_URI=mongodb://amrnet_user:password@127.0.0.1:27017/amrnet?authSource=admin
 
-    **3. MongoDB Compass access (developer laptops):**
+    **3. Developer access (laptops, MongoDB Compass):**
 
     .. code-block:: bash
 
-        # Open an SSH tunnel, then point Compass at localhost:27018
-        ssh -L 27018:127.0.0.1:27017 ec2-user@<host>
-        # See deploy/mongo-tunnel.sh for the wrapper script
+        # Leave this running; closing it closes the tunnel.
+        scripts/mongo-tunnel.sh ec2-user@my-host.compute.amazonaws.com
 
-    **3. Production Optimizations:**
+    .. container:: justify-text
+
+        Both servers are bound to loopback on the host, so the tunnel is the
+        only way in. It forwards ``localhost:28017`` to production and
+        ``localhost:28018`` to the development server. Neither is 27017: a
+        laptop usually has its own MongoDB there, and a tunnel that quietly
+        loses to it is worse than one that refuses to start.
+
+    **4. Development data on the same host:**
+
+    .. container:: justify-text
+
+        Development data lives in a *second* mongod on the same instance —
+        its own data directory, its own port, and a capped WiredTiger cache
+        so loading it cannot evict production's working set from memory.
+        ``scripts/mongo-dev-setup.sh`` creates it, and touches nothing
+        belonging to the production server.
+
+        A second server is used rather than prefixed databases inside the
+        production one because the application reads its collection names
+        from ``shared/organismCollections.js``, which carries no prefix: a
+        second server needs no code change, only a different ``MONGODB_URI``.
+
+    .. code-block:: bash
+
+        # On the EC2 instance, not from a laptop — it needs sudo.
+        sudo bash scripts/mongo-dev-setup.sh
+
+    .. code-block:: bash
+
+        # From a laptop, once the tunnel is up: load catalogued collections.
+        # No prefix: the development server uses production's own database
+        # names, which is what lets the application read it unchanged. The
+        # script refuses any server that carries a release history.
+        node --env-file=.env scripts/load-dev.js \
+          --uri mongodb://127.0.0.1:28018 --dry
+
+    **5. Production Optimizations:**
 
     .. code-block:: javascript
 
@@ -561,11 +677,13 @@ Environment Security
 
     .. code-block:: bash
 
-        # Use secure credential management
-        heroku config:set MONGODB_URI="$(cat mongodb_uri.txt)"
+        # Secrets live in a root-owned file on the instance, never in the repo
+        sudo install -m 600 -o root -g root /dev/null /opt/amrnet/.credentials
+        sudoedit /opt/amrnet/.credentials
 
-        # Rotate credentials regularly
-        heroku config:set SESSION_SECRET="$(openssl rand -base64 32)"
+        # Rotate credentials by editing that file, then restarting the app.
+        # Rotating AMRNET_JWT_SECRET signs every curator out immediately.
+        openssl rand -base64 32
 
     **Network Security:**
 
@@ -628,19 +746,21 @@ Troubleshooting
 
 .. code-block:: bash
 
-    # Monitor resource usage
-    heroku ps:exec
+    # Monitor resource usage on the instance
+    ssh ec2-user@<host>
     top
+    free -h
 
     # Check logs for errors
-    heroku logs --tail
+    #   via the process manager configured on the host (see deploy/)
 
 **Memory Issues:**
 
 .. code-block:: bash
 
-    # Increase Heroku dyno size
-    heroku ps:scale web=1:standard-2x
+    # Give the Node process more heap (the CRA build is the usual culprit)
+    NODE_OPTIONS=--max-old-space-size=3072 npm --prefix client run build
 
     # Check memory usage patterns
-    heroku logs --source=heroku.router
+    free -h
+    ps -o pid,rss,command -C node

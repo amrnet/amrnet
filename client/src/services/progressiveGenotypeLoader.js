@@ -61,13 +61,13 @@ class ProgressiveGenotypeLoader {
 
       // Extract pathotype/serotype data
       if (['sentericaints'].includes(organism)) {
-        pathovarSet.add(x.seqsero2);
+        pathovarSet.add(x.Serotype);
       }
       if (['ecoli', 'shige', 'decoli'].includes(organism)) {
         pathovarSet.add(x.Pathovar);
       }
       if (['senterica'].includes(organism)) {
-        pathovarSet.add(x.seqsero2);
+        pathovarSet.add(x.Serotype);
       }
       if (['decoli', 'ecoli', 'shige'].includes(organism)) {
         serotypeSet.add(x.Serotype);

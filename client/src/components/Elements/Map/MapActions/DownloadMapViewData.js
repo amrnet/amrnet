@@ -7,6 +7,7 @@ import {
 } from '../../../../util/convergenceVariablesOptions';
 import { statKeysKP } from '../../../../util/drugClassesRules';
 import { ngonoSusceptibleRule } from '../../../../util/drugs';
+import { genotypeDrugNames } from '../../../Dashboard/filters';
 
 export const DownloadMapViewData = ({ value }) => {
   const mapData = useAppSelector(state => state.map.mapData);
@@ -84,6 +85,8 @@ export const DownloadMapViewData = ({ value }) => {
     const isPathotypeLikeView = ['Serotype prevalence', 'Pathotype prevalence'].includes(mapView);
     const isOPrevLikeView = mapView === 'O prevalence';
     const isOHPrevLikeView = mapView === 'H prevalence';
+    const isLincodeView = mapView === 'Lincode prevalence';
+    const isLinCodeFullView = mapView === 'LIN code prevalence';
     // const isGenotypeLikeView = [
     //   'Genotype prevalence',
     //   'ST prevalence',
@@ -137,7 +140,11 @@ export const DownloadMapViewData = ({ value }) => {
                 ? stats.O_PREV
                 : isOHPrevLikeView
                   ? stats.OH_PREV
-                  : stats.GENOTYPE;
+                  : isLincodeView
+                    ? stats.LINCODE_NUM
+                    : isLinCodeFullView
+                      ? stats.LINCODE_FULL
+                      : stats.GENOTYPE;
         const items = data?.items || [];
         const sum = data?.sum || 0;
         const foundGenotypes = items.map(x => x.name);
@@ -581,15 +588,11 @@ export const DownloadMapViewData = ({ value }) => {
     }
     if (Array.isArray(mapRegionData) && mapRegionData.length > 0) {
       const HeaderList = ['Region', 'Country', 'Name']; // Initial headers
-      const allDrugs = new Set(); // Store unique drug names
-      // Extract drug names dynamically from all items
-      mapRegionData.forEach(item => {
-        if (item.stats && item.stats[COMPARISON] && item.stats[COMPARISON].items) {
-          Object.values(item.stats[COMPARISON].items).forEach(obj => {
-            Object.keys(obj.drugs).forEach(drugName => allDrugs.add(drugName));
-          });
-        }
-      });
+      // The header is every drug the stats are built for, not every drug some
+      // entry happens to carry: an entry omits a drug that scored zero, so
+      // reading the keys back off the entries would drop the column for any
+      // drug absent from the whole region rather than report it as zero.
+      const allDrugs = new Set(genotypeDrugNames(organism));
       const sortedDrugs = Array.from(allDrugs).sort((a, b) => {
         if (a === 'Pansusceptible') return 1; // always move 'Pansusceptible' down
         if (b === 'Pansusceptible') return -1; // always move 'Pansusceptible' down

@@ -6,15 +6,61 @@ import LZString from 'lz-string';
 import path, { dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { promisify } from 'util';
-import CombinedModel from '../models/combined.js';
+import connectDB from '../config/db.js';
+import { requireCurator, requireOrganismCurator } from '../middleware/curatorAuth.js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const URI = process.env.MONGODB_URI;
+
+/**
+ * Where the record editor's single combined collection lives.
+ *
+ * This predates AMRnet giving each organism its own database. It used to be
+ * reached through a Mongoose model, but nothing in the application calls
+ * mongoose.connect() any more — that went when config/db.js was rewritten
+ * around the native driver — so every query against it buffered for ten
+ * seconds and then failed. These two routes now use the same client as the
+ * rest of the server.
+ *
+ * The database is the one in MONGODB_URI, which is what Mongoose would have
+ * used; `test` is Mongoose's own fallback when the URI names none.
+ */
+const COMBINED_COLLECTION = 'combinedmodels';
+
+/**
+ * The combined collection, or null when it does not exist.
+ *
+ * The distinction matters more than it looks. An absent collection and an
+ * empty one are indistinguishable to find(), and checkForChanges treats an
+ * empty result as "every record was deleted" — which would rewrite the
+ * snapshot in previousDatabases.txt with nothing and log thousands of
+ * deletions that never happened. So the routes below ask first, and refuse
+ * rather than guess.
+ *
+ * @returns {Promise<import('mongodb').Collection|null>} The collection, or null.
+ */
+async function combinedCollection() {
+  const client = await connectDB();
+  const db = client.db();
+  const existing = await db.listCollections({ name: COMBINED_COLLECTION }).toArray();
+  return existing.length > 0 ? db.collection(COMBINED_COLLECTION) : null;
+}
+
+/** What both routes say when the collection is not there. */
+const MISSING_COLLECTION = {
+  Status:
+    `The '${COMBINED_COLLECTION}' collection does not exist in this database. ` +
+    'The record editor reads a single combined collection, which predates each organism having its own. ' +
+    'Nothing has been changed.',
+};
 
 const execFile = promisify(execFileCallback);
 const router = express.Router();
 
-// Upload data from admin page to MongoDB
-router.post('/upload/admin', (req, res) => {
+// Upload data from admin page to MongoDB.
+// This drops the combined collection and rewrites it from the request body, so
+// it is gated on a curator session rather than reachable by anyone who knows
+// the URL.
+router.post('/upload/admin', requireCurator, async (req, res) => {
   const path = './assets/database/lastClean.txt';
 
   if (req.body.current === 1) {
@@ -30,38 +76,49 @@ router.post('/upload/admin', (req, res) => {
   aux.data = [...aux.data, ...array];
   fs.writeFileSync(path, JSON.stringify(aux));
 
-  if (req.body.current === req.body.parts) {
-    CombinedModel.countDocuments(function (err, count) {
-      if (err) {
-        return res.json({ Status: `Error! ${err}` });
-      }
-      if (count > 0) {
-        CombinedModel.collection.drop();
-      }
-      CombinedModel.insertMany(aux.data, error => {
-        if (error) return res.json({ Status: `Error! ${error}` });
-        res.json({ Status: 'Uploaded' });
-      });
-    });
-  } else {
-    res.json('');
+  if (req.body.current !== req.body.parts) {
+    return res.json('');
+  }
+
+  // Mongoose 8 removed callback APIs, so the previous countDocuments(cb) /
+  // insertMany(cb) here threw before it ever reached the database — after
+  // this handler had already appended the upload to lastClean.txt. The upload
+  // looked like it had been accepted and went nowhere.
+  try {
+    const collection = await combinedCollection();
+    if (collection === null) {
+      return res.status(409).json(MISSING_COLLECTION);
+    }
+    if (aux.data.length === 0) {
+      return res.status(409).json({ Status: 'Nothing to upload: the assembled payload is empty.' });
+    }
+    await collection.deleteMany({});
+    await collection.insertMany(aux.data);
+    return res.json({ Status: 'Uploaded' });
+  } catch (error) {
+    console.error('upload/admin failed:', error.message);
+    return res.status(500).json({ Status: `Error! ${error.message}` });
   }
 });
 
 // Check if there were any changes made directly in the MongoDB and update current data from the admin page
-router.get('/checkForChanges', async (req, res) => {
-  let response = [];
+router.get('/checkForChanges', requireCurator, async (req, res) => {
+  const combined = await combinedCollection();
+  if (combined === null) {
+    return res.status(409).json(MISSING_COLLECTION);
+  }
 
-  response = await CombinedModel.find().then(async comb => {
-    let send_comb = [];
-    for (let data of comb) {
-      let aux_data = JSON.parse(JSON.stringify(data));
-      delete aux_data['_id'];
-      delete aux_data['__v'];
-      send_comb.push(aux_data);
-    }
-    return send_comb;
-  });
+  const response = (await combined.find({}).toArray()).map(({ _id, __v, ...rest }) => rest);
+
+  // Refuse rather than diff against nothing. An empty live collection would
+  // otherwise read as "every record was deleted": the snapshot below holds
+  // thousands of records, and the else branch would log all of them as
+  // deletions and then overwrite the snapshot with an empty object.
+  if (response.length === 0) {
+    return res.status(409).json({
+      Status: `The '${COMBINED_COLLECTION}' collection is empty. Nothing has been changed.`,
+    });
+  }
 
   const path = './assets/database/previousDatabases.txt';
   const text = fs.readFileSync(path, 'utf-8');
@@ -111,7 +168,7 @@ router.get('/checkForChanges', async (req, res) => {
 });
 
 // Get last date that the MongoDB was updated
-router.get('/lastUpdated', (req, res) => {
+router.get('/lastUpdated', requireCurator, (req, res) => {
   const path = './assets/database/previousDatabases.txt';
 
   const text = fs.readFileSync(path, 'utf-8');
@@ -120,7 +177,7 @@ router.get('/lastUpdated', (req, res) => {
 });
 
 // Delete specific change from the admin page
-router.post('/deleteChange', (req, res) => {
+router.post('/deleteChange', requireCurator, (req, res) => {
   const path = './assets/database/previousDatabases.txt';
   const id = req.body.id;
 
@@ -171,7 +228,10 @@ const importOrganismJsonFiles = async (organism, folderPath) => {
 };
 
 Object.entries(importRouteConfig).forEach(([organism, folderPath]) => {
-  router.get(`/import/${organism}`, async (req, res) => {
+  // Scoped to the curator responsible for this organism, not to any signed-in
+  // curator: these routes rewrite one organism's collections, and the roster
+  // assigns each dataset to a named person.
+  router.get(`/import/${organism}`, requireOrganismCurator(organism), async (req, res) => {
     try {
       await importOrganismJsonFiles(organism, folderPath);
       console.log('All data imported successfully');

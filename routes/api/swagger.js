@@ -12,6 +12,7 @@ const swaggerDocument = {
 
 AMRnet is a global genomic surveillance platform for antimicrobial resistance (AMR) tracking.
 This API provides programmatic access to AMR genomic data across multiple bacterial pathogens.
+Refer to the [documentation](https://amrnet.readthedocs.io/en/latest/data.html) for detailed instructions on how to use the API.
 
 ### Supported Organisms
 - **styphi** — *Salmonella* Typhi

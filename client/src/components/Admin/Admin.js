@@ -10,8 +10,12 @@ import {
   Search,
 } from '@mui/icons-material';
 import {
+  Alert,
   Box,
+  Card,
+  CardContent,
   Checkbox,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -23,12 +27,10 @@ import {
   MenuItem,
   Select,
   TextField,
-  Toolbar,
   Tooltip,
   Typography,
 } from '@mui/material';
 import Button from '@mui/material/Button';
-import Paper from '@mui/material/Paper';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -42,19 +44,16 @@ import LZString from 'lz-string';
 import PropTypes from 'prop-types';
 import React, { useEffect, useState } from 'react';
 import { Circles } from 'react-loader-spinner';
-import { API_ENDPOINT } from '../../constants';
-import './index.css';
+import { Link } from 'react-router-dom';
+import { curatorAuthConfig, isAuthError } from '../../services/curatorAuth';
 import {
-  ColorButton,
-  ColorButton3,
-  ColorButton4,
-  ColorButton5,
   CustomCircularProgress,
   CustomTableContainer,
   CustomTableSortLabel,
   StyledHeaderCell,
   useStyles,
 } from './materialUI';
+import { useCurator } from './RequireCurator';
 
 function createData(id, date, changes) {
   return { id, date, changes };
@@ -62,6 +61,22 @@ function createData(id, date, changes) {
 
 export const AdminPage = () => {
   const classes = useStyles();
+  const { curator, signOut } = useCurator();
+
+  // Every admin endpoint is gated server-side, so a token that has expired or
+  // been revoked mid-session shows up as a 401 on an ordinary request. Drop
+  // the session when that happens, which sends the curator back to sign-in
+  // instead of leaving a dashboard whose every action fails.
+  const handleAuthFailure = React.useCallback(
+    error => {
+      if (isAuthError(error)) {
+        signOut();
+        return true;
+      }
+      return false;
+    },
+    [signOut],
+  );
 
   const [rows, setRows] = useState([]);
   const [data, setData] = useState([]);
@@ -240,10 +255,13 @@ export const AdminPage = () => {
   // Delete chosen change
   async function deleteChange() {
     axios
-      .post(`${API_ENDPOINT}mongo/deleteChange`, { id: currentChange - 1 })
+      .post('/api/mongo/deleteChange', { id: currentChange - 1 }, curatorAuthConfig())
       .then(res => {
         getChangeData(res.data);
         setCurrentData(0);
+      })
+      .catch(error => {
+        handleAuthFailure(error);
       })
       .finally(() => {
         setOpen8(false);
@@ -255,7 +273,7 @@ export const AdminPage = () => {
     setStartProgress(true);
     setLoading(true);
     return await axios
-      .get(`${API_ENDPOINT}mongo/checkForChanges`)
+      .get('/api/mongo/checkForChanges', curatorAuthConfig())
       .then(async res => {
         if (res.data.Status === 'Changes') {
           await resetChanges();
@@ -271,7 +289,10 @@ export const AdminPage = () => {
           return false;
         }
       })
-      .catch(_error => {
+      .catch(error => {
+        if (handleAuthFailure(error)) {
+          return false;
+        }
         if (showPopup) {
           handleCheckChanges('Could not check for changes. Try again later.');
         }
@@ -413,15 +434,19 @@ export const AdminPage = () => {
         parts.push([data.slice(index * 1500, index * 1500 + 1500)]);
       }
       axios
-        .post(`${API_ENDPOINT}mongo/upload/admin`, {
-          data: LZString.compress(JSON.stringify(parts[parts.length - 1])),
-          parts: times,
-          current: index + 1,
-        })
+        .post(
+          '/api/mongo/upload/admin',
+          {
+            data: LZString.compress(JSON.stringify(parts[parts.length - 1])),
+            parts: times,
+            current: index + 1,
+          },
+          curatorAuthConfig(),
+        )
         .then(res => {
           if (res.data !== '' && res.data.Status === 'Uploaded') {
             axios
-              .get(`${API_ENDPOINT}mongo/download`)
+              .get('/api/mongo/download')
               .then(async () => {
                 await checkChanges();
                 setResultMessage('Upload and download completed!');
@@ -437,10 +462,13 @@ export const AdminPage = () => {
               });
           }
         })
-        .catch(() => {
+        .catch(error => {
           setStartProgress(false);
           setLoading(false);
           setOpen4(false);
+          if (handleAuthFailure(error)) {
+            return;
+          }
           setResultMessage('Something went wrong with the upload, please try again later!');
           setOpen5(true);
         });
@@ -459,36 +487,45 @@ export const AdminPage = () => {
 
   // Main function to get data for all the admin page
   async function getData() {
-    await axios.get(`${API_ENDPOINT}file/databaseLog`).then(res => {
-      const data = res.data;
+    await axios
+      .get('/api/file/databaseLog', curatorAuthConfig())
+      .then(res => {
+        const data = res.data;
 
-      getChangeData(data);
+        getChangeData(data);
 
-      const aux2 = Object.values(data[data.length - 1].data);
-      const aux4 = {};
-      const aux5 = {};
+        const aux2 = Object.values(data[data.length - 1].data);
+        const aux4 = {};
+        const aux5 = {};
 
-      Object.keys(aux2[0]).forEach(key => {
-        if (!exceptions.includes(key)) {
-          aux4[key] = '';
-          aux5[key] = [];
-          const options = aux2.map(value => value[key]);
-          options.forEach(x => {
-            if (!aux5[key].includes(x)) {
-              aux5[key].push(x);
-            }
-          });
-          aux5[key].sort();
+        Object.keys(aux2[0]).forEach(key => {
+          if (!exceptions.includes(key)) {
+            aux4[key] = '';
+            aux5[key] = [];
+            const options = aux2.map(value => value[key]);
+            options.forEach(x => {
+              if (!aux5[key].includes(x)) {
+                aux5[key].push(x);
+              }
+            });
+            aux5[key].sort();
+          }
+        });
+
+        setData(aux2);
+        setFilters(aux4);
+        setFilterOptions(aux5);
+        setFilteredData(JSON.parse(JSON.stringify(aux2)));
+        setOriginalData(JSON.parse(JSON.stringify(aux2)));
+        setTableKeys(Object.keys(aux2[0]));
+      })
+      .catch(error => {
+        if (handleAuthFailure(error)) {
+          return;
         }
+        setResultMessage('Could not load the database log. Please try again later.');
+        setOpen5(true);
       });
-
-      setData(aux2);
-      setFilters(aux4);
-      setFilterOptions(aux5);
-      setFilteredData(JSON.parse(JSON.stringify(aux2)));
-      setOriginalData(JSON.parse(JSON.stringify(aux2)));
-      setTableKeys(Object.keys(aux2[0]));
-    });
   }
 
   // Check for changes when admin page is opened and get data
@@ -535,83 +572,71 @@ export const AdminPage = () => {
     }
   }, [search, data, filters, exceptions]);
 
-  // Component table toolbar (Above table header)
+  // Component table toolbar (Above table header), which doubles as the header
+  // of the card the data table sits in.
   const EnhancedTableToolbar = props => {
     const { numSelected } = props;
 
     return (
-      <Toolbar className={classes.toolbar}>
-        {numSelected > 0 ? (
-          <Typography
-            sx={{ flex: '1 1 100%' }}
-            color="inherit"
-            variant="subtitle1"
-            component="div"
-            className={classes.currentData}
-          >
-            {numSelected} selected
+      <Box className={classes.cardHeader}>
+        <Box className={classes.toolbarMeta}>
+          <Typography variant="h5" component="h2" id="tableTitle">
+            Records
           </Typography>
-        ) : (
-          <Typography
-            sx={{ flex: '1 1 100%' }}
-            variant="h6"
-            id="tableTitle"
-            component="div"
-            className={classes.currentData}
-          >
-            <b>DATA ID:</b> {currentData}
-          </Typography>
-        )}
+          {numSelected > 0 ? (
+            <Chip color="primary" label={`${numSelected} selected`} />
+          ) : (
+            <Chip variant="outlined" label={`${filteredData.length.toLocaleString('en-GB')} rows`} />
+          )}
+        </Box>
 
-        <TextField
-          className={classes.searchInputWrapper}
-          placeholder="Search and press enter..."
-          variant="outlined"
-          defaultValue={search}
-          InputProps={{
-            className: classes.searchInput,
-            id: 'search-input',
-            startAdornment: (
-              <InputAdornment position="start">
-                <Search />
-              </InputAdornment>
-            ),
-            endAdornment: (
-              <InputAdornment position="end">
-                <IconButton
-                  onClick={() => {
-                    document.getElementById('search-input').value = '';
-                    setSearch('');
-                    setPage(0);
-                  }}
-                  edge="end"
-                >
-                  <Close />
-                </IconButton>
-              </InputAdornment>
-            ),
-            onKeyDown: event => {
-              if (event.key === 'Enter') {
-                const value = document.getElementById('search-input').value;
-                setSearch(value);
-                setPage(0);
-              }
-            },
-          }}
-        />
+        <Box className={classes.toolbarMeta}>
+          <TextField
+            className={classes.searchInputWrapper}
+            placeholder="Search and press enter..."
+            variant="outlined"
+            defaultValue={search}
+            InputProps={{
+              className: classes.searchInput,
+              id: 'search-input',
+              startAdornment: (
+                <InputAdornment position="start">
+                  <Search />
+                </InputAdornment>
+              ),
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton
+                    onClick={() => {
+                      document.getElementById('search-input').value = '';
+                      setSearch('');
+                      setPage(0);
+                    }}
+                    edge="end"
+                  >
+                    <Close />
+                  </IconButton>
+                </InputAdornment>
+              ),
+              onKeyDown: event => {
+                if (event.key === 'Enter') {
+                  const value = document.getElementById('search-input').value;
+                  setSearch(value);
+                  setPage(0);
+                }
+              },
+            }}
+          />
 
-        {numSelected > 0 ? (
-          <Tooltip title="Delete">
-            <IconButton onClick={() => setOpen6(true)}>
-              {/* <FontAwesomeIcon
-                icon={faTrashAlt}
-                className={classes.deleteSelected}
-              /> */}
-              <DeleteOutline />
-            </IconButton>
-          </Tooltip>
-        ) : null}
-      </Toolbar>
+          {numSelected > 0 ? (
+            <Tooltip title="Delete">
+              <IconButton onClick={() => setOpen6(true)}>
+                <DeleteOutline />
+              </IconButton>
+            </Tooltip>
+          ) : null}
+        </Box>
+      </Box>
     );
   };
 
@@ -626,15 +651,14 @@ export const AdminPage = () => {
       data.length > 0 && (
         <TableHead>
           <TableRow>
-            <TableCell padding="checkbox" className={classes.checkboxCell}>
+            <StyledHeaderCell padding="checkbox" className={classes.checkboxCell}>
               <Checkbox
                 color="primary"
                 indeterminate={numSelected > 0 && numSelected < rowCount}
                 checked={rowCount > 0 && numSelected === rowCount}
                 onChange={onSelectAllClick}
-                className={classes.checkbox}
               />
-            </TableCell>
+            </StyledHeaderCell>
             {tableKeys.map(headCell => (
               <StyledHeaderCell
                 key={headCell + 'table'}
@@ -680,9 +704,7 @@ export const AdminPage = () => {
                 </CustomTableSortLabel>
               </StyledHeaderCell>
             ))}
-            <TableCell className={classes.stickyHeaderCell}>
-              <div className="actions">ACTIONS</div>
-            </TableCell>
+            <StyledHeaderCell className={classes.stickyHeaderCell}>Actions</StyledHeaderCell>
           </TableRow>
         </TableHead>
       )
@@ -716,7 +738,7 @@ export const AdminPage = () => {
     };
 
     return (
-      <Box sx={{ flexShrink: 0, ml: 2.5 }} className={classes.box}>
+      <Box sx={{ flexShrink: 0, ml: 2.5 }} className={classes.paginationNav}>
         <IconButton onClick={handleFirstPageButtonClick} disabled={page === 0} aria-label="first page">
           {theme.direction === 'rtl' ? <LastPage /> : <FirstPage />}
         </IconButton>
@@ -751,268 +773,285 @@ export const AdminPage = () => {
   const isSelected = name => selected.indexOf(name) !== -1;
 
   return (
-    <div className="mainDiv">
-      <div className="mainDiv-padding">
-        <div className="titleActions">
-          <div className="titleButtonRow">
-            <h2 className="title">MongoDB Admin Page</h2>
-          </div>
-          <div className="tooltipSubmitRow">
-            <ColorButton5
+    <>
+      <Box className={classes.pageWide}>
+        <Box className={classes.pageHeader}>
+          <Box>
+            {/* This page is reached from the curation dashboard, so it needs a
+                way back: without it the only route out is editing the URL. */}
+            <Button
+              component={Link}
+              to="/admin"
+              variant="text"
+              size="small"
+              startIcon={<KeyboardArrowLeft />}
+              className={classes.backButton}
+            >
+              Curation
+            </Button>
+            <Typography variant="h4" component="h1">
+              Record editor
+            </Typography>
+            {curator && (
+              <Tooltip title={curator.scope ? `Curates: ${curator.scope}` : ''} placement="bottom-start">
+                <Typography className={classes.statMeta}>
+                  Signed in as <b>{curator.name || curator.username}</b>
+                </Typography>
+              </Tooltip>
+            )}
+          </Box>
+          <Box className={classes.headerActions}>
+            <Button onClick={signOut}>Sign out</Button>
+            <Button
               onClick={() => {
                 setOpen7(true);
               }}
               variant="outlined"
-              size="small"
-              className={classes.checkChangesButton}
+              className={classes.secondaryButton}
             >
               Refresh
-            </ColorButton5>
-            <Tooltip
-              title={
-                <div className="tooltipTitle">
-                  Changes are only saved by pressing the <b className="boldTooltipText">SUBMIT CHANGES</b> button
-                </div>
-              }
-              placement="left"
-            >
-              <IconButton>
-                {/* <FontAwesomeIcon icon={faInfoCircle} /> */}
-                <Info />
-              </IconButton>
-            </Tooltip>
-            <ColorButton4
+            </Button>
+            <Button
               onClick={() => {
                 handleUpload();
               }}
-              variant="outlined"
-              size="small"
-              className={classes.uploadButton}
+              variant="contained"
+              className={classes.primaryButton}
             >
               Submit changes
-            </ColorButton4>
-          </div>
-        </div>
-        <TableContainer component={Paper} className={classes.changesTable}>
-          <Table stickyHeader size="small" aria-label="a dense table">
-            <TableHead>
-              <TableRow>
-                <StyledHeaderCell>ID</StyledHeaderCell>
-                <StyledHeaderCell>Date</StyledHeaderCell>
-                <StyledHeaderCell align="left">Changes</StyledHeaderCell>
-                <StyledHeaderCell className={classes.actionsHeaderCell} align="left">
-                  Actions
-                </StyledHeaderCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              <TableRow key={'00changes'} className={currentData === 0 ? classes.cellON : classes.off}>
-                <TableCell align="left">{0}</TableCell>
-                <TableCell align="left"></TableCell>
-                <TableCell align="left" width="70%">
-                  {'CURRENT DATA'}
-                </TableCell>
-                <TableCell align="left" className={classes.actionsCell}>
-                  <div className="tableActions">
-                    <ColorButton
-                      onClick={() => changeView(0)}
-                      variant="outlined"
-                      size="small"
-                      className={classes.viewButton}
+            </Button>
+          </Box>
+        </Box>
+
+        {/* The same warning the old layout hid behind an info icon next to the
+            buttons. It is the one thing a curator has to know on this page, so
+            it is stated where the dashboard states its own status note. */}
+        <Alert severity="info" icon={<Info />} className={classes.statusNote}>
+          Nothing on this page reaches the database until you press <b>Submit changes</b>. Loading an earlier change
+          set, editing a row, adding one and deleting one all happen in this page first, so anything not submitted can
+          be undone with <b>Reset changes</b>.
+        </Alert>
+
+        <Card className={classes.card}>
+          <CardContent className={classes.cardBody}>
+            <Box className={classes.cardHeader}>
+              <Typography variant="h5" component="h2">
+                Change history
+              </Typography>
+              <Chip variant="outlined" label={`Loaded: data ID ${currentData}`} />
+            </Box>
+            <TableContainer className={classes.changesTable}>
+              <Table stickyHeader size="small" aria-label="change history">
+                <TableHead>
+                  <TableRow>
+                    <StyledHeaderCell>ID</StyledHeaderCell>
+                    <StyledHeaderCell>Date</StyledHeaderCell>
+                    <StyledHeaderCell align="left">Changes</StyledHeaderCell>
+                    <StyledHeaderCell className={classes.actionsHeaderCell} align="left">
+                      Actions
+                    </StyledHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  <TableRow key={'00changes'} className={currentData === 0 ? classes.cellON : classes.off}>
+                    <TableCell align="left">{0}</TableCell>
+                    <TableCell align="left"></TableCell>
+                    <TableCell align="left" width="70%">
+                      {'Current data'}
+                    </TableCell>
+                    <TableCell align="left" className={classes.actionsCell}>
+                      <Box className={classes.tableActions}>
+                        <Button
+                          onClick={() => changeView(0)}
+                          variant="outlined"
+                          size="small"
+                          className={classes.viewButton}
+                        >
+                          Load
+                        </Button>
+                      </Box>
+                    </TableCell>
+                  </TableRow>
+                  {rows.map((row, r) => (
+                    <TableRow
+                      key={row.id + 'changes'}
+                      className={row.id === currentData ? classes.cellON : classes.off}
                     >
-                      Load
-                    </ColorButton>
-                  </div>
-                </TableCell>
-              </TableRow>
-              {rows.map((row, r) => (
-                <TableRow key={row.id + 'changes'} className={row.id === currentData ? classes.cellON : classes.off}>
-                  <TableCell align="left">{row.id}</TableCell>
-                  <TableCell align="left">{row.date}</TableCell>
-                  <TableCell align="left" width="70%">
-                    {betterChanges(row.changes).map((text, t) => (
-                      <div key={`${r}${t}change`} className="changesText">
-                        <div>{text[0]}</div>
-                        &nbsp;{'entries with name:'}&nbsp;
-                        {text[0] !== 'UPDATED' ? (
-                          <div>{text[1]}</div>
-                        ) : (
-                          <div>
-                            {Object.values(text[1]).map((x, i) => (
-                              <div key={x + i}>{x}</div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </TableCell>
-                  <TableCell align="left" className={classes.actionsCell}>
-                    <div className="tableActions">
-                      <ColorButton
-                        onClick={() => changeView(row.id)}
-                        variant="outlined"
-                        size="small"
-                        className={classes.viewButton}
-                      >
-                        Load
-                      </ColorButton>
-                      <IconButton
-                        aria-label="deleteChange"
-                        size="small"
-                        className={classes.deleteChangeButton}
-                        onClick={() => handleDeleteChange(row.id)}
-                      >
-                        {/* <FontAwesomeIcon icon={faTrashAlt} /> */}
-                        <DeleteOutline />
-                      </IconButton>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-        <div className="addButton">
-          <ColorButton4
-            onClick={() => {
-              handleUpload();
-            }}
-            variant="outlined"
-            size="small"
-            className={classes.uploadButton}
-          >
-            Submit changes
-          </ColorButton4>
-          <ColorButton3
-            onClick={() => {
-              resetChanges();
-            }}
-            variant="outlined"
-            size="small"
-            className={classes.resetButton}
-          >
-            Reset changes
-          </ColorButton3>
-          <ColorButton3
-            onClick={() => {
-              setOpen3(true);
-            }}
-            variant="outlined"
-            size="small"
-            className={classes.uploadButton}
-          >
-            Add new entry
-          </ColorButton3>
-        </div>
-        <Paper className={classes.tablePadding}>
-          <EnhancedTableToolbar numSelected={selected.length} />
-          <CustomTableContainer>
-            <Table stickyHeader size="small" aria-label="a dense table">
-              <EnhancedTableHead
-                numSelected={selected.length}
-                classes={classes}
-                order={order}
-                orderBy={orderBy}
-                onRequestSort={handleRequestSort}
-                onSelectAllClick={handleSelectAllClick}
-                rowCount={filteredData.length}
-              />
-              <TableBody>
-                {stableSort(filteredData, getComparator(order, orderBy))
-                  .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-                  .map((row, index) => {
-                    const isItemSelected = isSelected(row.NAME);
-                    return (
-                      <TableRow
-                        key={row.NAME + index}
-                        className={classes.dataRow}
-                        role="checkbox"
-                        hover
-                        aria-checked={isItemSelected}
-                        selected={isItemSelected}
-                        classes={{
-                          selected: classes.tableRowSelected,
-                          root: classes.tableRowRoot,
-                        }}
-                      >
-                        <TableCell padding="checkbox">
-                          <Checkbox color="primary" checked={isItemSelected} onClick={() => handleClick(row.NAME)} />
-                        </TableCell>
-                        {Object.values(row).map(cell => (
-                          <TableCell key={Math.random() + 'cell'} align="center">
-                            {cell}
-                          </TableCell>
+                      <TableCell align="left">{row.id}</TableCell>
+                      <TableCell align="left">{row.date}</TableCell>
+                      <TableCell align="left" width="70%">
+                        {betterChanges(row.changes).map((text, t) => (
+                          <Box key={`${r}${t}change`} className={classes.changesText}>
+                            <div className={classes.changeKind}>{text[0]}</div>
+                            &nbsp;{'entries with name:'}&nbsp;
+                            {text[0] !== 'UPDATED' ? (
+                              <div>{text[1]}</div>
+                            ) : (
+                              <div>
+                                {Object.values(text[1]).map((x, i) => (
+                                  <div key={x + i}>{x}</div>
+                                ))}
+                              </div>
+                            )}
+                          </Box>
                         ))}
-                        <TableCell align="center" className={classes.stickyCell}>
-                          <div className="tableActions">
-                            <IconButton
-                              aria-label="edit"
-                              size="small"
-                              onClick={() => handleEdit(JSON.parse(JSON.stringify(row)))}
-                            >
-                              {/* <FontAwesomeIcon
-                                icon={faEdit}
-                                className="editIcon"
-                              /> */}
-                              <Edit />
-                            </IconButton>
-                            <IconButton
-                              aria-label="delete"
-                              size="small"
-                              onClick={() => handleDelete(JSON.parse(JSON.stringify(row)))}
-                            >
-                              {/* <FontAwesomeIcon
-                                icon={faTrashAlt}
-                                className="trashIcon"
-                              /> */}
-                              <DeleteOutline />
-                            </IconButton>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-              </TableBody>
-            </Table>
-          </CustomTableContainer>
-          <div className="pagination">
-            <Typography className={classes.choosePage} variant="body2">
-              Choose Page:{' '}
-            </Typography>
-            {filteredData.length > 0 && (
-              <Select
-                value={page}
-                onChange={event => {
-                  setPage(event.target.value);
+                      </TableCell>
+                      <TableCell align="left" className={classes.actionsCell}>
+                        <Box className={classes.tableActions}>
+                          <Button
+                            onClick={() => changeView(row.id)}
+                            variant="outlined"
+                            size="small"
+                            className={classes.viewButton}
+                          >
+                            Load
+                          </Button>
+                          <IconButton aria-label="deleteChange" size="small" onClick={() => handleDeleteChange(row.id)}>
+                            <DeleteOutline />
+                          </IconButton>
+                        </Box>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+            <Box className={classes.actions}>
+              <Button
+                onClick={() => {
+                  handleUpload();
                 }}
-                className={classes.select}
-                disableUnderline
+                variant="contained"
+                className={classes.primaryButton}
               >
-                {[...Array(NumberOfPages())].map((x, i) => (
-                  <MenuItem key={x + 'nPage'} value={i}>
-                    {i}
-                  </MenuItem>
-                ))}
-              </Select>
-            )}
-            <TablePagination
-              rowsPerPageOptions={[10, 25, 50, 100]}
-              component="div"
-              count={filteredData.length}
-              rowsPerPage={rowsPerPage}
-              page={page}
-              onPageChange={handleChangePage}
-              onRowsPerPageChange={handleChangeRowsPerPage}
-              ActionsComponent={TablePaginationActions}
-            />
-          </div>
-        </Paper>
-      </div>
+                Submit changes
+              </Button>
+              <Button
+                onClick={() => {
+                  resetChanges();
+                }}
+                variant="outlined"
+                className={classes.secondaryButton}
+              >
+                Reset changes
+              </Button>
+              <Button
+                onClick={() => {
+                  setOpen3(true);
+                }}
+                variant="outlined"
+                className={classes.secondaryButton}
+              >
+                Add new entry
+              </Button>
+            </Box>
+          </CardContent>
+        </Card>
+
+        <Card className={classes.card}>
+          <CardContent className={classes.cardBody}>
+            <EnhancedTableToolbar numSelected={selected.length} />
+            <CustomTableContainer className={classes.dataTable}>
+              <Table stickyHeader size="small" aria-label="records">
+                <EnhancedTableHead
+                  numSelected={selected.length}
+                  classes={classes}
+                  order={order}
+                  orderBy={orderBy}
+                  onRequestSort={handleRequestSort}
+                  onSelectAllClick={handleSelectAllClick}
+                  rowCount={filteredData.length}
+                />
+                <TableBody>
+                  {stableSort(filteredData, getComparator(order, orderBy))
+                    .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
+                    .map((row, index) => {
+                      const isItemSelected = isSelected(row.NAME);
+                      return (
+                        <TableRow
+                          key={row.NAME + index}
+                          className={classes.dataRow}
+                          role="checkbox"
+                          hover
+                          aria-checked={isItemSelected}
+                          selected={isItemSelected}
+                          classes={{
+                            selected: classes.tableRowSelected,
+                            root: classes.tableRowRoot,
+                          }}
+                        >
+                          <TableCell padding="checkbox">
+                            <Checkbox color="primary" checked={isItemSelected} onClick={() => handleClick(row.NAME)} />
+                          </TableCell>
+                          {Object.values(row).map(cell => (
+                            <TableCell key={Math.random() + 'cell'} align="center">
+                              {cell}
+                            </TableCell>
+                          ))}
+                          <TableCell align="center" className={classes.stickyCell}>
+                            <Box className={classes.tableActions}>
+                              <IconButton
+                                aria-label="edit"
+                                size="small"
+                                color="primary"
+                                onClick={() => handleEdit(JSON.parse(JSON.stringify(row)))}
+                              >
+                                <Edit />
+                              </IconButton>
+                              <IconButton
+                                aria-label="delete"
+                                size="small"
+                                onClick={() => handleDelete(JSON.parse(JSON.stringify(row)))}
+                              >
+                                <DeleteOutline />
+                              </IconButton>
+                            </Box>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                </TableBody>
+              </Table>
+            </CustomTableContainer>
+            <Box className={classes.pagination}>
+              <Typography className={classes.choosePage} variant="body2">
+                Choose page:
+              </Typography>
+              {filteredData.length > 0 && (
+                <Select
+                  value={page}
+                  onChange={event => {
+                    setPage(event.target.value);
+                  }}
+                  className={classes.select}
+                  disableUnderline
+                >
+                  {[...Array(NumberOfPages())].map((x, i) => (
+                    <MenuItem key={x + 'nPage'} value={i}>
+                      {i}
+                    </MenuItem>
+                  ))}
+                </Select>
+              )}
+              <TablePagination
+                rowsPerPageOptions={[10, 25, 50, 100]}
+                component="div"
+                count={filteredData.length}
+                rowsPerPage={rowsPerPage}
+                page={page}
+                onPageChange={handleChangePage}
+                onRowsPerPageChange={handleChangeRowsPerPage}
+                ActionsComponent={TablePaginationActions}
+              />
+            </Box>
+          </CardContent>
+        </Card>
+      </Box>
       {isLoading && (
-        <div className="div-loader">
+        <Box className={classes.loaderOverlay}>
           <Circles color="white" height={70} width={70} />
-          <p className="div-loader-msg">{loadingMessage}</p>
-        </div>
+          <Typography className={classes.loaderMessage}>{loadingMessage}</Typography>
+        </Box>
       )}
       <Dialog
         open={open}
@@ -1095,9 +1134,9 @@ export const AdminPage = () => {
             Would you like to submit changes to the database and download the new version to AMRnet ?
           </DialogContentText>
           {loading && (
-            <div className="spinner">
+            <Box className={classes.spinner}>
               <CustomCircularProgress></CustomCircularProgress>
-            </div>
+            </Box>
           )}
         </DialogContent>
         <DialogActions>
@@ -1159,9 +1198,9 @@ export const AdminPage = () => {
             Look for changes in the database? If there are, your current changes in the table below will be reseted.
           </DialogContentText>
           {loading && (
-            <div className="spinner">
+            <Box className={classes.spinner}>
               <CustomCircularProgress></CustomCircularProgress>
-            </div>
+            </Box>
           )}
         </DialogContent>
         <DialogActions>
@@ -1198,6 +1237,6 @@ export const AdminPage = () => {
           </Button>
         </DialogActions>
       </Dialog>
-    </div>
+    </>
   );
 };

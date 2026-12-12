@@ -5,6 +5,7 @@ import {
   drugRulesSP,
   drugRulesST,
   statKeysECOLI,
+  statKeysShige,
   statKeysKP,
   statKeysKPOnlyMarkers,
 } from './drugClassesRules';
@@ -78,21 +79,162 @@ export const defaultDrugsForDrugResistanceGraphNG = [
 
 // List of Klebsiella drugs
 export const drugsKP = statKeysKP.map(x => x.name);
+// Entries a marker view must not offer, because they have no determinants of
+// their own: Pansusceptible is the absence of resistance, and MDR/XDR are
+// counts of resistant categories. Picking one asks for the markers behind
+// something that has none. See markersDrugsSA/markersDrugsSP for the same rule
+// applied to the S. aureus and S. pneumoniae lists.
+export const WITHOUT_OWN_MARKERS = ['Pansusceptible', 'MDR', 'XDR'];
+
+// Organisms whose 'AMR marker by ...' views drop the entries above from
+// their own option lists as well. The marker lists built below already
+// exclude them, but three plots build their rows straight from
+// statKeys[organism] filtered on `resistanceView`, which lets them back in.
+// Scoped to the two organisms raised in the December review rather than
+// applied to every organism: N. gonorrhoeae deliberately inserts MDR and
+// XDR into those rows, and the prevalence views want them everywhere.
+export const MARKER_VIEWS_WITHOUT_SUMMARY = ['shige', 'sentericaints'];
+
+/**
+ * Drugs kept out of the selectors, per organism.
+ *
+ * S. aureus: the four that are effectively flat on the dashboard. Of the
+ * genomes published at the time of the count, Moxifloxacin had 0 resistant,
+ * Vancomycin 14, Linezolid 73 and Daptomycin 100, against Penicillin at
+ * 85.96% and Methicillin at 58.12%. Offering them invites a reading of a plot
+ * that is a flat line at zero.
+ *
+ * This hides them; it does not remove them. The rules stay in drugRulesSA and
+ * statKeysSA, so the columns are still read and still count towards MDR and
+ * XDR — gating the selector changes what a curator is offered, not any
+ * number. Moxifloxacin is the exception: it was already commented out of both
+ * lists before this, so it is absent from the counts rather than hidden from
+ * them. It is named here anyway, so the intent is in one place and reinstating
+ * it is a question of this list plus those two rules.
+ */
+export const HIDDEN_DRUGS = {
+  saureus: ['Moxifloxacin', 'Vancomycin', 'Linezolid', 'Daptomycin'],
+};
+
+/**
+ * Whether a drug is hidden for an organism.
+ *
+ * @param {string} organism AMRnet organism key.
+ * @param {string} name The drug name as the lists spell it.
+ * @returns {boolean} True when it should not be offered.
+ */
+export function isHiddenDrug(organism, name) {
+  return Boolean(HIDDEN_DRUGS[organism]?.includes(name));
+}
+
+/**
+ * Per-organism display names for a drug entry.
+ *
+ * A few entries are stored under one name and read under another, and only
+ * for some organisms. For non-typhoidal Salmonella the ESBL category is
+ * reported as ceftriaxone, because that is the drug the category speaks to
+ * and the name the curators use; the stored column stays `ESBL`, so renaming
+ * the rule was not an option — `drugsECOLI` derives from the same list and
+ * feeds the trends plot for E. coli, diarrhoeagenic E. coli and Shigella,
+ * which would have been relabelled too, and the line colour would have moved
+ * with the name.
+ *
+ * Keyed by the stored name. Anything absent is displayed as it is stored.
+ */
+const ORGANISM_DRUG_LABELS = {
+  senterica: { ESBL: 'Ceftriaxone' },
+  sentericaints: { ESBL: 'Ceftriaxone' },
+};
+
+/**
+ * The display name for a stored drug name, or null when there is no override.
+ *
+ * Returns null rather than the input so a call site can keep its own acronym
+ * handling as the fallback: `organismDrugLabel(organism, x) ?? <existing>`.
+ *
+ * @param {string} organism AMRnet organism key.
+ * @param {string} name The stored drug name.
+ * @returns {string|null} The display name, or null.
+ */
+export function organismDrugLabel(organism, name) {
+  return ORGANISM_DRUG_LABELS[organism]?.[name] ?? null;
+}
+
+/**
+ * The stored drug name behind a display name, or null when there is none.
+ *
+ * The inverse of organismDrugLabel, for the call sites that read a label back
+ * off the chart — a tooltip or a click — and need the column it came from.
+ *
+ * @param {string} organism AMRnet organism key.
+ * @param {string} label The display name.
+ * @returns {string|null} The stored name, or null.
+ */
+export function organismDrugName(organism, label) {
+  const overrides = ORGANISM_DRUG_LABELS[organism];
+  if (!overrides) return null;
+  const hit = Object.entries(overrides).find(([, shown]) => shown === label);
+  return hit ? hit[0] : null;
+}
+
+/**
+ * The drug the map's 'Resistance prevalence' view opens on, per organism.
+ *
+ * Lives here because two places need the same answer: the map's own effect,
+ * which applies it when the organism or the view changes, and the Reset
+ * button, which used to set the view back to 'Resistance prevalence' without
+ * saying which drug — so a reset that did not also change the view left the
+ * selector empty and the map blank.
+ *
+ * @param {string} organism AMRnet organism key.
+ * @returns {string[]} One drug name, as the selector spells it.
+ */
+export function defaultPrevalenceDrugsFor(organism) {
+  switch (organism) {
+    case 'kpneumo':
+      return ['Carbapenems'];
+    case 'styphi':
+      return ['CipR'];
+    // Diarrhoeagenic E. coli opens on CipR (two or more quinolone markers)
+    // per the December review. The rest of the family opens on CipNS (one or
+    // more), which lights up every country carrying any mechanism.
+    case 'decoli':
+      return ['Ciprofloxacin R'];
+    case 'ecoli':
+    case 'shige':
+    case 'senterica':
+    case 'sentericaints':
+      return ['Ciprofloxacin NS'];
+    case 'strepneumo':
+      return ['Erythromycin'];
+    case 'saureus':
+      return ['Methicillin'];
+    default:
+      return ['Ciprofloxacin'];
+  }
+}
 export const markersDrugsKP = [
-  ...drugsKP.filter(x => !['Pansusceptible'].includes(x)),
+  ...drugsKP.filter(x => !WITHOUT_OWN_MARKERS.includes(x)),
   ...statKeysKPOnlyMarkers.map(x => x.name),
 ].sort();
-export const markersDrugsST = [...drugRulesST.map(x => x.name)].sort();
-export const markersDrugsSH = statKeysECOLI.map(x => x.name).filter(x => !['Pansusceptible'].includes(x));
-export const markersDrugsINTS = statKeysECOLI.map(x => x.name).filter(x => !['Pansusceptible'].includes(x));
+// drugRulesST keys its entries `key`, not `name`, so the previous
+// `.map(x => x.name)` here produced a list of thirteen undefineds. Nothing
+// imports this, so it was invisible. Brought in line with the lists above:
+// keyed off `key`, and without the entries that have no determinants.
+export const markersDrugsST = drugRulesST
+  .filter(r => !WITHOUT_OWN_MARKERS.includes(r.key))
+  .map(x => x.key)
+  .sort();
+export const markersDrugsSH = statKeysECOLI.map(x => x.name).filter(x => !WITHOUT_OWN_MARKERS.includes(x));
+export const markersDrugsINTS = statKeysECOLI.map(x => x.name).filter(x => !WITHOUT_OWN_MARKERS.includes(x));
 
 // List of Salmonella Typhi drug classes
 export const drugClassesST = [
   'Ampicillin/Amoxicillin',
   'Azithromycin',
   'Ceftriaxone',
-  'Ciprofloxacin',
   'Chloramphenicol',
+  'Ciprofloxacin',
   // 'XDR',
   // 'MDR',
   'Sulfonamides',
@@ -106,10 +248,40 @@ export const drugClassesST = [
 export const drugClassesNG = Object.keys(drugClassesRulesNG).sort();
 
 // S. aureus drug list
-export const drugsSA = drugRulesSA.map(x => x.key);
+export const drugsSA = drugRulesSA.map(x => x.key).filter(key => !isHiddenDrug('saureus', key));
+
+// Methicillin alone, as S. pneumoniae opens on Erythromycin alone. The eight
+// drugs this replaced were mostly flat: of the 86,634 S. aureus genomes on the
+// dashboard, Moxifloxacin had 0 resistant, Vancomycin 14, Linezolid 73 and
+// Daptomycin 100, while Penicillin (85.96%), Erythromycin (43.92%) and
+// Ciprofloxacin (35.16%) were not selected at all. MRSA is the standard
+// surveillance indicator and plots meaningfully at 58.12%.
+export const defaultDrugsForDrugResistanceGraphSA = ['Methicillin'];
 
 // S. pneumoniae drug list
 export const drugsSP = drugRulesSP.map(x => x.key);
+
+// The 'Resistance marker' views ask which determinants sit behind a drug, so
+// they must not offer an entry that has no determinants of its own.
+// Pansusceptible is the absence of resistance, and MDR is a count of resistant
+// classes; picking either one asks for the markers of something that has none.
+// Derived from the rules rather than a name list, so a computed rule added
+// later is excluded here too. `drugsSA`/`drugsSP` keep both, because
+// DrugResistanceGraph plots them as their own series.
+// Mirrors markersDrugsKP/markersDrugsSH/markersDrugsINTS, which drop
+// Pansusceptible for the same reason.
+const hasOwnMarkers = rule => !rule.pansusceptible && !rule.computed;
+export const markersDrugsSA = drugRulesSA
+  .filter(hasOwnMarkers)
+  .map(x => x.key)
+  .filter(key => !isHiddenDrug('saureus', key));
+export const markersDrugsSP = drugRulesSP.filter(hasOwnMarkers).map(x => x.key);
+
+// Per review, the S. pneumoniae AMR trends plot opens on Erythromycin. Keep
+// this a single drug: `drugsSP` includes Pansusceptible, which DrugResistanceGraph
+// plots as its own series, so defaulting to the whole list opens the plot on
+// seven drugs plus a susceptibility line. Dashboard.js carries the same note.
+export const defaultDrugsForDrugResistanceGraphSP = ['Erythromycin'];
 
 export const drugAcronyms = {
   'Ampicillin/Amoxicillin': 'AMP/AMX',
@@ -140,7 +312,6 @@ export const drugAcronyms = {
   Spectinomycin: 'SPT',
   Pansusceptible: 'PAN',
   Macrolides: 'MLS',
-  Gentamicin: 'GEN',
   Tobramycin: 'TOB',
   Kanamycin: 'KAN',
   Methicillin: 'MET',
@@ -149,14 +320,12 @@ export const drugAcronyms = {
   Erythromycin: 'ERY',
   Mupirocin: 'MUP',
   Linezolid: 'LNZ',
-  Tetracycline: 'TET',
   Daptomycin: 'DAP',
   Rifampicin: 'RIF',
   Moxifloxacin: 'MFX',
   Teicoplanin: 'TEC',
   'Fusidic Acid': 'FUS',
   Fluoroquinolone: 'FLQ',
-  Fluoroquinolones: 'FLQ',
   'Susceptible to cat I/II drugs': 'SUS',
   Susceptible: 'SUS',
   Carbapenems: 'CARB',
@@ -211,6 +380,11 @@ export const ciproAcronyms = {
 
 // export const drugsINTS = [...drugRulesINTS.map(x => x.key), 'CipNS', 'CipR', 'QRDR mutations', 'MDR', 'XDR', 'PDR'];
 export const drugsECOLI = statKeysECOLI.map(x => x.name);
+
+// Shigella is the shared ECOLI list plus its own computed 'XDR' category
+// agreed at the 7 Dec 2026 meeting. Kept separate so E. coli and diarrhoeagenic
+// E. coli, which the definition was not agreed for, do not pick it up.
+export const drugsShige = statKeysShige.map(x => x.name);
 // export const drugsINTSLegendsOnly = [
 //   ...drugRulesINTS.map(x => x.legends || x.key),
 //   // 'Ciprofloxacin (non-susceptible)',
@@ -232,6 +406,8 @@ export function getDrugClasses(organism) {
       return markersDrugsKP;
     case 'ngono':
       return drugClassesNG;
+    case 'shige':
+      return drugsShige.filter(x => x !== 'Pansusceptible');
     case 'senterica':
     case 'sentericaints':
       return drugsECOLI.filter(x => x !== 'Pansusceptible');

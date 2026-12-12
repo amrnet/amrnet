@@ -1,4 +1,4 @@
-import { ExpandLess, ExpandMore, FilterList, FilterListOff, TipsAndUpdates } from '@mui/icons-material';
+import { Edit, ExpandLess, ExpandMore, TipsAndUpdates } from '@mui/icons-material';
 import {
   Box,
   Card,
@@ -11,7 +11,7 @@ import {
   Typography,
   useMediaQuery,
 } from '@mui/material';
-import { cloneElement, useEffect, useMemo, useState } from 'react';
+import { cloneElement, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch, useAppSelector } from '../../../stores/hooks';
 import { setCollapse } from '../../../stores/slices/graphSlice';
@@ -19,18 +19,33 @@ import { isTouchDevice } from '../../../util/isTouchDevice';
 import { ChartErrorBoundary } from '../Graphs/../Shared/ChartErrorBoundary';
 import { InsightsActions } from './InsightsActions';
 import { ATBCorrelationGraph } from '../Graphs/ATBCorrelationGraph';
-import { CooccurrenceGraph } from '../Graphs/CooccurrenceGraph';
+import { DataAvailabilityGraph } from '../Graphs/DataAvailabilityGraph';
 import { GeneMapGraph } from '../Graphs/GeneMapGraph';
 import { GenomicVsPhenotypicGraph } from '../Graphs/GenomicVsPhenotypicGraph';
+import { LINcodeGenotypeGraph } from '../Graphs/LINcodeGenotypeGraph';
+import { StratifiedResistanceGraph } from '../Graphs/StratifiedResistanceGraph';
 import { useStyles } from './AMRInsightsMUI';
+
+// NOTE: AMR Co-occurrence was moved to the Summary Plots section (it is a
+// genome-only plot, not a genomic-vs-other-data comparison). See graphCards.js
+// id 'COO'.
+//
+// 'Data availability' comes first deliberately. The comparison plots that
+// follow it only mean something where all three data streams exist for the
+// same country in the same year, and for most organisms and most countries
+// they do not. Opening on the gap states that up front, so a reader meets the
+// comparisons already knowing what they rest on.
+// Organisms EnteroBase assigns LIN codes for; the LINcode_* fields exist only
+// for these (see routes/api/api.js).
+const LINCODE_ORGANISMS = ['ecoli', 'decoli', 'shige'];
 
 const TABS = [
   {
-    labelKey: 'amrInsights.tabs.cooccurrence',
-    value: 'COO',
-    component: <CooccurrenceGraph />,
+    labelKey: 'amrInsights.tabs.dataAvailability',
+    value: 'DAV',
+    component: <DataAvailabilityGraph />,
     onlyFor: null,
-    hasFilter: false,
+    hasFilter: true,
   },
   {
     labelKey: 'amrInsights.tabs.genomicVsPhenotypic',
@@ -53,12 +68,34 @@ const TABS = [
     onlyFor: [],
     hasFilter: false,
   },
+  // The two LIN code plots. EnteroBase only assigns LIN codes for ecoli,
+  // decoli and shige, so they are hidden elsewhere — the LINcode_* fields are
+  // absent for every other organism and both plots would render empty.
+  //
+  // hasFilter is false because neither reads the shared plotting-options
+  // panel: each carries its own selectors in the card. They do follow the
+  // Global Filters, which is what rawOrganismData holds.
+  {
+    labelKey: 'amrInsights.tabs.linCode',
+    value: 'LIN',
+    component: <StratifiedResistanceGraph mode="lin" />,
+    onlyFor: LINCODE_ORGANISMS,
+    hasFilter: false,
+  },
+  {
+    labelKey: 'amrInsights.tabs.linGenotype',
+    value: 'LGT',
+    component: <LINcodeGenotypeGraph />,
+    onlyFor: LINCODE_ORGANISMS,
+    hasFilter: false,
+  },
 ];
 
 export const AMRInsights = () => {
   const classes = useStyles();
   const matches500 = useMediaQuery('(max-width:500px)');
-  const [currentTab, setCurrentTab] = useState('COO');
+  const editButtonRef = useRef(null);
+  const [currentTab, setCurrentTab] = useState('DAV');
   const [showFilter, setShowFilter] = useState(!matches500);
   const { t } = useTranslation();
 
@@ -71,8 +108,8 @@ export const AMRInsights = () => {
   const actualTimeFinal = useAppSelector(state => state.dashboard.actualTimeFinal);
 
   const showFilterFull = useMemo(() => {
-    return showFilter && !loadingData && !loadingMap;
-  }, [loadingData, loadingMap, showFilter]);
+    return !!(collapses['insights'] ?? false) && showFilter && !loadingData && !loadingMap;
+  }, [collapses, loadingData, loadingMap, showFilter]);
 
   const filteredTabs = useMemo(() => {
     return TABS.filter(tab => tab.onlyFor === null || tab.onlyFor.includes(organism));
@@ -81,7 +118,7 @@ export const AMRInsights = () => {
   // Reset to first visible tab when organism changes and current tab is no longer visible
   useEffect(() => {
     if (!filteredTabs.find(tab => tab.value === currentTab)) {
-      setCurrentTab(filteredTabs[0]?.value ?? 'COO');
+      setCurrentTab(filteredTabs[0]?.value ?? 'DAV');
     }
   }, [filteredTabs, currentTab]);
 
@@ -111,6 +148,10 @@ export const AMRInsights = () => {
     switch (currentTab) {
       case 'COO': // Co-occurrence — export drugsYearData
         return Array.isArray(drugsYearData) ? drugsYearData : [];
+      case 'DAV': // Data availability — export the raw country/year rows the gap map is built from
+        return Array.isArray(rawOrganismData)
+          ? rawOrganismData.map(row => ({ COUNTRY_ONLY: row.COUNTRY_ONLY, DATE: row.DATE }))
+          : [];
       case 'ATB': // ATB correlation — export drugsCountriesData for first available drug
       case 'GVP': { // Genomic vs Phenotypic
         if (!drugsCountriesData || typeof drugsCountriesData !== 'object') return [];
@@ -119,6 +160,32 @@ export const AMRInsights = () => {
       }
       case 'GMP': // Gene map — export raw kpneumo data with gene fields
         return Array.isArray(rawOrganismData) ? rawOrganismData.slice(0, 5000) : []; // Cap at 5k rows for CSV
+      case 'LIN': // LIN code lineages — the LINcode levels the bars are grouped by
+        return Array.isArray(rawOrganismData)
+          ? rawOrganismData.map(row => ({
+              COUNTRY_ONLY: row.COUNTRY_ONLY,
+              DATE: row.DATE,
+              LINcode_3: row.LINcode_3,
+              LINcode_5: row.LINcode_5,
+              LINcode_7: row.LINcode_7,
+              LINcode_9: row.LINcode_9,
+              LINcode_11: row.LINcode_11,
+            }))
+          : [];
+      case 'LGT': // LINcode x Genotype — the two axes of the heatmap
+        return Array.isArray(rawOrganismData)
+          ? rawOrganismData.map(row => ({
+              COUNTRY_ONLY: row.COUNTRY_ONLY,
+              DATE: row.DATE,
+              LINcode_3: row.LINcode_3,
+              LINcode_5: row.LINcode_5,
+              LINcode_7: row.LINcode_7,
+              LINcode_9: row.LINcode_9,
+              LINcode_11: row.LINcode_11,
+              GENOTYPE: row.GENOTYPE,
+              Pathovar: row.Pathovar,
+            }))
+          : [];
       default:
         return [];
     }
@@ -156,6 +223,19 @@ export const AMRInsights = () => {
                 </Typography>
               )}
             </div>
+            {isExpanded && currentTabConfig?.hasFilter && (
+              <Tooltip title="Edit plotting options" placement="top">
+                <IconButton
+                  ref={editButtonRef}
+                  size="small"
+                  color={showFilter ? 'primary' : 'default'}
+                  onClick={e => { e.stopPropagation(); handleClickFilter(e); }}
+                  sx={{ borderRadius: '50%' }}
+                >
+                  <Edit fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            )}
           </div>
           <div className={classes.actionsWrapper}>
             {isExpanded && (
@@ -168,17 +248,6 @@ export const AMRInsights = () => {
                 currentTab={currentTab}
                 tabLabel={currentTabLabel}
               />
-            )}
-            {/* Filter / Plotting Options toggle — only shown for tabs that
-                actually render a floating panel (ATB and GVP today). Without
-                it, once a user closed the panel via its X there was no way
-                to re-open it. */}
-            {isExpanded && currentTabConfig?.hasFilter && (
-              <Tooltip title={showFilter ? 'Hide plotting options' : 'Show plotting options'} placement="top">
-                <IconButton onClick={handleClickFilter}>
-                  {showFilter ? <FilterListOff /> : <FilterList />}
-                </IconButton>
-              </Tooltip>
             )}
             <IconButton>{isExpanded ? <ExpandLess /> : <ExpandMore />}</IconButton>
           </div>
@@ -194,22 +263,42 @@ export const AMRInsights = () => {
 
         <Collapse in={isExpanded} timeout="auto">
           <Box id="amr-insights-content" className={classes.boxWrapper}>
-            {filteredTabs.map(card => (
+            {/* Every tab stays mounted so a chart keeps its state and does not
+                refetch on each switch. The inactive ones are stacked under the
+                active one, which means they must be properly inert: z-index
+                alone leaves them painted through a transparent parent, keeps
+                them clickable where the active tab does not cover them, and
+                lets a select opened in one render its menu in a portal on
+                body, floating over whichever tab is actually on screen.
+                visibility:hidden and pointer-events:none stop all three, and
+                aria-hidden keeps them out of the accessibility tree. */}
+            {filteredTabs.map(card => {
+              const isActive = currentTab === card.value;
+              return (
               <Box
                 key={`insights-card-${card.value}`}
+                id={`amr-insights-${card.value}`}
+                aria-hidden={!isActive}
                 sx={{
-                  position: currentTab === card.value ? 'relative' : 'absolute',
+                  position: isActive ? 'relative' : 'absolute',
                   top: 0,
                   left: 0,
                   width: '100%',
+                  visibility: isActive ? 'visible' : 'hidden',
+                  pointerEvents: isActive ? 'auto' : 'none',
                 }}
-                zIndex={currentTab === card.value ? 1 : -100}
+                zIndex={isActive ? 1 : -100}
               >
                 <ChartErrorBoundary label={`AMRInsights:${card.value}:${card.component.type?.name || 'Tab'}`}>
-                  {cloneElement(card.component, { showFilter: showFilterFull, setShowFilter })}
+                  {cloneElement(card.component, {
+                    showFilter: isActive && showFilterFull,
+                    setShowFilter,
+                    filterButtonRef: editButtonRef,
+                  })}
                 </ChartErrorBoundary>
               </Box>
-            ))}
+              );
+            })}
           </Box>
         </Collapse>
       </Card>

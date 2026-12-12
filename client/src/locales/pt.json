@@ -49,7 +49,9 @@
           "NGMAST": "NG-MAST",
           "lineages": "linhagens",
           "STs": "STs",
-          "genotypes": "genótipos"
+          "genotypes": "genótipos",
+          "sequenceType": "tipo de sequência",
+          "linCodes": "LIN codes"
         },
         "definitions": {
           "XDR": {
@@ -75,13 +77,15 @@
       "genotypePrevalence": "Prevalência de genótipos",
       "stPrevalence": "Prevalência de ST",
       "lineagePrevalence": "Prevalência de linhagens",
+      "lincodePrevalence": "Prevalência de Lincode",
       "ngmastPrevalence": "Prevalência NG-MAST",
       "serotypePrevalence": "Prevalência de sorotipos",
       "pathotypePrevalence": "Prevalência de patotipos",
       "oPrevalence": "Prevalência O",
       "hPrevalence": "Prevalência H",
       "ngMastPrevalence": "Prevalência NG-MAST",
-      "dominantGenotype": "Genótipo dominante"
+      "dominantGenotype": "Genótipo dominante",
+      "linCodePrevalence": "Prevalência de LIN code"
     }
   },
   "home": {
@@ -226,6 +230,8 @@
     "serotypeComparisons": "Comparações por Sorotipo",
     "pathotypeComparisons": "Comparações por Patótipo",
     "amrbyserotype": "RAM por sorotipo",
+    "amrbypathotype": "RAM por Patótipo",
+    "amrMarkerByPathotype": "Marcador RAM por Patótipo",
     "topGenotypesUpTo10": "Principais Genótipos (até 10)",
     "topGenotypesUpTo30": "Principais Genótipos (até 30)",
     "radarProfile": "Perfil Radar de RAM",
@@ -235,22 +241,23 @@
     "emergenceRate": "Taxa de Emergência de Resistência",
     "emergenceRateDescription": "Mudança anual média na prevalência de resistência (%/ano) — identifica resistência em aceleração",
     "qrdrMutations": "Mutações QRDR",
-    "vaccineCoverage": "Cobertura vacinal",
-    "convergenceMap": "Convergência virulência × resistência"
+    "convergenceMap": "Convergência virulência × resistência",
+    "amrBySerotype": "RAM por sorotipo"
   },
   "amrInsights": {
     "title": "Análises de RAM",
     "tabs": {
+      "dataAvailability": "Disponibilidade de dados",
       "genomicVsPhenotypic": "Genômico vs Fenotípico",
       "convergenceMap": "Virulência-Resistência",
       "geneMap": "Resistência por Gene",
       "qrdrPathway": "Mutações QRDR",
-      "serotypeResistance": "Cobertura Vacinal",
       "pmenClones": "Clones PMEN",
       "cooccurrence": "Co-ocorrência de RAM",
       "atbCorrelation": "Uso de AM vs Resistência",
       "oneHealthSource": "Fontes One Health",
-      "linCode": "Linhagens LIN code"
+      "linCode": "Linhagens LIN code",
+      "linGenotype": "LINcode × Genótipo"
     },
     "gvp": {
       "compareTooltip": "Compara previsões de resistência derivadas do genoma do AMRnet com dados de vigilância fenotípica. Cada ponto = um país. Pontos na diagonal = concordância perfeita. Barras de erro = IC Wilson 95% na estimativa genômica.",
@@ -321,7 +328,17 @@
       "coverageLabel": "Cobertura:",
       "coverage": "{{withField}} de {{total}} genomas ({{pct}}%) têm um valor de {{field}} preenchido. Registos sem metadados são excluídos do gráfico.",
       "suppressLabel": "Supressão:",
-      "suppress": "Estratos com N<{{minN}} são ocultados para manter estimativas de prevalência estatisticamente significativas."
+      "suppress": "Estratos com N<{{minN}} são ocultados para manter estimativas de prevalência estatisticamente significativas.",
+      "typingSchemeLabel": "Esquemas de tipagem:",
+      "typingSchemeShige": "S. flexneri — FlexIt (Hawkey et al., no prelo) · S. sonnei — genótipos de Hawkey 2021 · S. dysenteriae / S. boydii — serotipo (anotação do Enterobase). Passe o cursor sobre um rótulo para mais detalhes."
+    },
+    "linGenotype": {
+      "linField": "Campo do LIN code",
+      "xField": "Campo de genótipo",
+      "topNLineages": "Principais linhagens",
+      "topNGenotypes": "Principais genótipos",
+      "empty": "Nenhum registo com LINcode e genótipo preenchidos. Escolha outro campo ou verifique se os dados carregaram.",
+      "footer": "{{n}} isolados com os dois campos preenchidos. Linhas e colunas ordenadas por número de isolados."
     }
   },
   "continentGraphs": {
@@ -528,7 +545,8 @@
     "selectDrugsToCompare": "Selecionar medicamentos para comparar",
     "allCountries": "Todos os países",
     "allCountriesInRegion": "Todos os países da região",
-    "selectACountry": "Selecionar um país"
+    "selectACountry": "Selecionar um país",
+    "selectPathotypes": "Selecionar patotipos"
   },
   "pdf": {
     "reportInformation": "Informações do relatório",

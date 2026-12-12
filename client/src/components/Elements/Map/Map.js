@@ -1,4 +1,4 @@
-import { ExpandLess, ExpandMore, FilterList, FilterListOff, Public } from '@mui/icons-material';
+import { Edit, ExpandLess, ExpandMore, Public } from '@mui/icons-material';
 import { ShareButton } from '../Shared/ShareButton';
 import {
   Card,
@@ -10,7 +10,7 @@ import {
   Typography,
   useMediaQuery,
 } from '@mui/material';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ComposableMap, Geographies, Geography, Graticule, Sphere, ZoomableGroup } from 'react-simple-maps';
 import ReactTooltip from 'react-tooltip';
@@ -20,7 +20,12 @@ import { setActualCountry, setActualRegion, setCanFilterData } from '../../../st
 import { setCollapse } from '../../../stores/slices/graphSlice';
 import { setPosition, setTooltipContent } from '../../../stores/slices/mapSlice.ts';
 import { darkGrey, lightGrey, zeroCountColor, zeroPercentColor } from '../../../util/colorHelper';
-import { drugAcronymsOpposite, drugAcronymsOpposite2, ngonoSusceptibleRule } from '../../../util/drugs';
+import {
+  drugAcronymsOpposite,
+  drugAcronymsOpposite2,
+  ngonoSusceptibleRule,
+  organismDrugLabel,
+} from '../../../util/drugs';
 import { isTouchDevice } from '../../../util/isTouchDevice';
 import { mapViewToTranslationKey } from '../../../util/mapViewTranslationKeys';
 import { BottomLeftControls } from './BottomLeftControls';
@@ -50,6 +55,7 @@ export const Map = () => {
   const classes = useStyles();
   const matches500 = useMediaQuery('(max-width:500px)');
   const [showFilter, setShowFilter] = useState(!matches500);
+  const editButtonRef = useRef(null);
   const { t, i18n } = useTranslation();
 
   const dispatch = useAppDispatch();
@@ -71,13 +77,12 @@ export const Map = () => {
   const pathovar = useAppSelector(state => state.dashboard.pathovar);
 
   const mapViewColumn = useMemo(() => {
-    return mapView === 'O prevalence'
-      ? 'O_PREV'
-      : mapView === 'H prevalence'
-        ? 'OH_PREV'
-        : ['Serotype prevalence', 'Pathotype prevalence'].includes(mapView)
-          ? 'PATHOTYPE'
-          : 'GENOTYPE';
+    if (mapView === 'O prevalence') return 'O_PREV';
+    if (mapView === 'H prevalence') return 'OH_PREV';
+    if (mapView === 'Lincode prevalence') return 'LINCODE_NUM';
+    if (mapView === 'LIN code prevalence') return 'LINCODE_FULL';
+    if (['Serotype prevalence', 'Pathotype prevalence'].includes(mapView)) return 'PATHOTYPE';
+    return 'GENOTYPE';
   }, [mapView]);
 
   function getGenotypeColor(genotype) {
@@ -173,6 +178,8 @@ export const Map = () => {
         case 'Genotype prevalence':
         case 'ST prevalence':
         case 'Lineage prevalence (ST)':
+        case 'Lincode prevalence':
+        case 'LIN code prevalence':
         case 'Serotype prevalence':
         case 'O prevalence':
         case 'H prevalence':
@@ -203,7 +210,11 @@ export const Map = () => {
           if ((countryData?.count ?? 0) >= 20) {
             if (prevalenceMapViewOptionsSelected.length === 1) {
               const drug = prevalenceMapViewOptionsSelected[0];
-              const drugLabel = ngonoSusceptibleRule(drug, organism) || drugAcronymsOpposite2[drug] || drug;
+              const drugLabel =
+                organismDrugLabel(organism, drug) ||
+                ngonoSusceptibleRule(drug, organism) ||
+                drugAcronymsOpposite2[drug] ||
+                drug;
               const count = countryStats?.[drug]?.count ?? 0;
               const percentage = countryStats?.[drug]?.percentage ?? 0;
               tooltip.content[drugLabel] = `${count} (${percentage}%)`;
@@ -215,7 +226,7 @@ export const Map = () => {
               }, new Set());
 
               const labels = prevalenceMapViewOptionsSelected
-                .map(x => ngonoSusceptibleRule(x, organism) || drugAcronymsOpposite2[x] || x)
+                .map(x => organismDrugLabel(organism, x) || ngonoSusceptibleRule(x, organism) || drugAcronymsOpposite2[x] || x)
                 .join(' + ');
 
               const pct = tooltip.total ? Number(((names.size / tooltip.total) * 100).toFixed(2)) : 0;
@@ -279,6 +290,8 @@ export const Map = () => {
       'H prevalence',
       'Pathotype prevalence',
       'ST prevalence',
+      'Lincode prevalence',
+      'LIN code prevalence',
       'Resistance prevalence',
       'No. Samples',
       'NG-MAST prevalence',
@@ -327,8 +340,20 @@ export const Map = () => {
       dataview = ` (${selectedLineages.join(', ')})`;
     }
 
-    const mapViewKey = mapViewToTranslationKey[mapView] || mapView;
-    return t('dashboard.globalOverviewLabel', { dataview, mapView: t(`dashboard.mapViews.${mapViewKey}`) });
+    // `mapView` is '' on first paint (the slice's initial state) and again for
+    // a tick after every organism switch, because Dashboard resets it before
+    // setOrganismSpecificConfig dispatches the default. Without a fallback t()
+    // is handed the bare prefix 'dashboard.mapViews.', finds no entry and
+    // echoes the key, which is what printed "Global Overview:
+    // dashboard.mapViews." on the dashboard. 'Resistance prevalence' is the
+    // default every organism is given, so it is also the honest placeholder.
+    const mapViewKey = mapViewToTranslationKey[mapView] || mapView || 'resistancePrevalence';
+    return t('dashboard.globalOverviewLabel', {
+      dataview,
+      // defaultValue keeps a future map view that has no translation entry
+      // from printing its raw key: it falls back to the readable value.
+      mapView: t(`dashboard.mapViews.${mapViewKey}`, { defaultValue: mapView }),
+    });
   }, [organism, datasetKP, dataset, selectedLineages, mapView, pathovar, t]);
 
   return (
@@ -353,21 +378,24 @@ export const Map = () => {
               </Typography>
             )}
           </div>
+          {collapses['map'] && (
+            <Tooltip title="Edit plotting options" placement="top">
+              <IconButton
+                ref={editButtonRef}
+                size="small"
+                color={showFilter ? 'primary' : 'default'}
+                onClick={e => { e.stopPropagation(); handleClickFilter(e); }}
+                sx={{ borderRadius: '50%' }}
+              >
+                <Edit fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          )}
         </div>
         <div className={classes.actionsWrapper}>
           {collapses['map'] && (
             <>
               <MapActions />
-              <Tooltip
-                title={t(showFilter ? 'dashboard.tooltip.hideFilters' : 'dashboard.tooltip.showFilters')}
-                placement="top"
-              >
-                <span>
-                  <IconButton color="primary" onClick={event => handleClickFilter(event)}>
-                    {showFilter ? <FilterListOff /> : <FilterList />}
-                  </IconButton>
-                </span>
-              </Tooltip>
               <ShareButton organism={organism} section="Global Overview" />
             </>
           )}
@@ -465,6 +493,8 @@ export const Map = () => {
                           case 'Genotype prevalence':
                           case 'Lineage prevalence (ST)':
                           case 'ST prevalence':
+                          case 'Lincode prevalence':
+                          case 'LIN code prevalence':
                           case 'Serotype prevalence':
                           case 'Pathotype prevalence':
                           case 'O prevalence':
@@ -668,7 +698,7 @@ export const Map = () => {
               </div>
             )}
           </ReactTooltip>
-          <MapFilters showFilter={showFilter} setShowFilter={setShowFilter} />
+          <MapFilters showFilter={showFilter} setShowFilter={setShowFilter} anchorRef={editButtonRef} />
         </CardContent>
       </Collapse>
     </Card>
