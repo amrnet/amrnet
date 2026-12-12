@@ -41,6 +41,7 @@ import {
   markersDrugsSP,
   organismDrugLabel,
   organismDrugName,
+  isHiddenDrug,
 } from '../../../../util/drugs';
 import { longestVisualWidth } from '../../../../util/helpers';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
@@ -260,7 +261,9 @@ export const BubbleGeographicGraph = ({ showFilter, setShowFilter, filterButtonR
 
   const resistanceOptions = useMemo(() => {
     const options = statKeys[organism] ? statKeys[organism] : statKeys['others'];
-    const resistance = options.filter(option => option.resistanceView).map(option => option.name);
+    const resistance = options
+      .filter(option => option.resistanceView && !isHiddenDrug(organism, option.name))
+      .map(option => option.name);
 
     // if (organism === 'ngono') {
     //   resistance.splice(5, 0, ...['XDR', 'MDR']);

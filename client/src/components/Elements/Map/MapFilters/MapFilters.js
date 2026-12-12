@@ -26,6 +26,7 @@ import {
   defaultPrevalenceDrugsFor,
   drugAcronymsOpposite2,
   ngonoSusceptibleRule,
+  isHiddenDrug,
 } from '../../../../util/drugs';
 import { genotypes } from '../../../../util/genotypes';
 import { mapLegends } from '../../../../util/mapLegends';
@@ -159,6 +160,7 @@ export const MapFilters = ({ showFilter, setShowFilter, anchorRef }) => {
     const filteredOptions = options
       .filter(({ resistanceView, name }) => {
         if (!resistanceView || name === 'Pansusceptible') return false;
+        if (isHiddenDrug(organism, name)) return false;
         if (organism === 'ngono' && name === 'Susceptible') return false;
         return true;
       })

@@ -37,6 +37,7 @@ import {
   organismDrugLabel,
   organismDrugName,
   WITHOUT_OWN_MARKERS,
+  isHiddenDrug,
 } from '../../../../util/drugs';
 import { mixColorScale } from '../../Map/mapColorHelper';
 import { longestVisualWidth } from '../../../../util/helpers';
@@ -84,7 +85,12 @@ export const BubbleHPGraph = ({ showFilter, setShowFilter, filterButtonRef }) =>
     // and Pansusceptible is the absence of resistance.
     const hidesSummary = MARKER_VIEWS_WITHOUT_SUMMARY.includes(organism);
     const resistance = options
-      .filter((option) => option.resistanceView && !(hidesSummary && WITHOUT_OWN_MARKERS.includes(option.name)))
+      .filter(
+        (option) =>
+          option.resistanceView &&
+          !(hidesSummary && WITHOUT_OWN_MARKERS.includes(option.name)) &&
+          !isHiddenDrug(organism, option.name),
+      )
       .map((option) => option.name);
     const drugs = {};
 
