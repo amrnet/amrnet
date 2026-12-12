@@ -5,14 +5,15 @@ const { MongoClient } = pkg;
 dotenv.config();
 
 /**
- * Generate MongoDB URI and client options for Heroku deployment
- * MongoDB Atlas works well with Heroku without requiring Fixie proxy
+ * Generate the MongoDB URI and client options.
+ * Production runs mongod on the application's own EC2 host, bound to
+ * 127.0.0.1, so the URI is a loopback one and there is no proxy in front.
  * @returns {object} MongoDB configuration
  */
 const getMongoConfig = () => {
   let mongoUri = process.env.MONGODB_URI;
 
-  // Basic MongoDB options optimized for Atlas and Heroku
+  // Baseline connection options; the production overrides are applied below.
   const options = {
     serverSelectionTimeoutMS: 30000,
     connectTimeoutMS: 30000,
@@ -20,7 +21,9 @@ const getMongoConfig = () => {
     minPoolSize: 2,
     retryWrites: true,
     w: 'majority',
-    // Use IPv4 first as Heroku sometimes has IPv6 issues
+    // Pin IPv4. This was added for Heroku's IPv6 problems and is kept only
+    // because it is harmless against a loopback mongod; it has no reason to
+    // stay beyond that, so it can go if anything ever needs IPv6.
     family: 4,
   };
 

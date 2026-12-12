@@ -165,66 +165,59 @@ Who curates what
 Production Deployment
 ---------------------
 
-Heroku Deployment
-~~~~~~~~~~~~~~~~~
+EC2 Deployment
+~~~~~~~~~~~~~~
 
 .. container:: justify-text
 
-    AMRnet is optimized for Heroku deployment with automatic build processes:
+    AMRnet production and development both run on AWS EC2 instances. The
+    application is served by Express from ``/opt/amrnet``, which also serves
+    the compiled React bundle, so there is no separate web tier to deploy.
 
-    **1. Heroku App Setup:**
+    **1. Host Layout:**
 
-    .. code-block:: bash
+    - Application root: ``/opt/amrnet``
+    - Credentials: ``/opt/amrnet/.credentials``, ``chmod 600`` (see
+      *Environment Security* below)
+    - Client bundle: ``/opt/amrnet/client/build``, served by ``server.js``
+      together with the SPA fallback, so every client route is answered from
+      ``client/build/index.html``
 
-        # Install Heroku CLI and login
-        heroku login
-
-        # Create new app
-        heroku create your-app-name
-
-        # Provision MongoDB (e.g., mLab sandbox or an external managed cluster).
-        # AMRnet production itself runs MongoDB on the same EC2 host as the app;
-        # Heroku is shown here as an alternative hosting path.
-        heroku addons:create mongolab:sandbox
-
-    **2. Environment Configuration:**
+    **2. Building the Client on the Host:**
 
     .. code-block:: bash
 
-        # Set environment variables
-        heroku config:set NODE_ENV=production
-        heroku config:set MONGODB_URI="your-mongodb-connection-string"
-        heroku config:set REACT_APP_API_URL="https://your-app-name.herokuapp.com/api/"
+        cd /opt/amrnet
+        NODE_OPTIONS=--max-old-space-size=3072 npm --prefix client run build
 
-    **3. Deployment:**
+    .. container:: justify-text
+
+        The heap bump is not optional on a small instance: the default limit
+        leaves the CRA build to be killed partway through, which empties
+        ``client/build`` and makes every route fail with ``ENOENT`` on
+        ``index.html`` rather than with a build error.
+
+    **3. Environment Configuration:**
 
     .. code-block:: bash
 
-        # Deploy to Heroku
-        git add .
-        git commit -m "Deploy to Heroku"
-        git push heroku main
+        # /opt/amrnet/.env — production
+        NODE_ENV=production
+        MONGODB_URI=mongodb://amrnet_user:password@127.0.0.1:27017/amrnet?authSource=admin
+        AMRNET_JWT_SECRET=<32+ characters; shorter or unset fails the admin API closed>
 
-        # Monitor deployment
-        heroku logs --tail
+        # PORT is the port nginx proxies to; server.js falls back to 3000 when unset
+        PORT=3000
 
-    **Heroku Configuration Files:**
+    **4. Release Steps:**
 
-    **Procfile:**
+    .. container:: justify-text
 
-    .. code-block:: text
-
-        web: node server.js
-
-    **package.json (heroku-postbuild script):**
-
-    .. code-block:: json
-
-        {
-          "scripts": {
-            "heroku-postbuild": "cd client && npm install && npm run build"
-          }
-        }
+        The scripts that drive a release live in ``deploy/``, which is
+        gitignored and is not distributed with the repository. Heroku is no
+        longer used: there is no Procfile, no buildpack pin and no
+        ``heroku-postbuild`` hook, and the ``heroku`` git remote has been
+        removed. Push only to ``origin``.
 
 MongoDB on EC2 Configuration
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -684,11 +677,13 @@ Environment Security
 
     .. code-block:: bash
 
-        # Use secure credential management
-        heroku config:set MONGODB_URI="$(cat mongodb_uri.txt)"
+        # Secrets live in a root-owned file on the instance, never in the repo
+        sudo install -m 600 -o root -g root /dev/null /opt/amrnet/.credentials
+        sudoedit /opt/amrnet/.credentials
 
-        # Rotate credentials regularly
-        heroku config:set SESSION_SECRET="$(openssl rand -base64 32)"
+        # Rotate credentials by editing that file, then restarting the app.
+        # Rotating AMRNET_JWT_SECRET signs every curator out immediately.
+        openssl rand -base64 32
 
     **Network Security:**
 
@@ -751,19 +746,21 @@ Troubleshooting
 
 .. code-block:: bash
 
-    # Monitor resource usage
-    heroku ps:exec
+    # Monitor resource usage on the instance
+    ssh ec2-user@<host>
     top
+    free -h
 
     # Check logs for errors
-    heroku logs --tail
+    #   via the process manager configured on the host (see deploy/)
 
 **Memory Issues:**
 
 .. code-block:: bash
 
-    # Increase Heroku dyno size
-    heroku ps:scale web=1:standard-2x
+    # Give the Node process more heap (the CRA build is the usual culprit)
+    NODE_OPTIONS=--max-old-space-size=3072 npm --prefix client run build
 
     # Check memory usage patterns
-    heroku logs --source=heroku.router
+    free -h
+    ps -o pid,rss,command -C node
