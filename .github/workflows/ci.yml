@@ -1,12 +1,15 @@
 name: CI
 
 # Runs on every PR into development/main and on pushes to those branches.
-# Two gates:
+# Three gates:
 #   1. build         — compiles the client (catches missing deps, broken imports,
 #                      syntax/undefined errors — e.g. an undeclared dom-to-image).
 #   2. lint-changed  — runs ESLint ONLY on the source files changed in the PR, so
 #                      new problems (unused imports, etc.) fail the check without
 #                      drowning in the repo's pre-existing lint backlog.
+#   3. test          — runs the server/engine suites (`npm test`). Until this job
+#                      existed nothing here ran a single test, which is how the
+#                      broken client Jest suite went unnoticed for so long.
 #
 # Note: no lockfile is committed (package-lock.json / yarn.lock are gitignored),
 # so we use `npm install` rather than `npm ci`.
@@ -74,3 +77,46 @@ jobs:
             BASE=$(git rev-parse HEAD~1 2>/dev/null || git rev-parse HEAD)
           fi
           node .github/scripts/lint-changed.mjs "$BASE" HEAD
+
+  test:
+    name: Server and engine tests
+    runs-on: ubuntu-latest
+    services:
+      # engine/publish (and, once the test glob widens, middleware/
+      # curatorInvitations) are integration tests against a real MongoDB. They
+      # SKIP THEMSELVES when no server answers rather than failing, so without
+      # this container the job would go green while quietly running fewer tests.
+      # Port 27018 matches the MONGODB_TEST_URI default those suites use locally.
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27018:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install dependencies
+        # --ignore-scripts skips the root `install` script (cd client && npm
+        # install). The suites here are server-side only and need nothing from
+        # client/, and that cascade is the slowest step in the other two jobs.
+        run: npm install --no-audit --no-fund --ignore-scripts
+      - name: Run tests
+        # Treat a skip as a failure. Nothing in this suite is meant to skip on a
+        # healthy runner, and the MongoDB-backed tests skip silently when they
+        # cannot reach a server — so a broken service container would otherwise
+        # turn the integration tests into a green tick that checked nothing.
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee "$RUNNER_TEMP/test-output.txt"
+          SKIPPED=$(sed -n 's/^# skipped //p' "$RUNNER_TEMP/test-output.txt" | tail -1)
+          if [ "${SKIPPED:-unknown}" != "0" ]; then
+            echo "::error::node --test reported '${SKIPPED:-no}' skipped test(s);" \
+                 "the MongoDB service is most likely unreachable."
+            exit 1
+          fi
