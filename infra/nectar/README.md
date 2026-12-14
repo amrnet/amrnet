@@ -71,7 +71,30 @@ Then, per role:
 ./provision-ops.sh 10.0.0.214     # on the ops node
 ```
 
+## Deploying the app
+
+`deploy-app.sh` runs on an app node. It checks a branch out into `/opt/amrnet`,
+installs, builds the client and starts it under pm2 (with `pm2 startup`, so it
+comes back after a reboot).
+
+```
+ssh <app-node> '~/deploy-app.sh main'
+```
+
+For a branch that is not on origin yet, ship the working tree instead and
+build what is there:
+
+```
+git archive --format=tar HEAD | ssh <app-node> 'tar -x -C /opt/amrnet'
+ssh <app-node> 'SKIP_FETCH=1 ~/deploy-app.sh'
+```
+
+`git archive` carries only tracked files, so `.env`, `node_modules` and
+`client/build` on the node are left alone. Do not reach for rsync: the copy
+shipped with macOS overflows on this exclude list.
+
 ## Data
+
 
 AMRnet keeps one database per organism rather than one database with many
 collections:
