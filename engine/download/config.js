@@ -20,8 +20,19 @@
  */
 export const PATHOGENWATCH_URL = 'https://pathogen.watch';
 
-/** Enterobase API root, version included. */
-export const ENTEROBASE_URL = 'https://enterobase.warwick.ac.uk/api/v2.0';
+/**
+ * Enterobase API root, version included.
+ *
+ * Enterobase retired v2.0 without a deprecation period: on 14 December 2026
+ * every ``/api/v2.0/...`` route answered 404, and ``/api/v2_0`` and
+ * ``/api/v3.0`` do too — only the underscored ``v3_0`` resolves. The v3_0
+ * spec at ``/api/v3_0/swagger`` keeps the three routes this stage uses
+ * (``straindata``, ``AMRdata``, ``{scheme}/sts``), the ``assembly_status``
+ * filter and Basic authentication, so the version string is the whole of the
+ * change. Rebuilding the root on a version bump is the only thing to do here:
+ * the clients compose their paths from it.
+ */
+export const ENTEROBASE_URL = 'https://enterobase.warwick.ac.uk/api/v3_0';
 
 /**
  * Pathogenwatch's numeric organism ids, by AMRnet collection key.
