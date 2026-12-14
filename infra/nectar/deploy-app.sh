@@ -22,18 +22,29 @@ APP_NAME="amrnet"
 [ -d "$APP_DIR" ] || die "$APP_DIR does not exist — run provision-app.sh first"
 [ -r "$APP_DIR/.env" ] || die "$APP_DIR/.env is missing — run provision-app.sh first"
 
-step "Fetching $BRANCH"
-cd "$APP_DIR"
-if [ ! -d .git ]; then
-  git init -q
-  git remote add origin "$REPO"
+# SKIP_FETCH=1 builds whatever is already in $APP_DIR, for code put there by
+# rsync from a working copy instead of pulled from origin. That is how
+# deploy/deploy-production.sh ships to the EC2 box, and it is the only route
+# for a branch that has not been pushed.
+if [ "${SKIP_FETCH:-0}" = "1" ]; then
+  step "Using the code already in $APP_DIR"
+  cd "$APP_DIR"
+  [ -f server.js ] || die "$APP_DIR has no server.js — rsync the tree there first"
+  info "server.js is $(date -r server.js '+%Y-%m-%d %H:%M')"
+else
+  step "Fetching $BRANCH"
+  cd "$APP_DIR"
+  if [ ! -d .git ]; then
+    git init -q
+    git remote add origin "$REPO"
+  fi
+  git remote set-url origin "$REPO"
+  git fetch -q --depth 1 origin "$BRANCH"
+  # -f discards anything the last build left behind; .env is untracked and
+  # gitignored, so it survives. Never 'git clean -x' here.
+  git checkout -qf -B "$BRANCH" FETCH_HEAD
+  info "at $(git rev-parse --short HEAD) ($BRANCH)"
 fi
-git remote set-url origin "$REPO"
-git fetch -q --depth 1 origin "$BRANCH"
-# -f discards anything the last build left behind; .env is untracked and
-# gitignored, so it survives. Never 'git clean -x' here.
-git checkout -qf -B "$BRANCH" FETCH_HEAD
-info "at $(git rev-parse --short HEAD) ($BRANCH)"
 
 step "Installing server dependencies"
 npm install --omit=dev --legacy-peer-deps
