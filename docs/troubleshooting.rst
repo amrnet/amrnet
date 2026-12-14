@@ -292,8 +292,8 @@ Server Startup Issues
 Deployment Issues
 -----------------
 
-Heroku Deployment Failures
-~~~~~~~~~~~~~~~~~~~~~~~~~~
+Production Deployment Failures
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. container:: justify-text
 
@@ -315,27 +315,31 @@ Heroku Deployment Failures
 
     .. code-block:: bash
 
-        # Set required variables
-        heroku config:set NODE_ENV=production
-        heroku config:set MONGODB_URI="your-connection-string"
+        # Required variables live in /opt/amrnet/.env on the instance
+        NODE_ENV=production
+        MONGODB_URI=mongodb://amrnet_user:password@127.0.0.1:27017/amrnet?authSource=admin
+        AMRNET_JWT_SECRET=<32+ characters>
 
-    2. **Optimize for Heroku:**
+    2. **Empty Client Bundle:**
+
+    .. container:: justify-text
+
+        An out-of-memory kill during the client build leaves
+        ``client/build`` without an ``index.html``, and every route then
+        fails with ``ENOENT`` instead of a build error. Rebuild with a
+        raised heap:
 
     .. code-block:: bash
 
-        # Run Heroku-specific optimizations
-        node scripts/heroku-atlas-optimizer.js
+        cd /opt/amrnet
+        NODE_OPTIONS=--max-old-space-size=3072 npm --prefix client run build
 
     3. **Build Script Issues:**
 
-    .. code-block:: json
+    .. code-block:: bash
 
-        // package.json
-        {
-          "scripts": {
-            "heroku-postbuild": "cd client && npm install && npm run build"
-          }
-        }
+        # The client build is the only build step; there is no deploy hook
+        cd client && npm install && npm run build
 
 MongoDB Atlas Performance
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -351,14 +355,14 @@ MongoDB Atlas Performance
 
     .. code-block:: bash
 
-        # Check Atlas performance
-        node scripts/heroku-atlas-optimizer.js
+        # Inspect slow queries from the mongo shell
+        mongosh "$MONGODB_URI" --eval 'db.currentOp({ "secs_running": { $gte: 1 } })'
 
     **Optimizations:**
 
     1. **Region Proximity:**
-    - Ensure Heroku and Atlas are in same region
-    - Use ``us-east-1`` for both services
+    - Keep the database in the same region as the application instance
+    - AMRnet production runs both on the same EC2 host, over loopback
 
     2. **Connection Pooling:**
 
@@ -551,9 +555,6 @@ Diagnostic Scripts Reference
         # Full performance analysis
         node scripts/organism-performance-debugger.js
 
-        # Heroku/Atlas optimization
-        node scripts/heroku-atlas-optimizer.js
-
         # Translation validation
         ./scripts/test-translation-setup.sh
 
@@ -613,7 +614,8 @@ Server Down Emergency
 
     .. code-block:: bash
 
-        heroku logs --tail
+        # via the process manager configured on the host (see deploy/)
+        ssh ec2-user@<host>
 
     3. **Restart with Fixed Configuration:**
 

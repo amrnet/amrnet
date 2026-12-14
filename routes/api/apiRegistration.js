@@ -73,8 +73,20 @@ router.post('/', async (req, res) => {
 // GET /api-register/admin — List all registrations (protected)
 // ───────────────────────────��─────────────────────────────────
 router.get('/admin', async (req, res) => {
-  const adminKey = req.headers['x-admin-key'] || req.query.admin_key;
-  if (adminKey !== 'amrnet-admin-2026') {
+  // This endpoint returns every registrant's name, email and institution, so
+  // the key that guards it is a credential and must not live in the source.
+  // It used to be a literal in this file, in a public repository, which made
+  // the whole list readable by anyone who had read the repo. There is no
+  // default: with AMRNET_ADMIN_KEY unset the endpoint is simply off.
+  const expected = process.env.AMRNET_ADMIN_KEY;
+  if (!expected) {
+    return res.status(503).json({ error: 'Admin listing is not configured on this server.' });
+  }
+
+  const supplied = req.headers['x-admin-key'] || req.query.admin_key || '';
+  const a = Buffer.from(String(supplied));
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
     return res.status(403).json({ error: 'Forbidden' });
   }
 
@@ -82,7 +94,14 @@ router.get('/admin', async (req, res) => {
     const client = await connectDB();
     const col = client.db('amrnet_admin').collection('api_keys');
     const registrations = await col.find({}).sort({ created_at: -1 }).toArray();
-    res.json({ total: registrations.length, registrations });
+    // The listing is for triage — who asked for access, when, and whether the
+    // key is still active. It is not a key-recovery service, so the keys are
+    // masked: a leak of this response should not hand over working keys.
+    const masked = registrations.map(({ api_key: key, ...rest }) => ({
+      ...rest,
+      api_key_preview: key ? `${key.slice(0, 11)}…${key.slice(-4)}` : null,
+    }));
+    res.json({ total: masked.length, registrations: masked });
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch registrations' });
   }

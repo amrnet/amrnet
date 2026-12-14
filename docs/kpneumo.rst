@@ -27,5 +27,7 @@ Abbreviations
 .. container:: justify-text
 
     - **ESBL**: extended-spectrum beta-lactamase
+    - **MDR**: multidrug resistant — non-susceptible to at least one agent in three or more of the ten antimicrobial categories scored here (`Magiorakos et al. 2012 <https://doi.org/10.1111/j.1469-0691.2011.03570.x>`_). Counted by category, not by variable: Trimethoprim, Sulfonamides and Trimethoprim-sulfamethoxazole are one category between them (folate pathway inhibitors). **The penicillins are excluded from the count**, as Magiorakos requires for a category a species is intrinsically resistant to, so Ampicillin takes no part in the call; that is why the count is over ten categories and not eleven. The ten, and the variables counted into each, are listed under :ref:`Combined resistance definitions <combined-resistance-definitions>`.
+    - **XDR**: extensively drug resistant — non-susceptible to at least one agent in all but two of those ten categories. Because AMRnet scores ten of the paper's seventeen categories, this is *possible* XDR; see :ref:`Combined resistance definitions <combined-resistance-definitions>`.
     - **ST**: sequence type
     - **cgST**: core-genome sequence type

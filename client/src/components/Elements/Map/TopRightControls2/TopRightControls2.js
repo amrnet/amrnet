@@ -18,7 +18,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '../../../../stores/hooks';
 import { setPrevalenceMapViewOptionsSelected } from '../../../../stores/slices/graphSlice';
 import { statKeys } from '../../../../util/drugClassesRules';
-import { drugAcronymsOpposite2, ngonoSusceptibleRule } from '../../../../util/drugs';
+import {
+  drugAcronymsOpposite2,
+  ngonoSusceptibleRule,
+  organismDrugLabel,
+  isHiddenDrug,
+} from '../../../../util/drugs';
 import { amrLikeOrganisms } from '../../../../util/organismsCards';
 import { useStyles } from './TopRightControls2MUI';
 
@@ -44,7 +49,9 @@ export const TopRightControls2 = () => {
   const isResPrevalence = useMemo(() => mapView === 'Resistance prevalence', [mapView]);
   const resistanceOptions = useMemo(() => {
     const options = statKeys[organism] ? statKeys[organism] : statKeys['others'];
-    return options.filter(option => option.resistanceView).map(option => option.name);
+    return options
+      .filter(option => option.resistanceView && !isHiddenDrug(organism, option.name))
+      .map(option => option.name);
   }, [organism]);
 
   useEffect(() => {
@@ -115,7 +122,7 @@ export const TopRightControls2 = () => {
   const getOptionLabel = useCallback(
     item => {
       if (isResPrevalence) {
-        return ngonoSusceptibleRule(item, organism) || drugAcronymsOpposite2[item] || item;
+        return organismDrugLabel(organism, item) || ngonoSusceptibleRule(item, organism) || drugAcronymsOpposite2[item] || item;
       }
 
       const matchingItem = genotypesDrugsData.find(g => g.name === item);
@@ -201,7 +208,12 @@ export const TopRightControls2 = () => {
                     {value.map((option, index) => (
                       <Chip
                         key={index}
-                        label={ngonoSusceptibleRule(option, organism) || drugAcronymsOpposite2[option] || option}
+                        label={
+                          organismDrugLabel(organism, option) ||
+                          ngonoSusceptibleRule(option, organism) ||
+                          drugAcronymsOpposite2[option] ||
+                          option
+                        }
                         {...getTagProps({ index })}
                       />
                     ))}

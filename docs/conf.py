@@ -33,6 +33,11 @@ exclude_patterns = [
     "readthedocs-translation-guide.md",
     "translation_status.md",
     "tutorial-integration-guide.md",
+    # Message drafts written for one of us to send by hand. Same reason: they
+    # live here so they are versioned with the work they describe, but they are
+    # not pages of the site.
+    "drafts/**",
+    "vaccine/**",
 ]
 html_static_path = ["_static"]
 

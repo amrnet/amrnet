@@ -194,13 +194,13 @@ Deployment Optimization
 
     Production deployment configurations for optimal performance:
 
-**Heroku Configuration:**
+**Production Configuration:**
 
 .. code-block:: bash
 
-    # Environment variables for production
+    # Environment variables for production (/opt/amrnet/.env)
     NODE_ENV=production
-    MONGODB_URI=mongodb+srv://...
+    MONGODB_URI=mongodb://amrnet_user:password@127.0.0.1:27017/amrnet?authSource=admin
 
     # Enable compression
     ENABLE_COMPRESSION=true
@@ -390,6 +390,6 @@ Troubleshooting
 
     - Browser DevTools (Performance tab)
     - MongoDB Compass (Query performance)
-    - Heroku metrics (if deployed on Heroku)
+    - Instance metrics (CloudWatch, or ``top``/``free`` on the host)
     - Web Vitals extension
     - Lighthouse CI for automated testing

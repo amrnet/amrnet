@@ -29,7 +29,12 @@ import { useAppSelector, useAppDispatch } from '../../../../stores/hooks';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
 import { hoverColor, lightGrey } from '../../../../util/colorHelper';
 import { Close, InfoOutlined } from '@mui/icons-material';
-import { drugAcronyms, drugAcronymsOpposite, getDrugClasses } from '../../../../util/drugs';
+import {
+  drugAcronyms,
+  drugAcronymsOpposite,
+  getDrugClasses,
+  organismDrugLabel,
+} from '../../../../util/drugs';
 import { getRange } from '../../../../util/helpers';
 import { setDrugClass, setDrugGene , setColoredOptions} from '../../../../stores/slices/graphSlice';
 import { PlottingOptionsHeader } from '../../Shared/PlottingOptionsHeader';
@@ -358,7 +363,7 @@ export const TrendLineGraph = ({ showFilter, setShowFilter }) => {
                 }
               >
                 <Label angle={-90} position="insideLeft" className={classes.graphLabel}>
-                  {`Number of genomes (${drugAcronyms[drugClass] ?? drugClass})`}
+                  {`Number of genomes (${organismDrugLabel(organism, drugClass) ?? drugAcronyms[drugClass] ?? drugClass})`}
                 </Label>
               </YAxis>
               {currentData?.length > 0 && (
@@ -434,11 +439,11 @@ export const TrendLineGraph = ({ showFilter, setShowFilter }) => {
           {currentTooltip ? (
             <div className={classes.tooltip}>
               <div className={classes.tooltipTitle}>
-                <Typography variant="h5" fontWeight="600">
+                <Typography fontSize="15px" fontWeight="600">
                   {currentTooltip.name}
                 </Typography>
                 {currentTooltip.count !== 'ID' && (
-                  <Typography variant="subtitle1">{'N = ' + currentTooltip.count}</Typography>
+                  <Typography fontSize="13px">{'N = ' + currentTooltip.count}</Typography>
                 )}
               </div>
               <div className={classes.tooltipInfo}>
@@ -467,11 +472,11 @@ export const TrendLineGraph = ({ showFilter, setShowFilter }) => {
                           }}
                         />
                         <div className={classes.tooltipItemStats}>
-                          <Typography variant="body2" fontWeight="500">
+                          <Typography fontSize="11px" fontWeight="500" noWrap sx={{ flex: 1, minWidth: 0 }}>
                             {itemLabel}
                           </Typography>
-                          <Typography variant="caption" noWrap>{`N = ${item.count}`}</Typography>
-                          <Typography fontSize="10px">{`${item.percentage}%`}</Typography>
+                          <Typography fontSize="11px" noWrap sx={{ whiteSpace: 'nowrap' }}>{`N=${item.count}`}</Typography>
+                          <Typography fontSize="11px" sx={{ whiteSpace: 'nowrap' }}>{`${item.percentage}%`}</Typography>
                         </div>
                       </div>
                     );
@@ -511,7 +516,7 @@ export const TrendLineGraph = ({ showFilter, setShowFilter }) => {
                           <MenuItem key={index + 'trend-line-drug-classes'} value={option}>
                             {option === 'Ciprofloxacin NS'
                               ? 'Ciprofloxacin'
-                              : drugAcronymsOpposite[option] || option}
+                              : organismDrugLabel(organism, option) || drugAcronymsOpposite[option] || option}
                           </MenuItem>
                         );
                       })}

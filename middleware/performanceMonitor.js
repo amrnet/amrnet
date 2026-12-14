@@ -1,6 +1,26 @@
 // Performance monitoring middleware to track API response times
 import { performance } from 'perf_hooks';
 
+// Size of a response body, for logging only.
+//
+// res.send accepts strings, Buffers and plain objects, so this cannot assume a
+// string: Buffer.byteLength throws on an object, and because it ran inside the
+// res.send override below, that threw from an Express internal and took the
+// whole process down. express-rate-limit's `message: { error: ... }` sends an
+// object, so every rate limiter in the app was one tripped limit away from
+// crashing the server.
+const responseSize = body => {
+  if (body === null || body === undefined) return 0;
+  if (typeof body === 'string') return Buffer.byteLength(body, 'utf8');
+  if (Buffer.isBuffer(body)) return body.length;
+  try {
+    return Buffer.byteLength(JSON.stringify(body) ?? '', 'utf8');
+  } catch {
+    // Circular or otherwise unserialisable: logging a size is not worth an error.
+    return 0;
+  }
+};
+
 const performanceMonitor = (req, res, next) => {
   const startTime = performance.now();
   const originalSend = res.send;
@@ -16,7 +36,7 @@ const performanceMonitor = (req, res, next) => {
       url: req.originalUrl,
       duration: `${duration}ms`,
       timestamp: new Date().toISOString(),
-      dataSize: Buffer.byteLength(data || '', 'utf8'),
+      dataSize: responseSize(data),
       userAgent: req.get('User-Agent') || 'Unknown'
     };
 

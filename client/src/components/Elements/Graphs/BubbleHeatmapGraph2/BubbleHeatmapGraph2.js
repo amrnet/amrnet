@@ -29,9 +29,21 @@ import {
 import { useAppDispatch, useAppSelector } from '../../../../stores/hooks';
 import { setBubbleHeatmapGraphVariable } from '../../../../stores/slices/graphSlice';
 import { darkGrey, hoverColor } from '../../../../util/colorHelper';
-import { variableGraphOptions, variableGraphOptionsNG } from '../../../../util/convergenceVariablesOptions';
+import {
+  variableGraphOptions,
+  variableGraphOptionsNG,
+  variableGraphOptionsShige,
+} from '../../../../util/convergenceVariablesOptions';
 import { statKeys } from '../../../../util/drugClassesRules';
-import { drugAcronyms, drugAcronymsOpposite } from '../../../../util/drugs';
+import {
+  drugAcronyms,
+  drugAcronymsOpposite,
+  MARKER_VIEWS_WITHOUT_SUMMARY,
+  organismDrugLabel,
+  organismDrugName,
+  WITHOUT_OWN_MARKERS,
+  isHiddenDrug,
+} from '../../../../util/drugs';
 import { getAxisLabel } from '../../../../util/genotypes';
 import { longestVisualWidth } from '../../../../util/helpers';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
@@ -40,6 +52,7 @@ import { heatmapLegendGradient, heatmapTextColor, mixColorScale } from '../../Ma
 import { SelectCountry } from '../../SelectCountry';
 import { useStyles } from './BubbleHeatmapGraphMUI';
 import { PlottingOptionsHeader } from '../../Shared/PlottingOptionsHeader';
+import { PlottingOptionsPanel } from '../../Shared/PlottingOptionsPanel';
 import { useTranslation } from 'react-i18next';
 
 // Top axis area reserved for the rotated -45deg column labels on the first
@@ -60,7 +73,7 @@ const xOptionsByOrganism = [
   },
 ];
 
-export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
+export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter, filterButtonRef }) => {
   const classes = useStyles();
   const { t } = useTranslation();
   const [xAxisType, setXAxisType] = useState('');
@@ -98,7 +111,18 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
 
   const resistanceOptions = useMemo(() => {
     const options = statKeys[organism] ? statKeys[organism] : statKeys['others'];
-    const resistance = options.filter(option => option.resistanceView).map(option => option.name);
+    // The rows of this heatmap are determinants per entry, so an entry with no
+    // determinants of its own has nothing to show. See
+    // MARKER_VIEWS_WITHOUT_SUMMARY for why this is scoped and not global.
+    const hidesSummary = MARKER_VIEWS_WITHOUT_SUMMARY.includes(organism);
+    const resistance = options
+      .filter(
+        option =>
+          option.resistanceView &&
+          !(hidesSummary && WITHOUT_OWN_MARKERS.includes(option.name)) &&
+          !isHiddenDrug(organism, option.name),
+      )
+      .map(option => option.name);
 
     if (organism === 'ngono') {
       resistance.splice(5, 0, ...['XDR', 'MDR']);
@@ -160,6 +184,11 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
           }
           return variableOption.mapValue;
         }
+        if (organism === 'shige') {
+          // ST (GENOTYPE) / Genotype from LINcode (LINCODE_NUM)
+          const variableOption = variableGraphOptionsShige.find(x => x.value === bubbleHeatmapGraphVariable);
+          return variableOption?.mapValue ?? 'GENOTYPE';
+        }
         return 'GENOTYPE';
       case 'pathotype':
         return 'PATHOTYPE';
@@ -203,7 +232,10 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
   }, [yAxisOptions]);
 
   const formatDrugLabel = useCallback(
-    name => (yAxisType === 'resistance' ? drugAcronymsOpposite[drugAcronyms[name] ?? name] ?? name : name),
+    name =>
+      yAxisType === 'resistance'
+        ? (organismDrugLabel(organism, name) ?? drugAcronymsOpposite[drugAcronyms[name] ?? name] ?? name)
+        : name,
     [yAxisType],
   );
 
@@ -223,7 +255,7 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
   const getOptionLabelY = useCallback(
     item => {
       if (yAxisType === 'resistance') {
-        return drugAcronymsOpposite[drugAcronyms[item] ?? item] ?? item;
+        return organismDrugLabel(organism, item) ?? drugAcronymsOpposite[drugAcronyms[item] ?? item] ?? item;
       }
 
       return item;
@@ -285,7 +317,12 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
   }
 
   const getTitle = useCallback(value => {
-    return drugAcronymsOpposite[value] ?? Object.keys(drugAcronyms).find(key => drugAcronyms[key] === value) ?? value;
+    return (
+      organismDrugName(organism, value) ??
+      drugAcronymsOpposite[value] ??
+      Object.keys(drugAcronyms).find(key => drugAcronyms[key] === value) ??
+      value
+    );
   }, []);
 
   const configuredMapData = useMemo(() => {
@@ -317,12 +354,20 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
         return row;
       });
 
-      // Ordering rules previously applied to the drug column axis now apply
-      // to the drug row axis. Match by acronym so we stay consistent with the
-      // existing styphi/sentericaints rules (CRO/CipR/CipNS first) and the
-      // global rules (MDR/XDR/PAN/SUS last).
+      // Rows follow resistanceOptions, which is statKeys[organism] filtered by
+      // resistanceView — the same list this plot's own drug selector renders.
+      // Sorting by acronym was neither that order nor alphabetical by the label
+      // the reader sees: the labels are drug names, and CHL sorts before CRO,
+      // so Chloramphenicol appeared above Ceftriaxone. DrugResistanceGraph
+      // already sorts by index into its drug list; this matches it. A drug
+      // missing from the list goes last rather than first, where -1 would put
+      // it. The acronym helper stays for the moveToStart/moveToEnd rules below.
       const acronymOf = name => drugAcronyms[name] ?? name;
-      drugRows.sort((a, b) => acronymOf(a.name).localeCompare(acronymOf(b.name)));
+      const orderOf = name => {
+        const i = resistanceOptions.indexOf(name);
+        return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+      };
+      drugRows.sort((a, b) => orderOf(a.name) - orderOf(b.name));
 
       const moveToStart = acronym => {
         const i = drugRows.findIndex(x => acronymOf(x.name) === acronym);
@@ -363,7 +408,7 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
     }
 
     return [];
-  }, [organism, selectedCRData, statColumn, xAxisSelected, yAxisSelected, yAxisType]);
+  }, [organism, resistanceOptions, selectedCRData, statColumn, xAxisSelected, yAxisSelected, yAxisType]);
 
   useEffect(() => {
     if (canGetData) {
@@ -518,8 +563,7 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
           <Typography fontSize="0.75rem">100%</Typography>
         </div>
       </div>
-      {showFilter && !canFilterData && (
-        <Box className={classes.floatingFilter}>
+      <PlottingOptionsPanel show={showFilter && !canFilterData} className={classes.floatingFilter} anchorRef={filterButtonRef}>
           <Card elevation={3}>
             <CardContent>
               <PlottingOptionsHeader onClose={() => setShowFilter(false)} className={classes.titleWrapper} />
@@ -561,6 +605,28 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
                         disabled={organism === 'none'}
                       >
                         {variableGraphOptionsNG.map((option, index) => {
+                          return (
+                            <MenuItem key={index + 'bubble-heatmap-variable'} value={option.value}>
+                              {option.label}
+                            </MenuItem>
+                          );
+                        })}
+                      </Select>
+                    </div>
+                  )}
+                  {organism === 'shige' && (
+                    <div className={classes.selectWrapper}>
+                      <div className={classes.labelWrapper}>
+                        <Typography variant="caption">{t('common.selectGenotype')}</Typography>
+                      </div>
+                      <Select
+                        value={bubbleHeatmapGraphVariable}
+                        onChange={handleChangeVariable}
+                        inputProps={{ className: classes.selectInput }}
+                        MenuProps={{ classes: { list: classes.selectMenu } }}
+                        disabled={organism === 'none'}
+                      >
+                        {variableGraphOptionsShige.map((option, index) => {
                           return (
                             <MenuItem key={index + 'bubble-heatmap-variable'} value={option.value}>
                               {option.label}
@@ -615,7 +681,9 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
                         disableAutoFocusItem: true,
                         classes: { paper: classes.menuPaper, list: classes.selectMenu },
                       }}
-                      renderValue={selected => <div>{`${t('common.selectedOfTotal', { selected: selected?.length ?? 0, total: xAxisOptions?.length ?? 0 })}`}</div>}
+                      renderValue={selected => (
+                        <div>{`${t('common.selectedOfTotal', { selected: selected?.length ?? 0, total: xAxisOptions?.length ?? 0 })}`}</div>
+                      )}
                       onClose={clearSearch}
                     >
                       <Box
@@ -670,7 +738,9 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
                           disabled={organism === 'none'}
                           color={yAxisSelected?.length === yAxisOptions?.length ? 'error' : 'primary'}
                         >
-                          {yAxisSelected?.length === yAxisOptions?.length ? t('common.clearAll') : t('common.selectAll')}
+                          {yAxisSelected?.length === yAxisOptions?.length
+                            ? t('common.clearAll')
+                            : t('common.selectAll')}
                         </Button>
                       }
                       inputProps={{ className: classes.multipleSelectInput }}
@@ -691,8 +761,7 @@ export const BubbleHeatmapGraph2 = ({ showFilter, setShowFilter }) => {
               </div>
             </CardContent>
           </Card>
-        </Box>
-      )}
+        </PlottingOptionsPanel>
     </CardContent>
   );
 };

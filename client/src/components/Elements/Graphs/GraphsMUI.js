@@ -52,6 +52,26 @@ const useStyles = makeStyles((_theme) => ({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  iconButton: {
+    color: 'pink',
+    width: 32,
+    height: 32,
+    minWidth: 32,
+    minHeight: 32,
+    padding: 0,
+    borderRadius: '50%',
+    flexShrink: 0,
+    aspectRatio: '1 / 1',
+    transition: 'transform 0.2s ease, background-color 0.2s ease',
+    '@media (max-width: 500px)': {
+      minHeight: 132,
+    },
+
+    '&:hover': {
+      backgroundColor: 'rgba(0, 0, 0, 0.08)',
+      transform: 'scale(1.15)',
+    },
+  },
 }));
 
 export { useStyles };

@@ -43,6 +43,7 @@ import { getRange } from '../../../../util/helpers';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
 import { SelectCountry } from '../../SelectCountry';
 import { PlottingOptionsHeader } from '../../Shared/PlottingOptionsHeader';
+import { PlottingOptionsPanel } from '../../Shared/PlottingOptionsPanel';
 import { SliderSizes } from '../../Slider';
 import { useStyles } from './TrendsGraphMUI';
 import { useTranslation } from 'react-i18next';
@@ -52,7 +53,7 @@ const dataViewOptions = [
   { label: 'Percentage per year', value: 'percentage' },
 ];
 
-export const TrendsGraph = ({ showFilter, setShowFilter }) => {
+export const TrendsGraph = ({ showFilter, setShowFilter, filterButtonRef }) => {
   const classes = useStyles();
   const { t } = useTranslation();
   const [currentTooltip, setCurrentTooltip] = useState(null);
@@ -465,10 +466,14 @@ export const TrendsGraph = ({ showFilter, setShowFilter }) => {
               <ChartTooltip
                 cursor={{ fill: hoverColor }}
                 content={({ payload, active, label }) => {
-                  if (payload !== null && active) {
-                    return <div className={classes.chartTooltipLabel}>{label}</div>;
-                  }
-                  return null;
+                  if (!active || !payload?.length) return null;
+                  const count = payload[0]?.payload?.totalCount;
+                  return (
+                    <div className={classes.chartTooltipLabel}>
+                      <Typography variant="body2" fontWeight={600}>{label}</Typography>
+                      {count != null && <Typography variant="caption">N = {count}</Typography>}
+                    </div>
+                  );
                 }}
               />
 
@@ -549,11 +554,11 @@ export const TrendsGraph = ({ showFilter, setShowFilter }) => {
             {currentTooltip ? (
               <div className={classes.tooltip}>
                 <div className={classes.tooltipTitle}>
-                  <Typography variant="h5" fontWeight="600">
+                  <Typography fontSize="15px" fontWeight="600">
                     {currentTooltip.name}
                   </Typography>
                   {currentTooltip.count !== 'ID' && (
-                    <Typography variant="subtitle1">{'N = ' + currentTooltip.count}</Typography>
+                    <Typography fontSize="13px">{'N = ' + currentTooltip.count}</Typography>
                   )}
                 </div>
                 {currentTooltip.count === 'ID' ? (
@@ -577,11 +582,11 @@ export const TrendsGraph = ({ showFilter, setShowFilter }) => {
                               }}
                             />
                             <div className={classes.tooltipItemStats}>
-                              <Typography variant="body2" fontWeight="500">
+                              <Typography fontSize="11px" fontWeight="500" noWrap sx={{ flex: 1, minWidth: 0 }}>
                                 {item.label}
                               </Typography>
-                              <Typography variant="caption" noWrap>{`N = ${item.count}`}</Typography>
-                              <Typography fontSize="10px">{`${item.percentage}%`}</Typography>
+                              <Typography fontSize="11px" noWrap sx={{ whiteSpace: 'nowrap' }}>{`N=${item.count}`}</Typography>
+                              <Typography fontSize="11px" sx={{ whiteSpace: 'nowrap' }}>{`${item.percentage}%`}</Typography>
                             </div>
                           </div>
                         );
@@ -596,8 +601,7 @@ export const TrendsGraph = ({ showFilter, setShowFilter }) => {
           </div>
         </div>
       </div>
-      {showFilter && !canFilterData && (
-        <Box className={classes.floatingFilter}>
+      <PlottingOptionsPanel show={showFilter && !canFilterData} className={classes.floatingFilter} anchorRef={filterButtonRef}>
           <Card elevation={3}>
             <CardContent>
               <PlottingOptionsHeader onClose={() => setShowFilter(false)} className={classes.titleWrapper} />
@@ -652,8 +656,7 @@ export const TrendsGraph = ({ showFilter, setShowFilter }) => {
               </div>
             </CardContent>
           </Card>
-        </Box>
-      )}
+        </PlottingOptionsPanel>
     </CardContent>
   );
 };

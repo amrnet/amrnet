@@ -25,6 +25,7 @@ import { variablesOptions } from '../../../../util/convergenceVariablesOptions';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
 import { SelectCountry } from '../../SelectCountry';
 import { PlottingOptionsHeader } from '../../Shared/PlottingOptionsHeader';
+import { PlottingOptionsPanel } from '../../Shared/PlottingOptionsPanel';
 import { SliderSizes } from '../../Slider';
 import { getPatternForGenotype, sanitizeId } from '../GenotypePatternRect';
 import { useStyles } from './ConvergenceGraphMUI';
@@ -33,7 +34,7 @@ const GRADIENT_COLORS = {
   DARK_GREY: 30, // #1e1e1e - darker for better contrast
 };
 
-export const ConvergenceGraph = ({ showFilter, setShowFilter }) => {
+export const ConvergenceGraph = ({ showFilter, setShowFilter, filterButtonRef }) => {
   const classes = useStyles();
   const [currentTooltip, setCurrentTooltip] = useState(null);
   const [plotChart, setPlotChart] = useState(() => {});
@@ -260,10 +261,15 @@ export const ConvergenceGraph = ({ showFilter, setShowFilter }) => {
               <ChartTooltip
                 cursor={{ fill: hoverColor }}
                 content={({ payload, active }) => {
-                  if (payload !== null && active) {
-                    return <div className={classes.chartTooltipLabel}>{payload[0]?.payload.name}</div>;
-                  }
-                  return null;
+                  if (!active || !payload?.length) return null;
+                  const name = payload[0]?.payload?.name;
+                  const count = payload[0]?.payload?.z;
+                  return (
+                    <div className={classes.chartTooltipLabel}>
+                      <Typography variant="body2" fontWeight={600}>{name}</Typography>
+                      {count != null && <Typography variant="caption">N = {count}</Typography>}
+                    </div>
+                  );
                 }}
               />
 
@@ -301,10 +307,10 @@ export const ConvergenceGraph = ({ showFilter, setShowFilter }) => {
             {currentTooltip ? (
               <div className={classes.tooltip}>
                 <div className={classes.tooltipTitle}>
-                  <Typography variant="h5" fontWeight="600">
+                  <Typography fontSize="15px" fontWeight="600">
                     {currentTooltip.name}
                   </Typography>
-                  <Typography variant="subtitle1">{'N = ' + currentTooltip.z}</Typography>
+                  <Typography fontSize="13px">{'N = ' + currentTooltip.z}</Typography>
                 </div>
                 <div className={classes.tooltipContent}>
                   <div className={classes.tooltipItemWrapper}>
@@ -315,10 +321,10 @@ export const ConvergenceGraph = ({ showFilter, setShowFilter }) => {
                       }}
                     />
                     <div className={classes.tooltipItemStats}>
-                      <Typography variant="body2" fontWeight="500">
+                      <Typography fontSize="11px" fontWeight="500" noWrap sx={{ flex: 1, minWidth: 0 }}>
                         Mean virulence score
                       </Typography>
-                      <Typography variant="caption" noWrap>
+                      <Typography fontSize="11px" noWrap sx={{ whiteSpace: 'nowrap' }}>
                         {currentTooltip.x}
                       </Typography>
                     </div>
@@ -331,10 +337,10 @@ export const ConvergenceGraph = ({ showFilter, setShowFilter }) => {
                       }}
                     />
                     <div className={classes.tooltipItemStats}>
-                      <Typography variant="body2" fontWeight="500">
+                      <Typography fontSize="11px" fontWeight="500" noWrap sx={{ flex: 1, minWidth: 0 }}>
                         Mean resistance score
                       </Typography>
-                      <Typography variant="caption" noWrap>
+                      <Typography fontSize="11px" noWrap sx={{ whiteSpace: 'nowrap' }}>
                         {currentTooltip.y}
                       </Typography>
                     </div>
@@ -347,8 +353,7 @@ export const ConvergenceGraph = ({ showFilter, setShowFilter }) => {
           </div>
         </div>
       </div>
-      {showFilter && !canFilterData && (
-        <Box className={classes.floatingFilter}>
+      <PlottingOptionsPanel show={showFilter && !canFilterData} className={classes.floatingFilter} anchorRef={filterButtonRef}>
           <Card elevation={3}>
             <CardContent>
               <PlottingOptionsHeader onClose={() => setShowFilter(false)} className={classes.titleWrapper} />
@@ -377,8 +382,7 @@ export const ConvergenceGraph = ({ showFilter, setShowFilter }) => {
               </div>
             </CardContent>
           </Card>
-        </Box>
-      )}
+        </PlottingOptionsPanel>
     </CardContent>
   );
 };

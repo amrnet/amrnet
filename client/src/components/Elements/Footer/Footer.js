@@ -47,7 +47,7 @@ export const Footer = () => {
           />
         </div>
         <div className={classes.socialsWrapper}>
-          <Tooltip title="API documentation (api.amrnet.org)" placement="top">
+          <Tooltip title="APIs (api.amrnet.org)" placement="top">
             <IconButton onClick={handleClickApi}>
               <Api fontSize="large" />
             </IconButton>
