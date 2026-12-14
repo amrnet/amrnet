@@ -36,7 +36,7 @@ import {
   ciproAcronyms,
   defaultDrugsForDrugResistanceGraphNG,
   drugAcronymsOpposite,
-  drugsECOLI,
+  drugsForOrganism,
   drugsKP,
   drugsNG,
   drugsSA,
@@ -169,7 +169,7 @@ export const DrugResistanceGraph = ({ showFilter, setShowFilter, filterButtonRef
     } else if (organism === 'ngono') {
       drugs = defaultDrugsForDrugResistanceGraphNG;
     } else if (['senterica', 'sentericaints', 'ecoli', 'decoli', 'shige'].includes(organism)) {
-      drugs = drugsECOLI;
+      drugs = drugsForOrganism(organism);
       // The combined 'Ciprofloxacin' entry counts genomes with one or more
       // quinolone markers, which is the same threshold as 'Ciprofloxacin NS':
       // the two plot an identical line, so the trends plot showed the same

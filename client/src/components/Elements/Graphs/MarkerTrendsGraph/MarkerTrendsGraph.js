@@ -12,7 +12,7 @@ import {
   Switch,
   Tooltip,
   Typography,
-  Slider
+  Slider,
 } from '@mui/material';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -41,7 +41,7 @@ import {
   ciproAcronyms,
   drugClassesNG,
   drugClassesST,
-  drugsECOLI,
+  drugsForOrganism,
   drugsSA,
   drugsSP,
   markersDrugsKP,
@@ -73,14 +73,13 @@ export const MarkerTrendsGraph = ({ showFilter, setShowFilter, filterButtonRef }
   // const [colourPattern, setColourPattern] = useState(false);
   const [lineStyle, setLineStyle] = useState('');
 
-
-  const getLineStyleForDrug = (genName) => {
-   const lineStyles = ["Normal", "Thick"];
+  const getLineStyleForDrug = genName => {
+    const lineStyles = ['Normal', 'Thick'];
 
     const drugIndex = [...(topGenesSlice || []).filter(x => x !== 'None'), 'Other Genes', 'None'].indexOf(genName);
     return drugIndex !== -1 ? lineStyles[drugIndex % lineStyles.length] : lineStyles[0];
   };
-  
+
   const dispatch = useAppDispatch();
   const organism = useAppSelector(state => state.dashboard.organism);
   const canGetData = useAppSelector(state => state.dashboard.canGetData);
@@ -94,9 +93,8 @@ export const MarkerTrendsGraph = ({ showFilter, setShowFilter, filterButtonRef }
   const currentSliderValueKP_GE = useAppSelector(state => state.graph.currentSliderValueKP_GE);
   const topGenesSlice = useAppSelector(state => state.graph.topGenesSlice);
   const canFilterData = useAppSelector(state => state.dashboard.canFilterData);
-  const colourPattern = useAppSelector((state) => state.dashboard.colourPattern);
+  const colourPattern = useAppSelector(state => state.dashboard.colourPattern);
   const loadingPDF = useAppSelector(state => state.dashboard.loadingPDF);
-  
 
   useEffect(() => {
     //dispatch(setResetBool(true));
@@ -117,8 +115,7 @@ export const MarkerTrendsGraph = ({ showFilter, setShowFilter, filterButtonRef }
   // (≥1 marker in Quinolone). Prevalence views (AMR Trends, main map legend,
   // BubbleGeographicGraph resistance mode) keep the split — they consume
   // different drug lists.
-  const collapseCiproForMarkers = list =>
-    list.filter(d => d !== 'Ciprofloxacin NS' && d !== 'Ciprofloxacin R');
+  const collapseCiproForMarkers = list => list.filter(d => d !== 'Ciprofloxacin NS' && d !== 'Ciprofloxacin R');
 
   function getDrugClasses() {
     if (organism === 'none') {
@@ -143,17 +140,21 @@ export const MarkerTrendsGraph = ({ showFilter, setShowFilter, filterButtonRef }
       return drugsSP.filter(x => x !== 'Pansusceptible');
     }
 
-    // Fallback covers senterica and sentericaints.
-    return collapseCiproForMarkers(drugsECOLI).filter(item => item !== 'Pansusceptible');
+    // Fallback covers senterica and sentericaints, whose list carries no MDR.
+    return collapseCiproForMarkers(drugsForOrganism(organism)).filter(item => item !== 'Pansusceptible');
   }
 
- function getDomain(max = null) {
-   if (trendsGraphView === 'number') {
-     return logScale? [yAxisSliderValue[0], yAxisSliderValue[1] ?? max ?? 'dataMax'] : trendsGraphView === 'number' ? ['dataMin', max ?? 'dataMax'] : [0, 100];
-   }
-   // percentage view -> zoomable 0–100
-   return [yAxisSliderValue[0], yAxisSliderValue[1]];
- }
+  function getDomain(max = null) {
+    if (trendsGraphView === 'number') {
+      return logScale
+        ? [yAxisSliderValue[0], yAxisSliderValue[1] ?? max ?? 'dataMax']
+        : trendsGraphView === 'number'
+          ? ['dataMin', max ?? 'dataMax']
+          : [0, 100];
+    }
+    // percentage view -> zoomable 0–100
+    return [yAxisSliderValue[0], yAxisSliderValue[1]];
+  }
 
   const yearsData = useMemo(() => {
     const yearsArray = Array.isArray(genotypesAndDrugsYearData[trendsGraphDrugClass])
@@ -288,9 +289,9 @@ export const MarkerTrendsGraph = ({ showFilter, setShowFilter, filterButtonRef }
     dispatch(setTrendsGraphView(event.target.value));
   }
 
-    function handleSliderChangeDataView(event) {
-      setYAxisSliderValue(event.target.value);
-    }
+  function handleSliderChangeDataView(event) {
+    setYAxisSliderValue(event.target.value);
+  }
 
   function handleChangeDrugClass(event) {
     setCurrentTooltip(null);
@@ -464,18 +465,21 @@ export const MarkerTrendsGraph = ({ showFilter, setShowFilter, filterButtonRef }
                           return (
                             <React.Fragment key={`trends-legend-${index}`}>
                               <div className={classes.legendItemWrapper}>
-                                {!colourPattern ? <Box className={classes.colorCircle} style={{ backgroundColor: color }} />
-                                :<svg width={16} height={16}>
-                                  <circle
-                                    cx="8"
-                                    cy="8"
-                                    r="2"
-                                    fill="none"
-                                    stroke={color}
-                                    strokeWidth={index%2 == 0 ? 5 : 7}
-                                    strokeDasharray={getLineStyleForDrug(dataKey)}
-                                  />
-                                </svg>}
+                                {!colourPattern ? (
+                                  <Box className={classes.colorCircle} style={{ backgroundColor: color }} />
+                                ) : (
+                                  <svg width={16} height={16}>
+                                    <circle
+                                      cx="8"
+                                      cy="8"
+                                      r="2"
+                                      fill="none"
+                                      stroke={color}
+                                      strokeWidth={index % 2 == 0 ? 5 : 7}
+                                      strokeDasharray={getLineStyleForDrug(dataKey)}
+                                    />
+                                  </svg>
+                                )}
                                 <Typography variant="caption">{dataKey}</Typography>
                               </div>
                             </React.Fragment>
@@ -494,7 +498,9 @@ export const MarkerTrendsGraph = ({ showFilter, setShowFilter, filterButtonRef }
                   const count = payload[0]?.payload?.totalCount;
                   return (
                     <div className={classes.chartTooltipLabel}>
-                      <Typography variant="body2" fontWeight={600}>{label}</Typography>
+                      <Typography variant="body2" fontWeight={600}>
+                        {label}
+                      </Typography>
                       {count != null && <Typography variant="caption">N = {count}</Typography>}
                     </div>
                   );
@@ -510,10 +516,10 @@ export const MarkerTrendsGraph = ({ showFilter, setShowFilter, filterButtonRef }
                 } else if (option === 'None') {
                   fillColor = '#B9B9B9';
                 } else {
-                  if (!colourPattern){
+                  if (!colourPattern) {
                     fillColor = colorForMarkers(index);
-                  }else{
-                    fillColor =  colorForMarkersCVD [index]
+                  } else {
+                    fillColor = colorForMarkersCVD[index];
                     lineStyle = getLineStyleForDrug(option);
                   }
                 }
@@ -522,9 +528,9 @@ export const MarkerTrendsGraph = ({ showFilter, setShowFilter, filterButtonRef }
                   <Line
                     key={`trends-line-${index}`}
                     dataKey={option}
-                    strokeWidth={!colourPattern ? 2 : index%2 == 0 ? 2 : 3}
+                    strokeWidth={!colourPattern ? 2 : index % 2 == 0 ? 2 : 3}
                     stroke={fillColor}
-                    strokeDasharray={!colourPattern ? 'solid': lineStyle}
+                    strokeDasharray={!colourPattern ? 'solid' : lineStyle}
                     connectNulls
                     type="monotone"
                     activeDot={timeInitial === timeFinal ? true : false}
@@ -538,11 +544,22 @@ export const MarkerTrendsGraph = ({ showFilter, setShowFilter, filterButtonRef }
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [yearsData, trendsGraphView, trendsGraphDrugClass, currentSliderValueKP_GE, slicedData, topGenesSlice, logScale, colourPattern, lineStyle, yAxisSliderValue, loadingPDF]);
+  }, [
+    yearsData,
+    trendsGraphView,
+    trendsGraphDrugClass,
+    currentSliderValueKP_GE,
+    slicedData,
+    topGenesSlice,
+    logScale,
+    colourPattern,
+    lineStyle,
+    yAxisSliderValue,
+    loadingPDF,
+  ]);
 
   return (
     <CardContent className={classes.markerTrendsGraph}>
-
       <div className={classes.graphWrapper}>
         <div className={classes.graph} id="RDT">
           {plotChart}
@@ -553,8 +570,7 @@ export const MarkerTrendsGraph = ({ showFilter, setShowFilter, filterButtonRef }
             <FormControlLabel
               label={
                 <Box display="flex" alignItems="center" gap={0.5}>
-                 {t('common.changeYAxisLimits')} <Typography variant="caption">
-                  </Typography>
+                  {t('common.changeYAxisLimits')} <Typography variant="caption"></Typography>
                   <Tooltip title={t('common.dataZoomTooltip')} placement="top">
                     <InfoOutlined color="action" fontSize="small" />
                   </Tooltip>
@@ -571,7 +587,7 @@ export const MarkerTrendsGraph = ({ showFilter, setShowFilter, filterButtonRef }
                 onChange={handleSliderChangeDataView}
                 step={1}
                 min={0}
-                max={trendsGraphView === 'number'? maxDataValue : 100}
+                max={trendsGraphView === 'number' ? maxDataValue : 100}
                 valueLabelDisplay="auto"
               />
             </>
@@ -594,14 +610,14 @@ export const MarkerTrendsGraph = ({ showFilter, setShowFilter, filterButtonRef }
                     {currentTooltip.genes.map((item, index) => {
                       return (
                         <div key={`tooltip-content-${index}`} className={classes.tooltipItemWrapper}>
-                        {(() => {
-                          // Find the corresponding drug name for this tooltip item
+                          {(() => {
+                            // Find the corresponding drug name for this tooltip item
                             const drugKey =
                               organismDrugName(organism, item.label) ||
                               Object.keys(ciproAcronyms).find(key => ciproAcronyms[key] === item.label) ||
                               item.label;
                             const lineStyle = getLineStyleForDrug(drugKey);
-                            
+
                             return colourPattern && lineStyle !== 'Normal' ? (
                               <div
                                 className={classes.tooltipItemBox}
@@ -617,14 +633,21 @@ export const MarkerTrendsGraph = ({ showFilter, setShowFilter, filterButtonRef }
                                 }}
                               />
                             );
-                          })()} 
+                          })()}
 
                           <div className={classes.tooltipItemStats}>
                             <Typography fontSize="11px" fontWeight="500" noWrap sx={{ flex: 1, minWidth: 0 }}>
                               {item.label}
                             </Typography>
-                            <Typography fontSize="11px" noWrap sx={{ whiteSpace: 'nowrap' }}>{`N=${item.count}`}</Typography>
-                            <Typography fontSize="11px" sx={{ whiteSpace: 'nowrap' }}>{`${item.percentage}%`}</Typography>
+                            <Typography
+                              fontSize="11px"
+                              noWrap
+                              sx={{ whiteSpace: 'nowrap' }}
+                            >{`N=${item.count}`}</Typography>
+                            <Typography
+                              fontSize="11px"
+                              sx={{ whiteSpace: 'nowrap' }}
+                            >{`${item.percentage}%`}</Typography>
                           </div>
                         </div>
                       );
@@ -638,62 +661,66 @@ export const MarkerTrendsGraph = ({ showFilter, setShowFilter, filterButtonRef }
           </div>
         </div>
       </div>
-      <PlottingOptionsPanel show={showFilter && !canFilterData} className={classes.floatingFilter} anchorRef={filterButtonRef}>
-          <Card elevation={3}>
-            <CardContent>
-              <PlottingOptionsHeader onClose={() => setShowFilter(false)} className={classes.titleWrapper} />
-              <div className={classes.selectsWrapper}>
-                <SelectCountry />
-                <div className={classes.selectPreWrapper}>
-                  <div className={classes.selectWrapper}>
-                    <div className={classes.labelWrapper}>
-                      <Typography variant="caption">Select drug class</Typography>
-                    </div>
-                    <Select
-                      value={trendsGraphDrugClass}
-                      onChange={handleChangeDrugClass}
-                      inputProps={{ className: classes.selectInput }}
-                      MenuProps={{ classes: { list: classes.selectMenu } }}
-                      disabled={organism === 'none'}
-                    >
-                      {getDrugClasses()
-                        ?.filter(x => !['MDR', 'XDR'].includes(x))
-                        .map((option, index) => {
-                          return (
-                            <MenuItem key={index + 'trends-drug-classes'} value={option}>
-                              {option}
-                            </MenuItem>
-                          );
-                        })}
-                    </Select>
+      <PlottingOptionsPanel
+        show={showFilter && !canFilterData}
+        className={classes.floatingFilter}
+        anchorRef={filterButtonRef}
+      >
+        <Card elevation={3}>
+          <CardContent>
+            <PlottingOptionsHeader onClose={() => setShowFilter(false)} className={classes.titleWrapper} />
+            <div className={classes.selectsWrapper}>
+              <SelectCountry />
+              <div className={classes.selectPreWrapper}>
+                <div className={classes.selectWrapper}>
+                  <div className={classes.labelWrapper}>
+                    <Typography variant="caption">Select drug class</Typography>
                   </div>
-                </div>
-                <div className={classes.selectPreWrapper}>
-                  <div className={classes.selectWrapper}>
-                    <div className={classes.labelWrapper}>
-                      <Typography variant="caption">Data view</Typography>
-                    </div>
-                    <Select
-                      value={trendsGraphView}
-                      onChange={handleChangeDataView}
-                      inputProps={{ className: classes.selectInput }}
-                      MenuProps={{ classes: { list: classes.selectMenu } }}
-                      disabled={organism === 'none'}
-                    >
-                      {dataViewOptions.map((option, index) => {
+                  <Select
+                    value={trendsGraphDrugClass}
+                    onChange={handleChangeDrugClass}
+                    inputProps={{ className: classes.selectInput }}
+                    MenuProps={{ classes: { list: classes.selectMenu } }}
+                    disabled={organism === 'none'}
+                  >
+                    {getDrugClasses()
+                      ?.filter(x => !['MDR', 'XDR'].includes(x))
+                      .map((option, index) => {
                         return (
-                          <MenuItem key={index + 'trends-dataview'} value={option.value}>
-                            {option.label}
+                          <MenuItem key={index + 'trends-drug-classes'} value={option}>
+                            {option}
                           </MenuItem>
                         );
                       })}
-                    </Select>
-                  </div>
+                  </Select>
                 </div>
               </div>
-            </CardContent>
-          </Card>
-        </PlottingOptionsPanel>
+              <div className={classes.selectPreWrapper}>
+                <div className={classes.selectWrapper}>
+                  <div className={classes.labelWrapper}>
+                    <Typography variant="caption">Data view</Typography>
+                  </div>
+                  <Select
+                    value={trendsGraphView}
+                    onChange={handleChangeDataView}
+                    inputProps={{ className: classes.selectInput }}
+                    MenuProps={{ classes: { list: classes.selectMenu } }}
+                    disabled={organism === 'none'}
+                  >
+                    {dataViewOptions.map((option, index) => {
+                      return (
+                        <MenuItem key={index + 'trends-dataview'} value={option.value}>
+                          {option.label}
+                        </MenuItem>
+                      );
+                    })}
+                  </Select>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </PlottingOptionsPanel>
     </CardContent>
   );
 };

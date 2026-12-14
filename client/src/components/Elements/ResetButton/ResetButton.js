@@ -52,7 +52,7 @@ import {
   defaultDrugsForDrugResistanceGraphSA,
   defaultDrugsForDrugResistanceGraphST,
   defaultPrevalenceDrugsFor,
-  drugsECOLI,
+  drugsForOrganism,
   drugsKP,
   drugsSP,
   markersDrugsKP,
@@ -148,11 +148,8 @@ export const ResetButton = () => {
       dispatch(setSelectedLineages(pathovar));
     }
     if (['shige', 'decoli', 'sentericaints', 'ecoli', 'senterica'].includes(organism)) {
-      dispatch(setDrugResistanceGraphView(drugsECOLI));
+      dispatch(setDrugResistanceGraphView(drugsForOrganism(organism)));
       dispatch(setDeterminantsGraphDrugClass('Aminoglycosides'));
-    }
-    if (['decoli', 'ecoli', 'shige'].includes(organism)) {
-      dispatch(setDrugResistanceGraphView(drugsECOLI));
     }
 
     // Reset put the map back to 'Resistance prevalence' without saying which

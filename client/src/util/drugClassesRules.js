@@ -142,11 +142,17 @@ export const drugRulesMDRXDR_NG = {
       matches: 2,
     },
   ],
+  // XDR takes TWO or more category I drugs, where MDR takes one. This read
+  // `matches: 1` until the December 2026 review, which made XDR a strict
+  // superset of MDR on the category I side and so overcounted it. Both the
+  // user guide and the AMR prevalence tooltip already said "two of
+  // Azithromycin / Ceftriaxone / Cefixime", as does the surveillance
+  // definition; the rule is what disagreed.
   XDR: [
     {
       columns: ['Azithromycin', 'Ceftriaxone', 'Cefixime'],
       value: 1,
-      matches: 1,
+      matches: 2,
     },
     {
       columns: ['Ciprofloxacin', 'Spectinomycin', 'Penicillin'],
@@ -1486,9 +1492,20 @@ const ECOLI_PAN_RULE = {
 // MDR by Magiorakos category count. Computed like the Ciprofloxacin entries —
 // no column of its own — and placed after the drugs so the order reads
 // drugs, MDR, (XDR), Pansusceptible, which is what the March review asked for.
+//
+// Only E. coli and diarrhoeagenic E. coli carry it in this family. Magiorakos
+// scopes its Enterobacteriaceae table explicitly: "Streptococcus pneumoniae,
+// Salmonella spp., Shigella spp. and Neisseria gonorrhoeae were excluded."
+// Applying the Enterobacteriaceae category count to Shigella or to either
+// Salmonella dashboard would be using the definition outside the organisms its
+// authors scoped it to, which is what Kat raised in the December 2026 review,
+// so those three lists leave it out. Shigella still reports its own XDR, which
+// is a published clinical definition rather than a category count.
 const ECOLI_MDR_RULE = { name: 'MDR', resistanceView: true, computed: true, classCount: true, rules: [] };
 
-export const statKeysSalmonella = [
+// The per-drug entries the whole family shares, in name order. The lists below
+// differ only in which verdicts they append.
+const ECOLI_FAMILY_DRUGS = [
   ...[
     ...ECOLI_COMMON_RULES,
     { name: 'Ciprofloxacin NS', resistanceView: true, computed: true, rules: [{ column: 'Quinolone' }], every: true },
@@ -1501,14 +1518,18 @@ export const statKeysSalmonella = [
     // 'determinant' mode of BubbleGeographicGraph) opt in to this single entry.
     { name: 'Ciprofloxacin', computed: true, rules: [{ column: 'Quinolone' }], every: true },
   ].sort((a, b) => a.name.localeCompare(b.name)),
-  ECOLI_MDR_RULE,
-  ECOLI_PAN_RULE,
 ];
 
-// Shigella / E. coli / diarrheagenic E. coli use the same list — prior
-// divergence (a single "Ciprofloxacin" drug using `Quinolone !== '-'`) let
-// non-specific markers slip through. Aliased for clarity at import sites.
-export const statKeysEcoliShige = statKeysSalmonella;
+// Non-typhoidal and invasive non-typhoidal Salmonella: the drugs and
+// Pansusceptible, no MDR. See ECOLI_MDR_RULE above for why.
+export const statKeysSalmonella = [...ECOLI_FAMILY_DRUGS, ECOLI_PAN_RULE];
+
+// E. coli and diarrhoeagenic E. coli: Enterobacteriaceae, which Magiorakos does
+// cover, so these two keep MDR. Named for both because the three lists used to
+// be one — prior divergence (a single "Ciprofloxacin" drug using
+// `Quinolone !== '-'`) let non-specific markers slip through — but Shigella has
+// had its own list since the 7 Dec 2026 meeting and no longer reads this one.
+export const statKeysEcoliShige = [...ECOLI_FAMILY_DRUGS, ECOLI_MDR_RULE, ECOLI_PAN_RULE];
 
 // ── Shigella: XDR ───────────────────────────────────────────────────────────
 // Agreed at the 7 Dec 2026 meeting as an interim category named 'Difficult to
@@ -1540,25 +1561,19 @@ const SHIGE_DTR_RULE = {
   every: true,
 };
 
-// Shigella only. E. coli and diarrhoeagenic E. coli keep the shared list: the
-// definition above was agreed for Shigella, and the working group has not
-// extended it.
-export const statKeysShige = [
-  // MDR and XDR are verdicts over the drugs, not drugs, so they sit after them
-  // rather than sorting in among them, where M and X would scatter the pair.
-  ...statKeysEcoliShige
-    .filter(drug => ![ECOLI_PAN_RULE.name, ECOLI_MDR_RULE.name].includes(drug.name))
-    .sort((a, b) => a.name.localeCompare(b.name)),
-  ECOLI_MDR_RULE,
-  SHIGE_DTR_RULE,
-  ECOLI_PAN_RULE,
-];
+// Shigella only: the drugs, then its own XDR, then Pansusceptible. XDR is a
+// verdict over the drugs, not a drug, so it sits after them rather than sorting
+// in among them. E. coli and diarrhoeagenic E. coli do not get it — the
+// definition above was agreed for Shigella and the working group has not
+// extended it — and Shigella does not get MDR; see ECOLI_MDR_RULE above.
+export const statKeysShige = [...ECOLI_FAMILY_DRUGS, SHIGE_DTR_RULE, ECOLI_PAN_RULE];
 
-// Backwards-compatible alias: `statKeysECOLI` used to be the only list.
-// Default to the Salmonella-flavoured one (superset of the Shige/E. coli one);
-// getECOLIDrugClassData already handles `computed` entries, and the extra
-// CipNS/CipR rules only surface on organisms whose statKeys map points here.
-export const statKeysECOLI = statKeysSalmonella;
+// Backwards-compatible alias: `statKeysECOLI` used to be the only list. It
+// points at the E. coli one, which is what the name says and what the call
+// sites that still use it (the marker maps in resistance.js, drugsECOLI)
+// expect. Resolve per organism through statKeysForOrganism where you can:
+// Salmonella and Shigella no longer match this list.
+export const statKeysECOLI = statKeysEcoliShige;
 
 // Fallback for an organism with no list of its own. Same order as the rest:
 // drugs first, then the verdicts over them, MDR, XDR, Pansusceptible.
@@ -1589,7 +1604,7 @@ export const statKeysOthers = [
 export const MDR_CLASS_THRESHOLD = 3;
 
 // Magiorakos et al. 2012 (Clin Microbiol Infect 18:268-281,
-// doi:10.1016/j.cmi.2011.09.002) remains the standard: Tan et al. 2026
+// doi:10.1111/j.1469-0691.2011.03570.x) remains the standard: Tan et al. 2026
 // (JAC-AMR, doi:10.1093/jacamr/dlag205) reviewed 2,465 papers published up to
 // August 2025 and found it still the most used definition by a wide margin,
 // with no successor consensus — only a call for one. So it is what we apply.
@@ -1628,7 +1643,11 @@ const ENTEROBACTERALES_CLASSES = {
   'Trimethoprim-Sulfamethoxazole': 'Folate pathway inhibitors',
 };
 
-// XDR is "non-susceptible to >=1 agent in all but <=2 categories".
+// XDR is "non-susceptible to >=1 agent in all but <=2 categories". Only
+// K. pneumoniae reports it: Natacha asked for XDR to come off the S. aureus
+// dashboard in the December 2026 review, so statKeysSA no longer lists it and
+// nothing scores it there. The constant stays general rather than being renamed
+// for Klebsiella, because the rule is the paper's, not the organism's.
 export const XDR_SPARED_CATEGORIES = 2;
 
 // Magiorakos gives S. aureus an MDR criterion the other organisms do not have.
@@ -1659,10 +1678,10 @@ export const MDR_DRUG_CLASSES = {
   //  - Six of the table's categories have no AMRnet determinant (anti-MRSA
   //    cephalosporins, folate pathway inhibitors, glycylcyclines, phenicols,
   //    phosphonic acids, streptogramins), so we score 12 of its 17.
-  //  - Moxifloxacin is listed here but is commented out of drugRulesSA and
-  //    statKeysSA (0 resistant genomes), so nothing actually reads it today. It
-  //    is kept so the category is already right if the drug comes back, and it
-  //    changes no count either way: Ciprofloxacin covers the same category.
+  //  - Moxifloxacin is back in drugRulesSA and statKeysSA: Natacha's December
+  //    2026 list puts it in the default selection. It changes no MDR count,
+  //    because Ciprofloxacin already covers the fluoroquinolone category, and
+  //    it has no resistant genomes in the current data, so it plots flat.
   saureus: {
     Penicillin: 'Anti-staphylococcal beta-lactams',
     Methicillin: 'Anti-staphylococcal beta-lactams',
@@ -1683,10 +1702,14 @@ export const MDR_DRUG_CLASSES = {
     Mupirocin: 'Mupirocin',
   },
   // Magiorakos does not cover S. pneumoniae — it covers S. aureus, Enterococcus,
-  // Enterobacteriaceae, P. aeruginosa and Acinetobacter. The three-or-more rule
-  // here is the team's own, from the March 2026 review. Linezolid is listed but
-  // commented out of drugRulesSP and statKeysSP (0 resistant genomes), so seven
-  // classes are actually scored, not eight.
+  // Enterobacteriaceae, P. aeruginosa and Acinetobacter. Three or more classes
+  // is nonetheless the definition in common use for pneumococcus (see Kim et
+  // al. 2016, Clin Microbiol Rev 29:525-552, doi:10.1128/CMR.00058-15, and the
+  // CDC Active Bacterial Core surveillance reports it draws on), so it is not
+  // ours to claim — the March 2026 review settled that we apply three or more,
+  // not that we invented it. Natacha is confirming the preferred citation with
+  // Mario. Linezolid is listed but commented out of drugRulesSP and statKeysSP
+  // (0 resistant genomes), so seven classes are actually scored, not eight.
   strepneumo: {
     Chloramphenicol: 'Phenicols',
     Clindamycin: 'Lincosamides',
@@ -1699,12 +1722,17 @@ export const MDR_DRUG_CLASSES = {
   },
   // One shared map: drugRulesKP and statKeysECOLI name the same categories, and
   // a key the organism does not score simply never comes up.
+  //
+  // Klebsiella, E. coli and diarrhoeagenic E. coli only. Shigella and both
+  // Salmonella dashboards are absent on purpose: Magiorakos excludes those
+  // genera from its Enterobacteriaceae table, so there is no category count to
+  // apply, and an organism missing from this map reports no MDR at all —
+  // isMDRByClassCount returns false and the three gates in filters.js skip it.
+  // That is also what sends Shigella's XDR to isShigellaXDR, its own published
+  // definition, instead of to the category count.
   kpneumo: ENTEROBACTERALES_CLASSES,
   ecoli: ENTEROBACTERALES_CLASSES,
   decoli: ENTEROBACTERALES_CLASSES,
-  shige: ENTEROBACTERALES_CLASSES,
-  senterica: ENTEROBACTERALES_CLASSES,
-  sentericaints: ENTEROBACTERALES_CLASSES,
 };
 
 export const statKeysSA = [
@@ -1716,8 +1744,7 @@ export const statKeysSA = [
   { name: 'Methicillin', column: 'Methicillin', key: '1', resistanceView: true },
   { name: 'Penicillin', column: 'Penicillin', key: '1', resistanceView: true },
   { name: 'Ciprofloxacin', column: 'Ciprofloxacin', key: '1', resistanceView: true },
-  // Hidden: 0 resistant of 86,634 genomes. Restore when the data shows any.
-  // { name: 'Moxifloxacin', column: 'Moxifloxacin', key: '1', resistanceView: true },
+  { name: 'Moxifloxacin', column: 'Moxifloxacin', key: '1', resistanceView: true },
   { name: 'Fusidic Acid', column: 'Fusidic Acid', key: '1', resistanceView: true },
   { name: 'Vancomycin', column: 'Vancomycin', key: '1', resistanceView: true },
   { name: 'Clindamycin', column: 'Clindamycin', key: '1', resistanceView: true },
@@ -1733,7 +1760,6 @@ export const statKeysSA = [
   // selectors drop any option whose count is 0, so MDR and XDR could not even
   // be picked in the heatmaps. Same reason statKeysKP carries its names here.
   { name: 'MDR', column: null, key: 'MDR', resistanceView: true, computed: true },
-  { name: 'XDR', column: null, key: 'XDR', resistanceView: true, computed: true },
   { name: 'Pansusceptible', column: null, key: null, resistanceView: true, pansusceptible: true },
 ];
 
@@ -1792,7 +1818,7 @@ export const drugRulesSA = [
   { key: 'Methicillin', columnID: 'Methicillin', values: ['1'] },
   { key: 'Penicillin', columnID: 'Penicillin', values: ['1'] },
   { key: 'Ciprofloxacin', columnID: 'Ciprofloxacin', values: ['1'] },
-  // { key: 'Moxifloxacin', columnID: 'Moxifloxacin', values: ['1'] },
+  { key: 'Moxifloxacin', columnID: 'Moxifloxacin', values: ['1'] },
   { key: 'Fusidic Acid', columnID: 'Fusidic Acid', values: ['1'] },
   { key: 'Vancomycin', columnID: 'Vancomycin', values: ['1'] },
   { key: 'Clindamycin', columnID: 'Clindamycin', values: ['1'] },
@@ -1802,7 +1828,6 @@ export const drugRulesSA = [
   { key: 'Linezolid', columnID: 'Linezolid', values: ['1'] },
   { key: 'Tetracycline', columnID: 'Tetracycline', values: ['1'] },
   { key: 'MDR', columnID: null, values: [], computed: true },
-  { key: 'XDR', columnID: null, values: [], computed: true },
   { key: 'Pansusceptible', columnID: null, values: [], pansusceptible: true },
 ];
 
