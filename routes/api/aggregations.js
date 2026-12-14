@@ -419,6 +419,16 @@ const DRUG_CONDITIONS = {
  *               The client extracts these from already-filtered IndexedDB records, so
  *               they are the exact raw strings stored in the DB (no normalisation needed).
  */
+// DATE is stored as an integer for some organisms and a string for others, and
+// a few documents carry '-' for "no date" (77 of them in styphi alone). A bare
+// $toInt throws on those. It used to go unnoticed because the surrounding
+// $match excludes every such document -- but the query planner evaluates
+// candidate plans against documents the final plan would never return, so once
+// a DATE-bearing index exists the multiplanner hits '-' and the whole
+// aggregation fails with "Failed to parse number '-'". onError keeps those
+// documents out of range instead of killing the query.
+const DATE_AS_INT = { $convert: { input: '$DATE', to: 'int', onError: 0, onNull: 0 } };
+
 function buildMatchStage(organism, query) {
   const { dateFrom, dateTo, dataset, pathotype, serotype, datasetKP, countries } = query;
 
@@ -443,10 +453,10 @@ function buildMatchStage(organism, query) {
     const dateToInt = dateTo ? parseInt(dateTo, 10) : null;
     const dateExprs = [];
     if (dateFromInt !== null && !isNaN(dateFromInt)) {
-      dateExprs.push({ $gte: [{ $toInt: { $ifNull: ['$DATE', 0] } }, dateFromInt] });
+      dateExprs.push({ $gte: [DATE_AS_INT, dateFromInt] });
     }
     if (dateToInt !== null && !isNaN(dateToInt)) {
-      dateExprs.push({ $lte: [{ $toInt: { $ifNull: ['$DATE', 0] } }, dateToInt] });
+      dateExprs.push({ $lte: [DATE_AS_INT, dateToInt] });
     }
     if (dateExprs.length === 1) match.$expr = dateExprs[0];
     else if (dateExprs.length > 1) match.$expr = { $and: dateExprs };
@@ -507,14 +517,14 @@ function buildMatchStage(organism, query) {
  * Drug columns are now in new format (Aminoglycoside, Beta-lactam, etc.) for all organisms.
  */
 function getPrepipelineStages(organism) {
-  const normaliseDateStage = { $addFields: { DATE: { $toInt: '$DATE' } } };
+  const normaliseDateStage = { $addFields: { DATE: DATE_AS_INT } };
 
   switch (organism) {
     case 'senterica':
       return [
         {
           $addFields: {
-            DATE: { $toInt: '$DATE' },
+            DATE: DATE_AS_INT,
             GENOTYPE: {
               $cond: {
                 if: { $ne: ['$GENOTYPE', null] },
