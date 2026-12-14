@@ -38,6 +38,12 @@ const getMongoConfig = () => {
 };
 
 const { uri: URI, options: clientOptions } = getMongoConfig();
+
+// Shared lazily-connecting client. Constructing a MongoClient opens no socket;
+// the driver connects on the first operation. Importing this module must not
+// connect or hold the event loop open — a one-off script (scripts/*.js) that
+// closes its own client has to be able to exit. Callers that need a connected
+// client call connectDB()/getConnectedClient(); server.js does so at startup.
 export const client = new MongoClient(URI, clientOptions);
 
 // Global client instance for shared use
@@ -188,12 +194,6 @@ const getConnectedClient = async () => {
     throw error;
   }
 };
-
-// Initialize client on module load with timeout handling
-connectDB().catch(error => {
-  console.warn('DB config: MongoDB connection failed:', error.message);
-  console.log('DB config will attempt to reconnect on first request');
-});
 
 export {
   getAggregatedDataWithTimeout,
