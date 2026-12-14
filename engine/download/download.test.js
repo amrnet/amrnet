@@ -237,7 +237,7 @@ describe('enterobase', () => {
         match: /straindata\?/,
         reply: {
           straindata: { SAL001: { Country: 'Kenya' }, SAL002: { Country: 'Malawi' } },
-          links: { paging: { next: 'https://enterobase.warwick.ac.uk/api/v2.0/senterica/straindata?offset=2' } },
+          links: { paging: { next: 'https://enterobase.warwick.ac.uk/api/v3_0/senterica/straindata?offset=2' } },
         },
       },
     ]);
@@ -262,7 +262,7 @@ describe('enterobase', () => {
           straindata: { A: {} },
           links: {
             paging: {
-              next: 'https://enterobase.warwick.ac.uk/api/v2.0/senterica/straindata?assembly_status=Assembled&limit=5000',
+              next: 'https://enterobase.warwick.ac.uk/api/v3_0/senterica/straindata?assembly_status=Assembled&limit=5000',
             },
           },
         },
@@ -271,13 +271,31 @@ describe('enterobase', () => {
     await assert.rejects(() => fetchStrainData('senterica', { fetchImpl: impl, env: ENV }), /paging repeated/);
   });
 
+  it('fails on the error Enterobase serves with a 200', async () => {
+    // Observed on 14 December 2026, when every v2.0 route had become a 404 and
+    // the tokens were being refused: straindata answers a rejected token with
+    // HTTP 200 and a bare JSON string. Taken at face value that reads as an
+    // empty database, so both entry points have to refuse it.
+    const message = 'Invalid token, please confirm your token from https://enterobase.warwick.ac.uk/';
+    const impl = fakeFetch([{ match: /straindata/, reply: message }]);
+    await assert.rejects(
+      () => fetchStrainData('senterica', { fetchImpl: impl, env: ENV }),
+      /answered with a message instead of strains: Invalid token/,
+    );
+    const counting = fakeFetch([{ match: /straindata/, reply: message }]);
+    await assert.rejects(
+      () => countStrains('senterica', { fetchImpl: counting, env: ENV }),
+      /answered with a message instead of strains: Invalid token/,
+    );
+  });
+
   it('stops at maxRecords and says it was truncated', async () => {
     const impl = fakeFetch([
       {
         match: /straindata/,
         reply: {
           straindata: { A: {}, B: {}, C: {} },
-          links: { paging: { next: 'https://enterobase.warwick.ac.uk/api/v2.0/senterica/straindata?offset=3' } },
+          links: { paging: { next: 'https://enterobase.warwick.ac.uk/api/v3_0/senterica/straindata?offset=3' } },
         },
       },
     ]);
@@ -389,7 +407,7 @@ describe('downloading at the scale the live APIs actually serve', () => {
         match: /straindata\?/,
         reply: {
           straindata: { SAL001: {}, SAL002: {} },
-          links: { paging: { next: 'http://enterobase.warwick.ac.uk/api/v2.0/senterica/straindata?offset=2' } },
+          links: { paging: { next: 'http://enterobase.warwick.ac.uk/api/v3_0/senterica/straindata?offset=2' } },
         },
       },
     ]);
@@ -419,7 +437,7 @@ describe('downloading at the scale the live APIs actually serve', () => {
         match: /straindata\?/,
         reply: {
           straindata: { SAL001: {}, SAL002: {} },
-          links: { paging: { next: 'https://enterobase.warwick.ac.uk/api/v2.0/senterica/straindata?offset=2' } },
+          links: { paging: { next: 'https://enterobase.warwick.ac.uk/api/v3_0/senterica/straindata?offset=2' } },
         },
       },
     ]);
@@ -445,7 +463,7 @@ describe('downloading at the scale the live APIs actually serve', () => {
     const { rows } = await fetchStrainData('senterica', {
       fetchImpl: impl,
       env: ENV,
-      startUrl: 'https://enterobase.warwick.ac.uk/api/v2.0/senterica/straindata?offset=250000',
+      startUrl: 'https://enterobase.warwick.ac.uk/api/v3_0/senterica/straindata?offset=250000',
     });
     assert.equal(rows.length, 1);
     assert.equal(rows[0]._barcode, 'SAL250001');

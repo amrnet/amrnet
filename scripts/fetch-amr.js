@@ -10,7 +10,7 @@
  * figure on the ecoli, decoli, shige, senterica and sentericaints dashboards
  * reads empty, because no other download carries AMR for these databases.
  *
- * The route is /api/v2.0/<database>/AMRdata. It is absent from Enterobase's
+ * The route is /api/v3_0/<database>/AMRdata. It is absent from Enterobase's
  * written documentation and appears only in the Swagger spec the API builds
  * from itself, which is why this went unnoticed.
  */

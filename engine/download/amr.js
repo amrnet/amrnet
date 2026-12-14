@@ -2,7 +2,7 @@
  * Read Enterobase's AMRFinderPlus calls off the API.
  *
  * `docs/decoli.rst` says AMRnet imports Enterobase's own AMR genotype calls,
- * and `/api/v2.0/{database}/AMRdata` is where they live. It is not in the
+ * and `/api/v3_0/{database}/AMRdata` is where they live. It is not in the
  * written documentation — the Swagger spec the API generates for itself is
  * the only place it is listed — which is why the ecoli and senterica
  * downloads carried no AMR at all and every resistance plot on those

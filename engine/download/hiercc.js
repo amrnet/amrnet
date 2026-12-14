@@ -12,7 +12,7 @@
  * landed in no collection. The clustering is not a property of the strain but
  * of its **cgMLST ST**, and it is served per ST:
  *
- *   GET /api/v2.0/{database}/{scheme}/sts?st_id=12196
+ *   GET /api/v3_0/{database}/{scheme}/sts?st_id=12196
  *     -> {"STs": [{"ST_id": "12196", "info": {
  *           "hierCC":   {"d0": "12196", ..., "d2850": "2"},
  *           "hierCCv0": {"d0": 12196, ..., "d2850": 2},

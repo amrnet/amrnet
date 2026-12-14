@@ -66,6 +66,33 @@ function secure(url) {
 }
 
 /**
+ * Fail on the error Enterobase serves with a 200.
+ *
+ * A rejected token on ``straindata`` comes back as HTTP 200 whose body is a
+ * bare JSON string — ``"Invalid token, please confirm your token from ..."`` —
+ * not an object with a ``straindata`` key. ``fetchJson`` sees a 2xx and hands
+ * that string on, ``data?.straindata`` is undefined, the first page looks
+ * empty and the download reports that the database ended before it began. The
+ * same request against ``AMRdata`` answers 401, so this is straindata's own
+ * habit rather than a rule of the API.
+ *
+ * Turning the string into an error costs one check and is the difference
+ * between a run that stops with Enterobase's own words and one that publishes
+ * nothing while reporting success.
+ *
+ * @param {*} data Parsed body from a straindata request.
+ * @param {string} url The URL that was requested, for the message.
+ * @returns {object} The body, when it is one.
+ * @throws {Error} When Enterobase answered with a message instead.
+ */
+function assertNotMessage(data, url) {
+  if (typeof data === 'string') {
+    throw new Error(`enterobase: ${url} answered with a message instead of strains: ${data}`);
+  }
+  return data;
+}
+
+/**
  * How many strains Enterobase holds for a database.
  *
  * Enterobase has no count endpoint. Its straindata response carries
@@ -89,10 +116,14 @@ function secure(url) {
  */
 export async function countStrains(database, options = {}) {
   const { fetchImpl, env } = options;
-  const data = await fetchJson(straindataUrl(database, 1), {
-    headers: headers(database, env),
-    fetchImpl,
-  });
+  const url = straindataUrl(database, 1);
+  const data = assertNotMessage(
+    await fetchJson(url, {
+      headers: headers(database, env),
+      fetchImpl,
+    }),
+    url,
+  );
 
   // Kept behind total____records in case a database or a later API version
   // answers with a figure that does respect the filter; none does today.
@@ -162,7 +193,7 @@ export async function fetchStrainData(database, options = {}) {
     }
     seen.add(url);
 
-    const data = await fetchJson(url, { headers: requestHeaders, fetchImpl });
+    const data = assertNotMessage(await fetchJson(url, { headers: requestHeaders, fetchImpl }), url);
     const batch = data?.straindata ?? {};
     const entries = Object.entries(batch);
     if (entries.length === 0) break;
