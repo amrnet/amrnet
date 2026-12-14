@@ -14,8 +14,6 @@ import { TemporalHeatmapGraph } from '../components/Elements/Graphs/TemporalHeat
 import { EmergenceRateGraph } from '../components/Elements/Graphs/EmergenceRateGraph';
 import { amrLikeOrganisms, organismsCards } from './organismsCards';
 import { BubbleHPGraph } from '../components/Elements/ContinentPathotypeGraphs/BubbleHPGraph/BubbleHPGraph';
-import { useTranslation } from 'react-i18next';
-import { t } from 'react-i18next';
 
 function getHeatMapsTitle(organism, t) {
   switch (organism) {
