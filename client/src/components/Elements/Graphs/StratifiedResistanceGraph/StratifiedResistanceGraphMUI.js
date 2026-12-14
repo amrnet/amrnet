@@ -35,7 +35,10 @@ export const useStyles = makeStyles(_theme => ({
   },
   row: {
     display: 'grid',
-    gridTemplateColumns: '180px 1fr 130px',
+    // The LINcode labels carry the genotype plus the clade name in brackets
+    // ("Ss 3.7.30.1 (Middle East III)"), which needs more than the 180px the
+    // bare genotype used to.
+    gridTemplateColumns: '240px 1fr 130px',
     alignItems: 'center',
     gap: '10px',
     marginBottom: '6px',
@@ -77,7 +80,8 @@ export const useStyles = makeStyles(_theme => ({
   },
   axis: {
     display: 'grid',
-    gridTemplateColumns: '180px 1fr 130px',
+    // Must match `row` above, or the ticks drift out of line with the bars.
+    gridTemplateColumns: '240px 1fr 130px',
     gap: '10px',
     fontSize: '10px',
     color: '#888',

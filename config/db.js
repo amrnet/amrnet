@@ -5,14 +5,15 @@ const { MongoClient } = pkg;
 dotenv.config();
 
 /**
- * Generate MongoDB URI and client options for Heroku deployment
- * MongoDB Atlas works well with Heroku without requiring Fixie proxy
+ * Generate the MongoDB URI and client options.
+ * Production runs mongod on the application's own EC2 host, bound to
+ * 127.0.0.1, so the URI is a loopback one and there is no proxy in front.
  * @returns {object} MongoDB configuration
  */
 const getMongoConfig = () => {
   let mongoUri = process.env.MONGODB_URI;
 
-  // Basic MongoDB options optimized for Atlas and Heroku
+  // Baseline connection options; the production overrides are applied below.
   const options = {
     serverSelectionTimeoutMS: 30000,
     connectTimeoutMS: 30000,
@@ -20,7 +21,9 @@ const getMongoConfig = () => {
     minPoolSize: 2,
     retryWrites: true,
     w: 'majority',
-    // Use IPv4 first as Heroku sometimes has IPv6 issues
+    // Pin IPv4. This was added for Heroku's IPv6 problems and is kept only
+    // because it is harmless against a loopback mongod; it has no reason to
+    // stay beyond that, so it can go if anything ever needs IPv6.
     family: 4,
   };
 
@@ -38,6 +41,12 @@ const getMongoConfig = () => {
 };
 
 const { uri: URI, options: clientOptions } = getMongoConfig();
+
+// Shared lazily-connecting client. Constructing a MongoClient opens no socket;
+// the driver connects on the first operation. Importing this module must not
+// connect or hold the event loop open — a one-off script (scripts/*.js) that
+// closes its own client has to be able to exit. Callers that need a connected
+// client call connectDB()/getConnectedClient(); server.js does so at startup.
 export const client = new MongoClient(URI, clientOptions);
 
 // Global client instance for shared use
@@ -104,7 +113,7 @@ const getValidatedTimeoutMs = (envValue, defaultMs = 60000) => {
 };
 
 // Helper function to get data with timeout protection
-const getDataWithTimeout = async (dbName, collectionName, query) => {
+const getDataWithTimeout = async (dbName, collectionName, query, projection) => {
   try {
     // Ensure client is connected
     const connectedClient = await Promise.race([
@@ -112,9 +121,14 @@ const getDataWithTimeout = async (dbName, collectionName, query) => {
       new Promise((_, reject) => setTimeout(() => reject(new Error('Database connection timeout')), 10000)),
     ]);
 
+    // Optional field projection (e.g. to exclude personal/quasi-identifier
+    // fields from the payload). Backward-compatible: callers that omit it
+    // get the full document as before.
+    const findOptions = projection ? { projection } : {};
+
     // Execute query with timeout
     const result = await Promise.race([
-      connectedClient.db(dbName).collection(collectionName).find(query).toArray(),
+      connectedClient.db(dbName).collection(collectionName).find(query, findOptions).toArray(),
       new Promise((_, reject) => setTimeout(() => reject(new Error('Query timeout')), 100000)),
     ]);
 
@@ -188,12 +202,6 @@ const getConnectedClient = async () => {
     throw error;
   }
 };
-
-// Initialize client on module load with timeout handling
-connectDB().catch(error => {
-  console.warn('DB config: MongoDB connection failed:', error.message);
-  console.log('DB config will attempt to reconnect on first request');
-});
 
 export {
   getAggregatedDataWithTimeout,

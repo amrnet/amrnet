@@ -1,14 +1,5 @@
 import { InfoOutlined, TrendingUp, TrendingDown, TrendingFlat } from '@mui/icons-material';
-import {
-  Box,
-  CardContent,
-  Checkbox,
-  ListItemText,
-  MenuItem,
-  Select,
-  Tooltip,
-  Typography,
-} from '@mui/material';
+import { Box, CardContent, Checkbox, ListItemText, MenuItem, Select, Tooltip, Typography } from '@mui/material';
 import { useMemo, useState } from 'react';
 import {
   Bar,
@@ -22,14 +13,7 @@ import {
   Cell,
 } from 'recharts';
 import { useAppSelector } from '../../../../stores/hooks';
-import {
-  drugsECOLI,
-  drugsKP,
-  drugsNG,
-  drugsSA,
-  drugsSP,
-  drugsST,
-} from '../../../../util/drugs';
+import { drugsForOrganism, drugsKP, drugsNG, drugsST } from '../../../../util/drugs';
 import { getColorForDrug } from '../graphColorHelper';
 import { useStyles } from './EmergenceRateGraphMUI';
 import { useTranslation } from 'react-i18next';
@@ -37,15 +21,20 @@ import { useTranslation } from 'react-i18next';
 function getDrugsForOrganism(organism) {
   const exclusions = ['Pansusceptible'];
   switch (organism) {
-    case 'styphi': return drugsST.filter(d => !exclusions.includes(d));
-    case 'kpneumo': return drugsKP.filter(d => !exclusions.includes(d));
-    case 'ngono': return drugsNG;
+    case 'styphi':
+      return drugsST.filter(d => !exclusions.includes(d));
+    case 'kpneumo':
+      return drugsKP.filter(d => !exclusions.includes(d));
+    case 'ngono':
+      return drugsNG;
     case 'senterica':
     case 'sentericaints':
     case 'ecoli':
     case 'decoli':
-    case 'shige': return drugsECOLI.filter(d => !exclusions.includes(d));
-    default: return [];
+    case 'shige':
+      return drugsForOrganism(organism).filter(d => !exclusions.includes(d));
+    default:
+      return [];
   }
 }
 
@@ -57,10 +46,25 @@ const CustomTooltip = ({ active, payload }) => {
   const data = payload[0]?.payload;
   if (!data) return null;
   return (
-    <Box sx={{ backgroundColor: '#fff', padding: '8px 12px', border: '1px solid rgba(0,0,0,0.2)', borderRadius: '4px', maxWidth: 250 }}>
-      <Typography variant="body2" fontWeight={600}>{data.drug}</Typography>
+    <Box
+      sx={{
+        backgroundColor: '#fff',
+        padding: '8px 12px',
+        border: '1px solid rgba(0,0,0,0.2)',
+        borderRadius: '4px',
+        maxWidth: 250,
+      }}
+    >
+      <Typography variant="body2" fontWeight={600}>
+        {data.drug}
+      </Typography>
       <Typography variant="caption" display="block">
-        Avg. annual change: <strong>{data.rate > 0 ? '+' : ''}{data.rate.toFixed(2)}%</strong> per year
+        Avg. annual change:{' '}
+        <strong>
+          {data.rate > 0 ? '+' : ''}
+          {data.rate.toFixed(2)}%
+        </strong>{' '}
+        per year
       </Typography>
       <Typography variant="caption" display="block" color="textSecondary">
         From {data.startYear} ({data.startPrev.toFixed(1)}%) to {data.endYear} ({data.endPrev.toFixed(1)}%)
@@ -122,7 +126,10 @@ export const EmergenceRateGraph = ({ showFilter, setShowFilter }) => {
 
       // Linear regression: slope = average annual change
       const n = points.length;
-      let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+      let sumX = 0,
+        sumY = 0,
+        sumXY = 0,
+        sumX2 = 0;
       points.forEach(p => {
         sumX += p.year;
         sumY += p.prevalence;
@@ -160,7 +167,9 @@ export const EmergenceRateGraph = ({ showFilter, setShowFilter }) => {
     <CardContent className={classes.emergenceRateGraph}>
       <Box className={classes.selectWrapper}>
         <Box className={classes.labelWrapper}>
-          <Typography variant="body2" fontWeight={600}>Select drugs to compare</Typography>
+          <Typography variant="body2" fontWeight={600}>
+            Select drugs to compare
+          </Typography>
           <Tooltip title="Shows the average annual change in resistance prevalence (% per year). Positive = resistance increasing, negative = decreasing. Computed via linear regression over all years with N≥10.">
             <InfoOutlined fontSize="small" sx={{ cursor: 'pointer', color: 'rgba(0,0,0,0.5)' }} />
           </Tooltip>
@@ -195,8 +204,7 @@ export const EmergenceRateGraph = ({ showFilter, setShowFilter }) => {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={rateData} layout="vertical" margin={{ top: 10, right: 30, bottom: 10, left: 120 }}>
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                <XAxis type="number" tickFormatter={v => `${v > 0 ? '+' : ''}${v.toFixed(1)}%`}>
-                </XAxis>
+                <XAxis type="number" tickFormatter={v => `${v > 0 ? '+' : ''}${v.toFixed(1)}%`}></XAxis>
                 <YAxis type="category" dataKey="drug" width={110} tick={{ fontSize: 11 }} />
                 <ReferenceLine x={0} stroke="#333" strokeWidth={1.5} />
                 <ChartTooltip content={<CustomTooltip />} />
@@ -215,7 +223,9 @@ export const EmergenceRateGraph = ({ showFilter, setShowFilter }) => {
         </Box>
 
         <Box className={classes.rightSide}>
-          <Typography variant="body2" fontWeight={600}>Emergence Alerts</Typography>
+          <Typography variant="body2" fontWeight={600}>
+            Emergence Alerts
+          </Typography>
           <Box className={classes.tooltipWrapper}>
             {rateData.length > 0 ? (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -230,15 +240,19 @@ export const EmergenceRateGraph = ({ showFilter, setShowFilter }) => {
                     ) : (
                       <TrendingFlat sx={{ color: '#666', fontSize: 16 }} />
                     )}
-                    <Typography variant="caption" sx={{ flex: 1 }}>{d.drug}</Typography>
+                    <Typography variant="caption" sx={{ flex: 1 }}>
+                      {d.drug}
+                    </Typography>
                     <Box
                       className={classes.alertChip}
                       sx={{
-                        backgroundColor: d.rate > 1 ? '#ffebee' : d.rate > 0 ? '#fff3e0' : d.rate < -1 ? '#e8f5e9' : '#f5f5f5',
+                        backgroundColor:
+                          d.rate > 1 ? '#ffebee' : d.rate > 0 ? '#fff3e0' : d.rate < -1 ? '#e8f5e9' : '#f5f5f5',
                         color: d.rate > 1 ? '#c62828' : d.rate > 0 ? '#e65100' : d.rate < -1 ? '#1b5e20' : '#666',
                       }}
                     >
-                      {d.rate > 0 ? '+' : ''}{d.rate.toFixed(2)}%/yr
+                      {d.rate > 0 ? '+' : ''}
+                      {d.rate.toFixed(2)}%/yr
                     </Box>
                   </Box>
                 ))}
@@ -253,7 +267,9 @@ export const EmergenceRateGraph = ({ showFilter, setShowFilter }) => {
                 </Typography>
               </Box>
             ) : (
-              <Typography variant="body2" color="textSecondary">No data available</Typography>
+              <Typography variant="body2" color="textSecondary">
+                No data available
+              </Typography>
             )}
           </Box>
         </Box>

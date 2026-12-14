@@ -2,86 +2,134 @@ import * as compressJson from 'compress-json';
 import { IDBPDatabase, openDB } from 'idb';
 
 const DB_NAME = 'amrnetdb';
-// Bump version when schema changes (e.g., new indexes)
-const DB_VERSION = 39;
+// Bump version when the schema changes (e.g. new indexes) — and after a data
+// reload, because nothing else invalidates this cache. It stores whole
+// genome records and never compares them against amrnetdb_version or
+// amrnetdb_date, so a browser that has visited before keeps serving the
+// previous release's numbers until this number moves. Bumped for the
+// December 2026 Enterobase reload, which changed the Pathovar spelling, the
+// serotype column and every AMR column, and again for the S. pneumoniae
+// reload that turned the PAARSNP phenotype words into the 0/1 flag — a cached
+// browser would otherwise still hold 'Resistant' where the rules look for 1,
+// and read every drug as 0% and Pansusceptible as 100%. Bumped again for the
+// S. aureus and K. pneumoniae reload: S. aureus now counts inducible
+// clindamycin resistance as resistant, and K. pneumoniae gained
+// num_resistance_classes, which Pansusceptible and the convergence plot read.
+// Bumped again because the determinant split was corrected: the acquired
+// genes of both organisms had been landing in Variants, so a cached browser
+// would still show no kanamycin marker for S. pneumoniae.
+// Bumped again for the Salmonella reload that drops Enterobase's
+// '(predicted)' marker from the serovar: a cached browser would still
+// offer 'Enteritidis' and 'Enteritidis (predicted)' as separate filter
+// entries, and Paratyphi A as three.
+//
+// Bumped again for the reload that follows reading the other spellings of
+// collection date and country: K. pneumoniae, S. aureus and S. pneumoniae all
+// gained genomes, and S. aureus and K. pneumoniae had already grown from their
+// completed downloads. A browser that has visited keeps serving the old counts
+// until this number moves, so the growth is invisible without it.
+//
+// Bumped again for the reload that applies the Always-on project filter and
+// the failed-QC drop, which had never run in the publishing pipeline: S. aureus
+// goes from 102,326 genomes to 98,944 and S. pneumoniae from 85,069 to 81,197.
+// This reload only removes genomes, so a cached browser would keep reporting
+// the higher totals and the resistance percentages computed over them, with
+// nothing on screen to say the figures are the old ones.
+//
+// Bumped again because the derived caches never existed. Dashboard.js asks
+// IndexedDB for `<organism>_map_v3`, `_map_regions_v3`, `_genotype_v5`,
+// `_years_v3`, `_drugs_countries_v5`, `_drugs_regions_v5` and
+// `kpneumo_convergence_<variable>`, while the list below held only the
+// unversioned names. Every one of those reads threw 'Invalid object store
+// name', the error was swallowed by a try/catch, and the data was recomputed
+// from scratch on every interaction — which is what made the global filters
+// and the reset button slow. The names are now generated from one place, so
+// the two cannot drift again.
+//
+// Bumped again, with the map stores moved to v4, because those objects were
+// enormous: K. pneumoniae's two map caches held 326 MB between them, two
+// thirds of it drug entries reading `count: 0`. They are no longer written, so
+// a v4 object is a fraction of the size — but only for a browser that fetches
+// one, hence the bump.
+const DB_VERSION = 48;
 
-// List of all stores used by the app
-const OBJECT_STORES = [
+// The organisms that have a store of their own, each holding the collection
+// as the dashboard received it.
+const ORGANISMS = [
   'styphi',
   'kpneumo',
   'ngono',
   'ecoli',
   'decoli',
   'shige',
-  'sentericaints',
   'senterica',
-  // 'styphi_sets',
-  'styphi_map',
-  'styphi_genotype',
-  'styphi_years',
-  'styphi_map_regions',
-  'styphi_drugs_countries',
-  'styphi_drugs_regions',
-  'kpneumo_map',
-  'kpneumo_genotype',
-  'kpneumo_years',
+  'sentericaints',
+  'saureus',
+  'strepneumo',
+] as const;
+
+/**
+ * The derived caches, and the version each one is on.
+ *
+ * The version is part of the store's name, so bumping one retires every
+ * browser's copy of that cache and leaves the others alone — cheaper than a
+ * DB_VERSION bump, which wipes all of them. Changing a number here is the
+ * whole job: the store list below and the call sites in Dashboard.js both read
+ * it through `derivedStore`, so a bump cannot leave one of them behind. It
+ * did, for every cache at once, until this was shared.
+ */
+export const DERIVED_STORE_VERSIONS = {
+  // v4: the per-entry drug objects no longer carry an entry for a drug that
+  // scored zero, so the stored objects are a fraction of the size. Bumped
+  // rather than left alone because a browser that has visited would otherwise
+  // keep serving the v3 objects it already has, and never see the saving.
+  map: 'v4',
+  map_regions: 'v4',
+  genotype: 'v5',
+  years: 'v3',
+  drugs_countries: 'v5',
+  drugs_regions: 'v5',
+} as const;
+
+export type DerivedStoreKind = keyof typeof DERIVED_STORE_VERSIONS;
+
+/**
+ * The store name for one organism's derived cache.
+ *
+ * @param organism AMRnet organism key.
+ * @param kind Which derived cache.
+ * @returns The versioned store name, as the schema declares it.
+ */
+export const derivedStore = (organism: string, kind: DerivedStoreKind) =>
+  `${organism}_${kind}_${DERIVED_STORE_VERSIONS[kind]}`;
+
+// The K. pneumoniae convergence plot keeps one cache per grouping variable,
+// because the grouping is what the aggregation is over.
+const CONVERGENCE_VARIABLES = ['COUNTRY_ONLY', 'DATE', 'GENOTYPE', 'cgST', 'Sublineage'] as const;
+
+/**
+ * The convergence cache for one grouping variable.
+ *
+ * @param organism AMRnet organism key.
+ * @param variable The grouping variable.
+ * @returns The store name.
+ */
+export const convergenceStore = (organism: string, variable: string) => `${organism}_convergence_${variable}`;
+
+// List of all stores used by the app. Generated, so that asking for a store
+// and declaring it cannot disagree.
+const OBJECT_STORES = [
+  ...ORGANISMS,
+  ...ORGANISMS.flatMap(organism =>
+    (Object.keys(DERIVED_STORE_VERSIONS) as DerivedStoreKind[]).map(kind => derivedStore(organism, kind)),
+  ),
+  // Organism-specific caches, which carry no version in their name.
+  'styphi_sets',
   'kpneumo_ko',
   'kpneumo_ko_years',
   'kpneumo_convergence',
-  'kpneumo_map_regions',
-  'kpneumo_drugs_countries',
-  'kpneumo_drugs_regions',
-  'ngono_map',
-  'ngono_genotype',
+  ...CONVERGENCE_VARIABLES.map(variable => convergenceStore('kpneumo', variable)),
   'ngono_ngmast',
-  'ngono_years',
-  'ngono_map_regions',
-  'ngono_drugs_countries',
-  'ngono_drugs_regions',
-  'ecoli_map',
-  'ecoli_map_regions',
-  'ecoli_genotype',
-  'ecoli_years',
-  'ecoli_drugs_countries',
-  'ecoli_drugs_regions',
-  'decoli_map',
-  'decoli_map_regions',
-  'decoli_genotype',
-  'decoli_years',
-  'decoli_drugs_countries',
-  'decoli_drugs_regions',
-  'shige_map',
-  'shige_map_regions',
-  'shige_genotype',
-  'shige_years',
-  'shige_drugs_countries',
-  'shige_drugs_regions',
-  'sentericaints_map',
-  'sentericaints_map_regions',
-  'sentericaints_genotype',
-  'sentericaints_years',
-  'sentericaints_drugs_countries',
-  'sentericaints_drugs_regions',
-  'senterica_map',
-  'senterica_map_regions',
-  'senterica_genotype',
-  'senterica_years',
-  'senterica_drugs_countries',
-  'senterica_drugs_regions',
-  'saureus',
-  'saureus_map',
-  'saureus_map_regions',
-  'saureus_genotype',
-  'saureus_years',
-  'saureus_drugs_countries',
-  'saureus_drugs_regions',
-  'strepneumo',
-  'strepneumo_map',
-  'strepneumo_map_regions',
-  'strepneumo_genotype',
-  'strepneumo_years',
-  'strepneumo_drugs_countries',
-  'strepneumo_drugs_regions',
   'unr',
 ];
 
@@ -101,8 +149,16 @@ export const initDB = async () => {
 
         // Base organism stores that benefit from a DATE index for range queries
         const ORGANISM_STORES = new Set([
-          'styphi', 'kpneumo', 'ngono', 'ecoli', 'decoli',
-          'shige', 'senterica', 'sentericaints', 'saureus', 'strepneumo',
+          'styphi',
+          'kpneumo',
+          'ngono',
+          'ecoli',
+          'decoli',
+          'shige',
+          'senterica',
+          'sentericaints',
+          'saureus',
+          'strepneumo',
         ]);
 
         // Recreate object stores with the updated schema
@@ -121,6 +177,37 @@ export const initDB = async () => {
             }
           }
         });
+      },
+
+      // Without these, a version bump can hang the dashboard outright. An
+      // upgrade cannot start while any other connection is still open on the
+      // old version, so a second AMRnet tab left open across a release leaves
+      // the new one waiting on openDB forever: no error, no request, just
+      // "Thanks for your patience" on a page that never loads.
+      //
+      // `blocking` fires on the OLD connection when a newer one wants to
+      // upgrade, so closing it there is what lets the upgrade through. The
+      // tab that closes its connection loses the cache it was using, which is
+      // the right trade: it would have been wiped by the upgrade anyway.
+      blocking(_currentVersion, _blockedVersion, event) {
+        (event.target as IDBDatabase | null)?.close();
+      },
+
+      // Fires on the NEW connection when something else is still holding the
+      // old one. Nothing to do but say so: `blocking` above closes the other
+      // side, so this is the window where that has not happened yet.
+      blocked(currentVersion, blockedVersion) {
+        console.warn(
+          `amrnetdb: upgrade from ${currentVersion} to ${blockedVersion} is waiting on another tab. ` +
+            'Close any other AMRnet tab to let it through.',
+        );
+      },
+
+      // The browser can drop the connection under storage pressure. Clearing
+      // the singleton means the next call reopens instead of awaiting a
+      // promise that will never settle.
+      terminated() {
+        dbPromise = null;
       },
     });
   }
@@ -262,7 +349,9 @@ export const bulkAddItems = async (storeName: string, items: any, clearStore: bo
       }
     }
 
-    console.info(`bulkAddItems summary for store ${storeName}: attempted=${successCount + failureCount}, success=${successCount}, failure=${failureCount}`);
+    console.info(
+      `bulkAddItems summary for store ${storeName}: attempted=${successCount + failureCount}, success=${successCount}, failure=${failureCount}`,
+    );
   } catch (error) {
     console.error(`Error bulk adding items to ${storeName}:`, error);
   }

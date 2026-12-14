@@ -29,7 +29,7 @@ export const Header = () => {
 
   const page = useMemo(() => location.pathname.replace('/', ''), [location.pathname]);
   const isHomePage = useMemo(() => page === '', [page]);
-  const isDashboardPage = useMemo(() => !['user-guide', 'about', 'contact', 'team'].includes(page), [page]);
+  const isDashboardPage = useMemo(() => !['user-guide', 'about', 'team'].includes(page), [page]);
 
   // function getPageTitle() {
   //   const title = menuItems.find((item) => item.key === page).labelHead;

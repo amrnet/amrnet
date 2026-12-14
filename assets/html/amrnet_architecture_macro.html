@@ -140,8 +140,8 @@
         .react { background: linear-gradient(135deg, #61dafb, #21b2d6); }
         .node { background: linear-gradient(135deg, #68a063, #4f7942); }
         .mongo { background: linear-gradient(135deg, #4db33d, #3b8b2f); }
-        .heroku { background: linear-gradient(135deg, #6762a6, #4e4575); }
-        .fixie { background: linear-gradient(135deg, #ff6b6b, #ee5a52); }
+        .ec2 { background: linear-gradient(135deg, #6762a6, #4e4575); }
+        .nginx { background: linear-gradient(135deg, #ff6b6b, #ee5a52); }
         .aws { background: linear-gradient(135deg, #ff9900, #cc7a00); }
         .api { background: linear-gradient(135deg, #17a2b8, #138496); }
 
@@ -371,14 +371,14 @@
                 </div>
                 <div class="components">
                     <div class="component">
-                        <div class="component-icon heroku">H</div>
-                        <div class="component-title">Heroku Platform</div>
-                        <div class="component-desc">Cloud application platform with automatic scaling and deployment</div>
+                        <div class="component-icon ec2">E</div>
+                        <div class="component-title">AWS EC2</div>
+                        <div class="component-desc">Application instance running Express and serving the compiled client bundle</div>
                     </div>
                     <div class="component">
-                        <div class="component-icon fixie">F</div>
-                        <div class="component-title">Fixie Proxy</div>
-                        <div class="component-desc">SOCKS5 proxy service for secure database connections</div>
+                        <div class="component-icon nginx">N</div>
+                        <div class="component-title">nginx</div>
+                        <div class="component-desc">Reverse proxy in front of the Node application, where request rate limits are enforced</div>
                     </div>
                     <div class="component">
                         <div class="component-icon aws">S3</div>
@@ -405,7 +405,7 @@
                     <div class="tech-item"><strong>Frontend:</strong><br>React, Material-UI, D3.js</div>
                     <div class="tech-item"><strong>Backend:</strong><br>Node.js, Express.js</div>
                     <div class="tech-item"><strong>Database:</strong><br>MongoDB Atlas</div>
-                    <div class="tech-item"><strong>Deployment:</strong><br>Heroku, Fixie</div>
+                    <div class="tech-item"><strong>Deployment:</strong><br>AWS EC2, nginx</div>
                     <div class="tech-item"><strong>Storage:</strong><br>AWS S3</div>
                     <div class="tech-item"><strong>Monitoring:</strong><br>Winston, Sentry</div>
                     <div class="tech-item"><strong>Security:</strong><br>Helmet, CORS, OAuth2</div>

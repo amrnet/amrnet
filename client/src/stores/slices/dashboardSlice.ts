@@ -323,6 +323,7 @@ export const {
   setColorPalleteKO,
   setCaptureKOT,
   setKOForFilterSelected,
+  setFrequenciesGraphSelectedGenotypes,
   setLoadingPDF,
   setAvailableDrugs,
   setColourPattern,

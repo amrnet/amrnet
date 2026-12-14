@@ -3,22 +3,15 @@ import express from 'express';
 import rateLimit from 'express-rate-limit';
 import fs from 'fs';
 import connectDB, { getCollectionCountWithTimeout, getDataWithTimeout } from '../../config/db.js';
+import { STYPHI_PERSONAL_FIELDS_EXCLUSION, stripPersonalFields } from '../../config/personalFields.js';
+import { ORGANISM_COLLECTIONS } from '../../shared/organismCollections.js';
 
 const router = express.Router();
 
-const dbAndCollectionNames = {
-  styphi: { dbName: 'styphi', collectionName: 'amrnetdb_styphi' },
-  kpneumo: { dbName: 'kpneumo', collectionName: 'amrnetdb_kpneumo' },
-  ngono: { dbName: 'ngono', collectionName: 'amrnetdb_ngono' },
-  ecoli: { dbName: 'ecoli', collectionName: 'amrnetdb_ecoli' },
-  decoli: { dbName: 'decoli', collectionName: 'amrnetdb_decoli' },
-  shige: { dbName: 'shige', collectionName: 'amrnetdb_shige' },
-  senterica: { dbName: 'senterica', collectionName: 'amrnetdb_senterica' },
-  sentericaints: { dbName: 'sentericaints', collectionName: 'amrnetdb_ints' },
-  unr: { dbName: 'unr', collectionName: 'unr' },
-  saureus: { dbName: 'saureus', collectionName: 'amrnetdb_saureus' },
-  strepneumo: { dbName: 'strepneumo', collectionName: 'amrnetdb_spneumo' },
-};
+// Moved to shared/organismCollections.js so the ingestion engine publishes
+// into the same collections the API reads. Key order is load-bearing here:
+// getCollectionCounts below zips Object.keys() against a list of counts.
+const dbAndCollectionNames = ORGANISM_COLLECTIONS;
 
 // const kpneumoFieldsToIgnore = {
 //   Amrnet_id: 0,
@@ -59,7 +52,7 @@ const readCsvFallback = (filePath, res) => {
       return res.json([]);
     })
     .pipe(csv())
-    .on('data', data => results.push(data))
+    .on('data', data => results.push(stripPersonalFields(data)))
     .on('end', () => {
       return res.json(results);
     });
@@ -69,9 +62,14 @@ const readCsvFallback = (filePath, res) => {
 router.get('/getDataForSTyphi', async function (_req, res) {
   const dbAndCollection = dbAndCollectionNames['styphi'];
   try {
-    const result = await getDataWithTimeout(dbAndCollection.dbName, dbAndCollection.collectionName, {
-      'dashboard view': { $regex: /^include$/, $options: 'i' },
-    });
+    const result = await getDataWithTimeout(
+      dbAndCollection.dbName,
+      dbAndCollection.collectionName,
+      {
+        'dashboard view': { $regex: /^include$/, $options: 'i' },
+      },
+      STYPHI_PERSONAL_FIELDS_EXCLUSION,
+    );
 
     console.log(`[STyphi API] Found ${result.length} documents for STyphi.`);
 
@@ -429,7 +427,7 @@ router.get('/getDataForSenterica', async function (req, res) {
         NAME: 1,
         DATE: 1,
         COUNTRY_ONLY: 1,
-        seqsero2: 1,
+        Serotype: 1,
         Aminoglycoside: 1,
         'Beta-lactam': 1,
         Sulfonamide: 1,
@@ -541,7 +539,7 @@ router.get('/getDataForSentericaints', sentericaintsLimiter, async function (req
       DATE: 1,
       TRAVEL: 1,
       PMID: 1,
-      seqsero2: 1,
+      Serotype: 1,
       Aminoglycoside: 1,
       'Beta-lactam': 1,
       Sulfonamide: 1,
