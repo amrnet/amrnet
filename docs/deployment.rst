@@ -209,6 +209,71 @@ EC2 Deployment
         # PORT is the port nginx proxies to; server.js falls back to 3000 when unset
         PORT=3000
 
+        # Number of proxies in front of the app. Unset means one, which is
+        # right when nginx on this host is the only hop. Set it only if
+        # something else sits in front, and set it to the true count: see below.
+        # TRUST_PROXY_HOPS=1
+
+    .. container:: justify-text
+
+        ``TRUST_PROXY_HOPS`` tells Express how far to trust
+        ``X-Forwarded-For``, and it must match the deployment exactly. Express
+        counts hops from the right of that header, and nginx appends the
+        address it saw to whatever the client sent, so with one trusted hop a
+        forged ``X-Forwarded-For`` lands to the left and is ignored. Every hop
+        beyond the real number moves Express one position further left, into
+        part of the header the client controls — and a client that can choose
+        its own ``req.ip`` can choose its own rate-limit bucket. Too low a
+        number is the milder mistake: rate limiting then treats unrelated
+        clients as one.
+
+    .. container:: justify-text
+
+        On ``amrnet.org`` today the right value is one, and not for the
+        obvious reason. Production serves two chains through the same nginx,
+        and they are not the same depth:
+
+    .. list-table:: Production X-Forwarded-For chains
+       :header-rows: 1
+       :widths: 28 44 28
+
+       * - Hostname
+         - In front of nginx
+         - Appending hops
+       * - ``www.amrnet.org``
+         - CloudFront
+         - 2
+       * - ``api.amrnet.org``
+         - nothing; resolves to the instance
+         - 1
+
+    .. container:: justify-text
+
+        ``amrnet.org`` itself is a registrar redirect to ``www``. One process
+        serves both hostnames, so no single value is right for both — and the
+        two mistakes are not symmetrical. Two keys CloudFront traffic
+        correctly, because CloudFront appends the viewer's address to the
+        right of anything the client sent, leaving a forgery to the left where
+        it is ignored. But on ``api.amrnet.org`` only nginx appends, so two
+        reaches past the real address into bytes the client chose: anyone
+        could then pick their own rate-limit bucket. Leaving it unset is safe
+        on both paths — direct traffic keys on the true client, and CloudFront
+        traffic keys on the edge address, so visitors sharing a point of
+        presence share a bucket.
+
+    .. container:: justify-text
+
+        Making two correct means making every request arrive through exactly
+        one appending proxy. Either put ``api.amrnet.org`` behind CloudFront
+        as well and restrict the instance's security group to the
+        ``com.amazonaws.global.cloudfront.origin-facing`` managed prefix list,
+        or leave the count at one and let nginx resolve the client itself
+        (``set_real_ip_from`` with CloudFront's published ranges,
+        ``real_ip_recursive on``, and ``proxy_set_header X-Forwarded-For
+        $realip_remote_addr``). Note that the instance currently answers on
+        its public address directly, which is how the scanner traffic for
+        ``/boaform/...`` and ``/.env`` in the nginx access log arrives.
+
     **4. Release Steps:**
 
     .. container:: justify-text

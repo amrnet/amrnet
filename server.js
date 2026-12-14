@@ -6,6 +6,7 @@ import express from 'express';
 import path, { dirname } from 'path';
 import { fileURLToPath } from 'url';
 import connectDB from './config/db.js';
+import { trustProxyHops } from './config/trustProxy.js';
 import mongo_controller from './controllers/controller_DB.js';
 import performanceMonitor from './middleware/performanceMonitor.js';
 import aggregations from './routes/api/aggregations.js';
@@ -29,6 +30,13 @@ dotenv.config();
 connectDB();
 
 const app = express();
+
+// Behind nginx the client's address is in X-Forwarded-For, not on the socket.
+// Until this was set, req.ip was the proxy's address for every request alike,
+// so express-rate-limit logged a ValidationError on every one. See
+// config/trustProxy.js for why the hop count must match reality exactly.
+app.set('trust proxy', trustProxyHops());
+
 // Use compression middleware to compress responses
 app.use(
   compression({
