@@ -16,6 +16,7 @@
     "client": "cd client && npm run start:no-lint",
     "build": "cd client && yarn build",
     "db:indexes": "node scripts/create-indexes.js",
+    "test:scripts": "node --test \"scripts/**/*.test.js\"",
     "lint:check": "cd client && npm run lint:check",
     "lint": "cd client && npm run lint",
     "lint:fix": "cd client && npm run lint:fix",
