@@ -41,7 +41,7 @@ import {
   ciproAcronyms,
   drugClassesNG,
   drugClassesST,
-  drugsECOLI,
+  drugsForOrganism,
   drugsSA,
   drugsSP,
   markersDrugsKP,
@@ -140,8 +140,8 @@ export const MarkerTrendsGraph = ({ showFilter, setShowFilter, filterButtonRef }
       return drugsSP.filter(x => x !== 'Pansusceptible');
     }
 
-    // Fallback covers senterica and sentericaints.
-    return collapseCiproForMarkers(drugsECOLI).filter(item => item !== 'Pansusceptible');
+    // Fallback covers senterica and sentericaints, whose list carries no MDR.
+    return collapseCiproForMarkers(drugsForOrganism(organism)).filter(item => item !== 'Pansusceptible');
   }
 
   function getDomain(max = null) {

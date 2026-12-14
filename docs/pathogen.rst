@@ -100,135 +100,118 @@ These definitions are used in the *E. coli*, *Shigella*, and non-typhoidal *Salm
 
 .. _combined-resistance-definitions:
 
-Combined resistance definitions (MDR, XDR, PDR)
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Combined resistance definitions (MDR and XDR)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. container:: justify-text
 
-   The variables above are per drug or drug class. The dashboards also report
-   combined verdicts over several of them. Where a published definition exists
-   for the organism, we use it; where one does not, the table says whose rule it
-   is instead.
+   The variables above are per drug or drug class. Some dashboards also report
+   a combined verdict over several of them. Each one is listed below with the
+   dashboard variables it is calculated from. Where a dashboard is not listed,
+   it reports no combined verdict; users wanting a particular combination of
+   drugs can select that combination directly in the dashboard. PDR is not
+   reported on any dashboard.
 
-   For *E. coli*, *Shigella*, non-typhoidal *Salmonella* and *Klebsiella
-   pneumoniae*, the definitions are those of `Magiorakos et al. 2012
-   <https://doi.org/10.1016/j.cmi.2011.09.002>`_, the joint ECDC/CDC expert
-   consensus:
+   For *E. coli*, diarrhoeagenic *E. coli* and *Klebsiella pneumoniae* the
+   source is `Magiorakos et al. 2012
+   <https://doi.org/10.1111/j.1469-0691.2011.03570.x>`_, the joint ECDC/CDC
+   expert consensus, which excludes "Streptococcus pneumoniae, Salmonella spp.,
+   Shigella spp. and Neisseria gonorrhoeae"; its Enterobacteriaceae category
+   count is therefore not applied to the *Shigella* or *Salmonella* dashboards.
+   Two of its rules govern the counts below: the unit of counting is the
+   antimicrobial **category**, not the dashboard variable, and a category a
+   species is intrinsically resistant to is removed before the criteria are
+   applied.
 
-   - **MDR**: non-susceptible to at least one agent in **three or more**
-     antimicrobial categories.
-   - **XDR**: non-susceptible to at least one agent in **all but two or fewer**
-     categories.
-   - **PDR**: non-susceptible to **all** agents in **all** categories.
-
-   That consensus is still the standard. A systematic review of 2,465 papers
-   published up to August 2025 (`Tan et al. 2026
-   <https://doi.org/10.1093/jacamr/dlag205>`_) found Magiorakos remained the
-   most used definition by a wide margin, with no successor consensus — only a
-   call for one.
-
-   The unit of counting is the **antimicrobial category**, not the individual
-   drug. This matters: for *K. pneumoniae*, Trimethoprim, Sulfonamides and
-   Trimethoprim-sulfamethoxazole are three of the twelve resistance variables
-   but one category between them (folate pathway inhibitors), so counting
-   variables rather than categories would put a genome with a single *sul* or
-   *dfr* marker three-quarters of the way to MDR.
+In the table, ``&`` means "and", and variables separated by ``/`` are one
+category, satisfied by any one of them.
 
 .. list-table::
-   :widths: 32 44 44 30
+   :widths: 24 10 56 30
    :header-rows: 1
 
    * - Dashboard
+     - Verdict
+     - How it is applied, in AMRnet variables
+     - Source
+   * - *E. coli*, *E. coli* (diarrheagenic)
      - MDR
-     - XDR
-     - Definition from
-   * - *E. coli*
-     - ≥3 of 11 categories
-     - not reported
+     - Non-susceptible in **3 or more** of these 11 categories: Aminoglycosides
+       · Ampicillin · Carbapenems · Chloramphenicol · Ciprofloxacin NS /
+       Ciprofloxacin R · Colistin · ESBL · Fosfomycin · Macrolide ·
+       Tetracycline · Trimethoprim / Trimethoprim-Sulfamethoxazole
      - Magiorakos
-   * - *E. coli* (diarrheagenic)
-     - ≥3 of 11 categories
-     - not reported
+   * - *Klebsiella pneumoniae*
+     - MDR
+     - Non-susceptible in **3 or more** of these 10 categories: Aminoglycosides
+       · Carbapenems · Chloramphenicol · Ciprofloxacin R · Colistin · ESBL ·
+       Fosfomycin · Tetracycline · Tigecycline · Trimethoprim / Sulfonamides /
+       Trimethoprim-sulfamethoxazole. Ampicillin is excluded: *K. pneumoniae*
+       is intrinsically resistant to the penicillins.
+     - Magiorakos
+   * - *Klebsiella pneumoniae*
+     - XDR
+     - Non-susceptible in **8 or more** of those same 10 categories, i.e. all
+       but two of them. The 10 are the categories AMRnet has determinants for,
+       out of the 17 in the paper, so this is *possible* XDR.
      - Magiorakos
    * - *Shigella* + EIEC
-     - ≥3 of 11 categories
-     - non-susceptible to an extended-spectrum cephalosporin **and** a
-       fluoroquinolone **and** a macrolide
-     - Magiorakos (MDR); published clinical definition (XDR)
-   * - *Klebsiella pneumoniae*
-     - ≥3 of 10 categories
-     - ≥8 of 10 categories
-     - Magiorakos
-   * - *Salmonella* (non-typhoidal)
-     - ≥3 of 11 categories
-     - not reported
-     - Magiorakos
-   * - *Salmonella* (invasive non-typhoidal)
-     - ≥3 of 11 categories
-     - not reported
-     - Magiorakos
+     - XDR
+     - ESBL **&** Ciprofloxacin R **&** Macrolide — all three required
+     - Published clinical definition, adopted for *Shigella* at the 7 December
+       2026 meeting
    * - *Salmonella* Typhi
-     - resistant to ampicillin, chloramphenicol and
-       trimethoprim-sulfamethoxazole
-     - MDR plus resistant to ciprofloxacin and ceftriaxone
-     - Typhoid-specific published definitions
+     - MDR
+     - Read from the upstream ``MDR`` column, which Pathogenwatch computes as
+       Ampicillin/Amoxicillin **&** Chloramphenicol **&** Trimethoprim **&**
+       Sulfonamides
+     - Typhoid-specific published definition
+   * - *Salmonella* Typhi
+     - XDR
+     - Read from the upstream ``XDR`` column: MDR **&** Ciprofloxacin **&**
+       Ceftriaxone
+     - Typhoid-specific published definition
    * - *Neisseria gonorrhoeae*
-     - resistant to one category I drug plus two or more category II drugs
-     - resistant to two or more category I drugs plus three or more category II
-       drugs
+     - MDR
+     - **1 or more** of Azithromycin / Ceftriaxone / Cefixime (category I)
+       **&** **2 or more** of Ciprofloxacin / Spectinomycin / Benzylpenicillin
+       (category II)
+     - Gonococcal AMR surveillance definitions
+   * - *Neisseria gonorrhoeae*
+     - XDR
+     - **2 or more** of Azithromycin / Ceftriaxone / Cefixime (category I)
+       **&** **3 or more** of Ciprofloxacin / Spectinomycin / Benzylpenicillin
+       (category II)
      - Gonococcal AMR surveillance definitions
 
 .. only:: dev
 
    .. list-table::
-      :widths: 32 44 44 30
+      :widths: 24 10 56 30
       :header-rows: 1
 
       * - Dashboard (development only)
-        - MDR
-        - XDR
-        - Definition from
+        - Verdict
+        - How it is applied, in AMRnet variables
+        - Source
       * - *Staphylococcus aureus*
-        - ≥3 of 12 categories, **or any MRSA**
-        - ≥10 of 12 categories
-        - Magiorakos
+        - MDR
+        - Methicillin (any MRSA is MDR by that fact alone), **or**
+          non-susceptible in **3 or more** of these 12 categories: Amikacin /
+          Gentamicin / Kanamycin / Tobramycin · Ciprofloxacin / Moxifloxacin ·
+          Clindamycin · Daptomycin · Erythromycin · Fusidic Acid · Linezolid ·
+          Methicillin / Penicillin · Mupirocin · Rifampicin · Tetracycline ·
+          Vancomycin
+        - Magiorakos, which states that "an MRSA is always considered MDR by
+          virtue of being an MRSA"
       * - *Streptococcus pneumoniae*
-        - ≥3 of 7 drug classes
-        - not reported
-        - AMRnet team, March 2026 review
-
-   .. container:: justify-text
-
-      *S. aureus* carries an extra MDR criterion from the source table, quoted
-      verbatim: "an MRSA is always considered MDR by virtue of being an MRSA".
-      Methicillin resistance alone therefore makes a genome MDR, whatever its
-      category count. On the current development data this accounts for about a
-      sixth of all MDR calls.
-
-      Magiorakos covers *S. aureus*, *Enterococcus*, *Enterobacteriaceae*,
-      *Pseudomonas aeruginosa* and *Acinetobacter* — it does **not** cover
-      *S. pneumoniae*. The pneumococcal MDR rule above is the AMRnet team's own,
-      agreed in the March 2026 review.
-
-.. container:: justify-text
-
-   **Three caveats worth stating plainly.**
-
-   Magiorakos is a phenotypic definition, applied to antimicrobial
-   susceptibility testing. AMRnet infers resistance from genome determinants,
-   which Tan et al. list as one of the recognised deviations from the standard.
-   These calls are genotype-inferred and are not equivalent to AST results.
-
-   The definition also assumes an isolate was tested against all, or nearly all,
-   of the categories. AMRnet scores only the categories it has determinants for
-   — 10 of the 17 Enterobacteriaceae categories for *K. pneumoniae*, for
-   instance — so XDR here means "all but two of the categories we can score",
-   not all but two of the paper's. The literature calls this
-   **possible XDR**, and it should be read that way.
-
-   **PDR is not reported on any dashboard.** It requires non-susceptibility to
-   every agent in every category, which on genome data would be a permanently
-   empty series rather than a finding.
+        - MDR
+        - Non-susceptible in **3 or more** of these 7 classes: Chloramphenicol
+          · Clindamycin · Co-Trimoxazole · Erythromycin · Fluoroquinolones ·
+          Kanamycin · Tetracycline
+        - The three-or-more-classes definition in common use for pneumococcus;
+          see `Kim et al. 2016 <https://doi.org/10.1128/CMR.00058-15>`_.
+          Magiorakos excludes *S. pneumoniae*.
 
 .. raw:: html
 

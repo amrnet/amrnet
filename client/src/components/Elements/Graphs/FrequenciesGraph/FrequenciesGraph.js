@@ -32,7 +32,7 @@ import { useAppDispatch, useAppSelector } from '../../../../stores/hooks';
 import { setCaptureRFWG } from '../../../../stores/slices/dashboardSlice';
 import { setFrequenciesGraphSelectedGenotypes, setFrequenciesGraphView } from '../../../../stores/slices/graphSlice';
 import { hoverColor } from '../../../../util/colorHelper';
-import { drugsECOLI, drugsKP, drugsNG, drugsST } from '../../../../util/drugs';
+import { drugsForOrganism, drugsKP, drugsNG, drugsST } from '../../../../util/drugs';
 import { isTouchDevice } from '../../../../util/isTouchDevice';
 import { amrLikeOrganisms } from '../../../../util/organismsCards';
 import { SelectCountry } from '../../SelectCountry';
@@ -112,7 +112,7 @@ export const FrequenciesGraph = ({ showFilter, setShowFilter, filterButtonRef })
     } else if (organism === 'ngono') {
       return drugsNG;
     } else if (amrLikeOrganisms.includes(organism)) {
-      return drugsECOLI;
+      return drugsForOrganism(organism);
     }
   }
 
@@ -128,8 +128,6 @@ export const FrequenciesGraph = ({ showFilter, setShowFilter, filterButtonRef })
       // definition was available.
       case 'shige':
         return 'XDR, extensively drug resistant (non-susceptible to an extended-spectrum cephalosporin [an ESBL or a carbapenemase], a fluoroquinolone [two or more ciprofloxacin determinants] and a macrolide [mph(A) or acrB_R717])';
-      case 'saureus':
-        return 'XDR, extensively drug resistant (non-susceptible to at least one agent in all but two of the drug categories scored here — Magiorakos et al. 2012)';
       case 'kpneumo':
         return 'XDR, extensively drug resistant (non-susceptible to at least one agent in all but two of the drug categories scored here — Magiorakos et al. 2012)';
       default:

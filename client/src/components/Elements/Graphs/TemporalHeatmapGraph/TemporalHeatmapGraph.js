@@ -2,7 +2,7 @@ import { InfoOutlined } from '@mui/icons-material';
 import { Box, CardContent, MenuItem, Select, Tooltip, Typography } from '@mui/material';
 import { useMemo, useState } from 'react';
 import { useAppSelector } from '../../../../stores/hooks';
-import { drugAcronyms, drugsECOLI, drugsKP, drugsNG, drugsSA, drugsSP, drugsST } from '../../../../util/drugs';
+import { drugAcronyms, drugsForOrganism, drugsKP, drugsNG, drugsSA, drugsSP, drugsST } from '../../../../util/drugs';
 import { useStyles } from './TemporalHeatmapGraphMUI';
 import { useTranslation } from 'react-i18next';
 
@@ -38,7 +38,7 @@ function getDrugsForOrganism(organism) {
     case 'ecoli':
     case 'decoli':
     case 'shige':
-      return drugsECOLI.filter(d => !['Pansusceptible'].includes(d));
+      return drugsForOrganism(organism).filter(d => !['Pansusceptible'].includes(d));
     case 'saureus':
       return drugsSA;
     case 'strepneumo':

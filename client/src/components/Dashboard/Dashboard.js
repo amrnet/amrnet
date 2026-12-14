@@ -110,6 +110,7 @@ import {
   defaultDrugsForDrugResistanceGraphST,
   drugClassesNG,
   drugsECOLI,
+  drugsSalmonella,
   drugsShige,
   drugsKP,
   drugsSP,
@@ -566,11 +567,12 @@ export const DashboardPage = () => {
       styphi: defaultDrugsForDrugResistanceGraphST,
       ngono: defaultDrugsForDrugResistanceGraphNG,
       kpneumo: drugsKP,
-      senterica: drugsECOLI,
-      sentericaints: drugsECOLI,
+      // Salmonella carries no MDR, Shigella its own computed 'XDR' and no MDR,
+      // E. coli and diarrhoeagenic E. coli the Magiorakos MDR.
+      senterica: drugsSalmonella,
+      sentericaints: drugsSalmonella,
       ecoli: drugsECOLI,
       decoli: drugsECOLI,
-      // Shigella also offers its own computed 'XDR' category.
       shige: drugsShige,
       saureus: defaultDrugsForDrugResistanceGraphSA,
       strepneumo: drugsSP,
@@ -1232,7 +1234,7 @@ export const DashboardPage = () => {
       case 'sentericaints':
       case 'senterica':
         if (!isPaginated) {
-          dispatch(setDrugResistanceGraphView(drugsECOLI));
+          dispatch(setDrugResistanceGraphView(drugsSalmonella));
         }
         dispatch(setDeterminantsGraphDrugClass(getDrugClasses(organism)[0]));
         dispatch(setTrendsGraphDrugClass(getDrugClasses(organism)[0]));
@@ -1575,11 +1577,11 @@ export const DashboardPage = () => {
         styphi: defaultDrugsForDrugResistanceGraphST,
         ngono: defaultDrugsForDrugResistanceGraphNG,
         kpneumo: drugsKP,
-        senterica: drugsECOLI,
-        sentericaints: drugsECOLI,
+        senterica: drugsSalmonella,
+        sentericaints: drugsSalmonella,
         ecoli: drugsECOLI,
         decoli: drugsECOLI,
-        shige: drugsECOLI,
+        shige: drugsShige,
         saureus: defaultDrugsForDrugResistanceGraphSA,
         strepneumo: drugsSP,
       };

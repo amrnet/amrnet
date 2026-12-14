@@ -183,8 +183,9 @@ export function getEcoliTexts() {
     ),
 
     h('Abbreviations'),
-    li('MDR: Multidrug resistant (resistant to ampicillin, chloramphenicol, and trimethoprim-sulfamethoxazole).'),
-    li('XDR: Extensively drug resistant (MDR plus resistant to fluoroquinolones and third-generation cephalosporins).'),
+    li(
+      'MDR: Multidrug resistant (non-susceptible to at least one agent in three or more of the eleven antimicrobial categories scored here, following Magiorakos et al. 2012, https://doi.org/10.1111/j.1469-0691.2011.03570.x). The categories are counted from the dashboard variables: Aminoglycosides, Ampicillin, Carbapenems, Chloramphenicol, Ciprofloxacin (NS or R), Colistin, ESBL, Fosfomycin, Macrolide, Tetracycline, and Trimethoprim / Sulfonamides / Trimethoprim-Sulfamethoxazole, which are one category between them (folate pathway inhibitors).',
+    ),
     li(
       'Ciprofloxacin NS: Ciprofloxacin non-susceptible (MIC >= 0.06 mg/L, due to presence of one or more qnr genes or mutations in gyrA/parC/gyrB).',
     ),
@@ -224,11 +225,6 @@ export function getIntsTexts() {
     li('WAC: West Africa Clone.'),
     li('CEAC: Central/East African Clone.'),
     li('L: Lineage.'),
-    li('MDR: Multidrug resistant (resistant to ampicillin, chloramphenicol, and trimethoprim-sulfamethoxazole).'),
-    li(
-      'XDR: Extensively drug resistant (MDR plus resistant to either (i) ciprofloxacin and ceftriaxone, or (ii) azithromycin and ceftriaxone).',
-    ),
-    li('PDR: Pan-drug resistant (MDR plus resistant to ciprofloxacin, azithromycin and ceftriaxone).'),
     li(
       'Ciprofloxacin NS: Ciprofloxacin non-susceptible (MIC >= 0.06 mg/L, due to presence of one or more qnr genes or mutations in gyrA/parC/gyrB).',
     ),
@@ -290,6 +286,13 @@ export function getShigeTexts() {
     b(
       "AMR determinants — Enterobase identifies AMR determinants using NCBI's AMRFinderPlus. AMRnet imports these AMR genotype calls, and assigns them to drugs/classes in the dashboard using the Subclass curated in refgenes.",
     ),
+
+    h('Abbreviations'),
+    li(
+      'XDR: Extensively drug resistant, as agreed for Shigella on 7 December 2026 — non-susceptible to an extended-spectrum cephalosporin, a fluoroquinolone and a macrolide. Read off the dashboard variables as ESBL and Ciprofloxacin R and Macrolide, all three required.',
+    ),
+    li('Ciprofloxacin NS: Ciprofloxacin non-susceptible (one or more quinolone determinants).'),
+    li('Ciprofloxacin R: Ciprofloxacin resistant (two or more quinolone determinants).'),
   ];
 }
 
@@ -314,6 +317,9 @@ export function getSaureusTexts() {
 
     h('Abbreviations'),
     li('MRSA: Methicillin-resistant Staphylococcus aureus (presence of mecA or mecC).'),
+    li(
+      'MDR: Multidrug resistant — any MRSA, or non-susceptible to at least one agent in three or more of the twelve antimicrobial categories scored here (Magiorakos et al. 2012, https://doi.org/10.1111/j.1469-0691.2011.03570.x, which counts an MRSA as MDR by virtue of being an MRSA). Counted by category, not by variable: Amikacin, Gentamicin, Kanamycin and Tobramycin are one category between them (aminoglycosides), as are Penicillin and Methicillin (anti-staphylococcal beta-lactams) and Ciprofloxacin and Moxifloxacin (fluoroquinolones).',
+    ),
     li('Pansusceptible: No resistance detected across all tested drugs.'),
   ];
 }
@@ -367,8 +373,6 @@ export function getSentericaintsTexts() {
     ),
 
     h('Abbreviations'),
-    li('MDR: Multidrug resistant (resistant to ampicillin, chloramphenicol, and trimethoprim-sulfamethoxazole).'),
-    li('XDR: Extensively drug resistant (MDR plus resistant to ciprofloxacin and ceftriaxone).'),
     li(
       'Ciprofloxacin NS: Ciprofloxacin non-susceptible (MIC >= 0.06 mg/L, due to presence of one or more genes or mutations).',
     ),

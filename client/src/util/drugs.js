@@ -5,6 +5,7 @@ import {
   drugRulesSP,
   drugRulesST,
   statKeysECOLI,
+  statKeysSalmonella,
   statKeysShige,
   statKeysKP,
   statKeysKPOnlyMarkers,
@@ -98,23 +99,16 @@ export const MARKER_VIEWS_WITHOUT_SUMMARY = ['shige', 'sentericaints'];
 /**
  * Drugs kept out of the selectors, per organism.
  *
- * S. aureus: the four that are effectively flat on the dashboard. Of the
- * genomes published at the time of the count, Moxifloxacin had 0 resistant,
- * Vancomycin 14, Linezolid 73 and Daptomycin 100, against Penicillin at
- * 85.96% and Methicillin at 58.12%. Offering them invites a reading of a plot
- * that is a flat line at zero.
- *
- * This hides them; it does not remove them. The rules stay in drugRulesSA and
- * statKeysSA, so the columns are still read and still count towards MDR and
- * XDR — gating the selector changes what a curator is offered, not any
- * number. Moxifloxacin is the exception: it was already commented out of both
- * lists before this, so it is absent from the counts rather than hidden from
- * them. It is named here anyway, so the intent is in one place and reinstating
- * it is a question of this list plus those two rules.
+ * Empty, and kept for the next organism that needs it. It held four S. aureus
+ * drugs — Moxifloxacin, Vancomycin, Linezolid and Daptomycin — hidden because
+ * they are close to flat in the current data. Natacha's December 2026 review
+ * puts all four in the default selection instead (see
+ * defaultDrugsForDrugResistanceGraphSA), which is the opposite call, so the
+ * entry has gone. They stay near-flat: of the genomes on the dashboard,
+ * Moxifloxacin had 0 resistant, Vancomycin 14, Linezolid 73 and Daptomycin 100.
+ * Showing them is now the point — these are the drugs that should still work.
  */
-export const HIDDEN_DRUGS = {
-  saureus: ['Moxifloxacin', 'Vancomycin', 'Linezolid', 'Daptomycin'],
-};
+export const HIDDEN_DRUGS = {};
 
 /**
  * Whether a drug is hidden for an organism.
@@ -250,13 +244,26 @@ export const drugClassesNG = Object.keys(drugClassesRulesNG).sort();
 // S. aureus drug list
 export const drugsSA = drugRulesSA.map(x => x.key).filter(key => !isHiddenDrug('saureus', key));
 
-// Methicillin alone, as S. pneumoniae opens on Erythromycin alone. The eight
-// drugs this replaced were mostly flat: of the 86,634 S. aureus genomes on the
-// dashboard, Moxifloxacin had 0 resistant, Vancomycin 14, Linezolid 73 and
-// Daptomycin 100, while Penicillin (85.96%), Erythromycin (43.92%) and
-// Ciprofloxacin (35.16%) were not selected at all. MRSA is the standard
-// surveillance indicator and plots meaningfully at 58.12%.
-export const defaultDrugsForDrugResistanceGraphSA = ['Methicillin'];
+// The default selection Natacha gave in the December 2026 review, in her order.
+// Methicillin first as the standard surveillance indicator (58.12% resistant),
+// then the last-resort and topical agents, then the susceptibility line.
+//
+// Four of these are near-flat in the current data — Moxifloxacin has 0
+// resistant genomes, Vancomycin 14, Linezolid 73, Daptomycin 100 — and that is
+// deliberate: they are the agents that should still work, so a flat line at
+// zero is the finding. The heavily resistant drugs she put in the optional set
+// (Penicillin 85.96%, Erythromycin 43.92%, Ciprofloxacin 35.16%) stay one
+// click away in the selector rather than on by default.
+export const defaultDrugsForDrugResistanceGraphSA = [
+  'Methicillin',
+  'Daptomycin',
+  'Fusidic Acid',
+  'Linezolid',
+  'Moxifloxacin',
+  'Mupirocin',
+  'Vancomycin',
+  'Pansusceptible',
+];
 
 // S. pneumoniae drug list
 export const drugsSP = drugRulesSP.map(x => x.key);
@@ -381,10 +388,40 @@ export const ciproAcronyms = {
 // export const drugsINTS = [...drugRulesINTS.map(x => x.key), 'CipNS', 'CipR', 'QRDR mutations', 'MDR', 'XDR', 'PDR'];
 export const drugsECOLI = statKeysECOLI.map(x => x.name);
 
-// Shigella is the shared ECOLI list plus its own computed 'XDR' category
-// agreed at the 7 Dec 2026 meeting. Kept separate so E. coli and diarrhoeagenic
-// E. coli, which the definition was not agreed for, do not pick it up.
+// Shigella is the shared drug list plus its own computed 'XDR' category
+// agreed at the 7 Dec 2026 meeting, and without MDR. Kept separate so E. coli
+// and diarrhoeagenic E. coli, which the XDR definition was not agreed for, do
+// not pick it up.
 export const drugsShige = statKeysShige.map(x => x.name);
+
+// Non-typhoidal and invasive non-typhoidal Salmonella: the drugs without MDR,
+// which Magiorakos excludes these genera from. See ECOLI_MDR_RULE in
+// util/drugClassesRules.js.
+export const drugsSalmonella = statKeysSalmonella.map(x => x.name);
+
+/**
+ * The drug list for an organism in the E. coli family.
+ *
+ * The five used to share `drugsECOLI` outright. They no longer do: E. coli and
+ * diarrhoeagenic E. coli report MDR, Shigella reports its own XDR instead, and
+ * the two Salmonella dashboards report neither. Call sites that switch on the
+ * organism should resolve through here rather than naming drugsECOLI, or a
+ * Salmonella selector offers an MDR option nothing scores.
+ *
+ * @param {string} organism AMRnet organism key.
+ * @returns {string[]} The drug names, as the selectors spell them.
+ */
+export function drugsForOrganism(organism) {
+  switch (organism) {
+    case 'shige':
+      return drugsShige;
+    case 'senterica':
+    case 'sentericaints':
+      return drugsSalmonella;
+    default:
+      return drugsECOLI;
+  }
+}
 // export const drugsINTSLegendsOnly = [
 //   ...drugRulesINTS.map(x => x.legends || x.key),
 //   // 'Ciprofloxacin (non-susceptible)',
@@ -410,7 +447,7 @@ export function getDrugClasses(organism) {
       return drugsShige.filter(x => x !== 'Pansusceptible');
     case 'senterica':
     case 'sentericaints':
-      return drugsECOLI.filter(x => x !== 'Pansusceptible');
+      return drugsSalmonella.filter(x => x !== 'Pansusceptible');
     case 'saureus':
       return drugsSA;
     case 'strepneumo':
