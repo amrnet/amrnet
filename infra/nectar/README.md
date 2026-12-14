@@ -15,12 +15,20 @@ anything else.
 
 ## Nodes
 
-| Node           | Flavour    | vCPU / RAM | Role                             |
-|----------------|------------|-----------:|----------------------------------|
-| `amrnet-db-1`  | r3.large   |    8 / 32  | MongoDB 7.0 on an 80 GB volume   |
-| `amrnet-app-1` | m3.large   |    8 / 16  | Node + nginx                     |
-| `amrnet-app-2` | m3.large   |    8 / 16  | Node + nginx                     |
-| `amrnet-ops-1` | r3.medium  |    4 / 16  | Download engine, backups         |
+| Node           | Flavour    | vCPU / RAM | Private IP   | Floating IP       | Role                           |
+|----------------|------------|-----------:|--------------|-------------------|--------------------------------|
+| `amrnet-db-1`  | r3.large   |    8 / 32  | `10.0.0.214` | 130.194.251.168 * | MongoDB 7.0 on an 80 GB volume |
+| `amrnet-app-1` | m3.large   |    8 / 16  | `10.0.0.192` | 130.194.250.251   | Node + nginx                   |
+| `amrnet-app-2` | m3.large   |    8 / 16  | `10.0.0.3`   | 130.194.250.222   | Node + nginx                   |
+| `amrnet-ops-1` | r3.medium  |    4 / 16  | `10.0.0.40`  | 130.194.250.249   | Download engine, backups       |
+
+\* temporary — see Network below.
+
+All four run Ubuntu 22.04 (Jammy) in `monash-01`, key pair `amrnet`. Together
+they use 28 of the allocation's 28 vCPUs, so a fifth node needs a quota
+increase or one of these resized.
+
+`~/.ssh/config` has an entry per node, so `ssh amrnet-app-1` works directly.
 
 ## Network
 
@@ -49,9 +57,11 @@ Copy this directory to the node and run the scripts there. They are
 idempotent — rerunning one re-applies configuration without destroying data.
 
 ```
-scp -r infra/nectar <node>:~/
-ssh <node> 'cd ~/nectar && ./harden.sh'
+scp infra/nectar/common.sh infra/nectar/harden.sh infra/nectar/provision-*.sh <node>:~/
+ssh <node> 'chmod +x ~/*.sh && ~/harden.sh'
 ```
+
+`common.sh` is sourced by the others, so it has to travel with them.
 
 Then, per role:
 
