@@ -96,23 +96,29 @@ function assertNotMessage(data, url) {
  * How many strains Enterobase holds for a database.
  *
  * Enterobase has no count endpoint. Its straindata response carries
- * `links.total____records` — four underscores — but that number counts the
- * whole database and ignores the `assembly_status` filter the request sent:
- * on 8 December 2026 Salmonella answered 3,383,844 while paging ran out of
- * assembled strains between offsets 600,000 and 700,000. Reporting it as the
- * upstream total would tell a curator there were two and a half million new
- * genomes waiting, every time.
+ * `links.total____records` — four underscores — and under v2.0 that number
+ * ignored the `assembly_status` filter the request sent: on 8 December 2026
+ * Salmonella answered 3,383,844 while paging ran out of assembled strains
+ * between offsets 600,000 and 700,000. It could not be reported, so this
+ * returned a null count and named the figure for what it was.
  *
- * So the count stays null and the database total is reported beside it, named
- * for what it actually is. A null count is not a failure: the curation page
- * distinguishes "not checked" from a figure, so the card says it has never
- * been compared, which is true, instead of showing a number nobody verified.
+ * Under v3_0 it is the count for the query as sent. Measured on 14 December
+ * 2026, senterica answers 847,529 unfiltered, 828,976 for
+ * `assembly_status=Assembled`, 1,371 for `country=Kenya` and 1,297 for the
+ * two together; ecoli answers 517,443, 487,660, 2,383 and 2,352. Paging
+ * `assembly_status=Assembled&country=Kenya` to the end returned exactly 1,297
+ * distinct barcodes for senterica and 2,352 for ecoli, agreeing with the
+ * figure in both databases.
+ *
+ * So the count is now reported. It is still a database-wide figure covering
+ * every AMRnet collection that database feeds, which is why the caller marks
+ * it approximate; what it is not, any longer, is unrelated to the request.
  *
  * @param {string} database Enterobase database name.
  * @param {object} [options] Options.
  * @param {Function} [options.fetchImpl] Fetch to use.
  * @param {object} [options.env] Environment holding the token.
- * @returns {Promise<{count: number|null, reason: string|null, databaseTotal: number|null}>} The count, when there is one.
+ * @returns {Promise<{count: number|null, reason: string|null}>} The count, when there is one.
  */
 export async function countStrains(database, options = {}) {
   const { fetchImpl, env } = options;
@@ -125,25 +131,14 @@ export async function countStrains(database, options = {}) {
     url,
   );
 
-  // Kept behind total____records in case a database or a later API version
-  // answers with a figure that does respect the filter; none does today.
-  const filteredTotal = data?.links?.paging?.total ?? data?.total_records ?? null;
-  const databaseTotal = data?.links?.total____records ?? data?.links?.total ?? null;
+  const total = data?.links?.total____records ?? data?.links?.paging?.total ?? data?.links?.total ?? null;
 
-  if (typeof filteredTotal === 'number') {
-    return { count: filteredTotal, reason: null, databaseTotal };
-  }
-  if (typeof databaseTotal === 'number') {
-    return {
-      count: null,
-      reason: `Enterobase only reports ${databaseTotal.toLocaleString('en-GB')} strains for the whole ${database} database, which ignores the assembly_status filter. Counting the assembled strains would require paging them all.`,
-      databaseTotal,
-    };
+  if (typeof total === 'number') {
+    return { count: total, reason: null };
   }
   return {
     count: null,
     reason: 'Enterobase straindata returned no total; counting would require paging the whole database.',
-    databaseTotal: null,
   };
 }
 

@@ -222,8 +222,20 @@ describe('enterobase', () => {
     assert.match(result.reason, /no total/);
   });
 
-  it('uses a total when the API does supply one', async () => {
-    // Assumed shape: no Enterobase response with a total has been observed.
+  it('counts the filtered query from total____records', async () => {
+    // v3_0 counts the query as sent. Measured on 14 December 2026: senterica
+    // answers 847,529 unfiltered and 828,976 for assembly_status=Assembled,
+    // and paging a narrow filter to the end agreed with the figure exactly.
+    const impl = fakeFetch([
+      { match: /straindata/, reply: { straindata: { b1: {} }, links: { records: 1, total____records: 828_976 } } },
+    ]);
+    const result = await countStrains('senterica', { fetchImpl: impl, env: ENV });
+    assert.equal(result.count, 828_976);
+    assert.equal(result.reason, null);
+  });
+
+  it('uses paging.total when a database answers with one instead', async () => {
+    // Assumed shape: no Enterobase response with this key has been observed.
     const impl = fakeFetch([{ match: /straindata/, reply: { straindata: {}, links: { paging: { total: 312_004 } } } }]);
     const result = await countStrains('senterica', { fetchImpl: impl, env: ENV });
     assert.equal(result.count, 312_004);
@@ -413,20 +425,6 @@ describe('downloading at the scale the live APIs actually serve', () => {
     ]);
     const { rows } = await fetchStrainData('senterica', { fetchImpl: impl, env: ENV });
     assert.equal(rows.length, 3);
-  });
-
-  it('refuses to pass off the database total as the assembled count', async () => {
-    // Observed: Salmonella answers links.total____records = 3,383,844 to a
-    // request filtered to assembled strains, while paging runs out of them
-    // between offsets 600,000 and 700,000. Reported as the upstream total it
-    // would show the curator two and a half million genomes that do not exist.
-    const impl = fakeFetch([
-      { match: /straindata/, reply: { straindata: { b1: {} }, links: { records: 1, total____records: 3_383_844 } } },
-    ]);
-    const result = await countStrains('senterica', { fetchImpl: impl, env: ENV });
-    assert.equal(result.count, null);
-    assert.equal(result.databaseTotal, 3_383_844);
-    assert.match(result.reason, /ignores the assembly_status filter/);
   });
 
   it('hands Enterobase pages over as they arrive instead of holding them', async () => {
