@@ -2,7 +2,7 @@ import { InfoOutlined } from '@mui/icons-material';
 import { Box, CardContent, MenuItem, Select, Tooltip, Typography } from '@mui/material';
 import { useMemo, useState } from 'react';
 import { useAppSelector } from '../../../../stores/hooks';
-import { drugAcronyms, drugsForOrganism, drugsKP, drugsNG, drugsSA, drugsSP, drugsST } from '../../../../util/drugs';
+import { drugsForOrganism, drugsKP, drugsNG, drugsSA, drugsSP, drugsST } from '../../../../util/drugs';
 import { useStyles } from './TemporalHeatmapGraphMUI';
 import { useTranslation } from 'react-i18next';
 

@@ -13,7 +13,7 @@ import {
   Cell,
 } from 'recharts';
 import { useAppSelector } from '../../../../stores/hooks';
-import { drugsForOrganism, drugsKP, drugsNG, drugsSA, drugsSP, drugsST } from '../../../../util/drugs';
+import { drugsForOrganism, drugsKP, drugsNG, drugsST } from '../../../../util/drugs';
 import { getColorForDrug } from '../graphColorHelper';
 import { useStyles } from './EmergenceRateGraphMUI';
 import { useTranslation } from 'react-i18next';
