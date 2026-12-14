@@ -1,4 +1,5 @@
-import { Edit, ExpandLess, ExpandMore, TipsAndUpdates } from '@mui/icons-material';
+import { ExpandLess, ExpandMore, TipsAndUpdates } from '@mui/icons-material';
+import { PlottingOptionsButton } from '../PlottingOptionsButton/PlottingOptionsButton';
 import {
   Box,
   Card,
@@ -7,7 +8,6 @@ import {
   IconButton,
   Tab,
   Tabs,
-  Tooltip,
   Typography,
   useMediaQuery,
 } from '@mui/material';
@@ -224,17 +224,7 @@ export const AMRInsights = () => {
               )}
             </div>
             {isExpanded && currentTabConfig?.hasFilter && (
-              <Tooltip title="Edit plotting options" placement="top">
-                <IconButton
-                  ref={editButtonRef}
-                  size="small"
-                  color={showFilter ? 'primary' : 'default'}
-                  onClick={e => { e.stopPropagation(); handleClickFilter(e); }}
-                  sx={{ borderRadius: '50%' }}
-                >
-                  <Edit fontSize="small" />
-                </IconButton>
-              </Tooltip>
+              <PlottingOptionsButton ref={editButtonRef} active={showFilter} onClick={handleClickFilter} />
             )}
           </div>
           <div className={classes.actionsWrapper}>

@@ -1,4 +1,5 @@
-import { CameraAlt, Edit, ExpandLess, ExpandMore, StackedBarChart } from '@mui/icons-material';
+import { CameraAlt, ExpandLess, ExpandMore, StackedBarChart } from '@mui/icons-material';
+import { PlottingOptionsButton } from '../PlottingOptionsButton/PlottingOptionsButton';
 import {
   Alert,
   Box,
@@ -805,18 +806,7 @@ export const Graphs = () => {
               )}
             </div>
             {collapses['all'] && currentCard?.id !== "COO" && (
-              <Tooltip title="Edit plotting options" placement="top">
-                <IconButton
-                  className={classes.iconButton}
-                  ref={editButtonRef}
-                  size="small"
-                  color={showFilter ? 'primary' : 'default'}
-                  onClick={e => { e.stopPropagation(); handleClickFilter(e); }}
-                  sx={{ borderRadius: '50%' }}
-                >
-                  <Edit fontSize="small" />
-                </IconButton>
-              </Tooltip>
+              <PlottingOptionsButton ref={editButtonRef} className={classes.iconButton} active={showFilter} onClick={handleClickFilter} />
             )}
           </div>
           <div className={classes.actionsWrapper}>

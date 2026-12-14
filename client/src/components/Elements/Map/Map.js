@@ -1,4 +1,5 @@
-import { Edit, ExpandLess, ExpandMore, Public } from '@mui/icons-material';
+import { ExpandLess, ExpandMore, Public } from '@mui/icons-material';
+import { PlottingOptionsButton } from '../PlottingOptionsButton/PlottingOptionsButton';
 import { ShareButton } from '../Shared/ShareButton';
 import {
   Card,
@@ -6,7 +7,6 @@ import {
   CardContent,
   Collapse,
   IconButton,
-  Tooltip,
   Typography,
   useMediaQuery,
 } from '@mui/material';
@@ -379,17 +379,7 @@ export const Map = () => {
             )}
           </div>
           {collapses['map'] && (
-            <Tooltip title="Edit plotting options" placement="top">
-              <IconButton
-                ref={editButtonRef}
-                size="small"
-                color={showFilter ? 'primary' : 'default'}
-                onClick={e => { e.stopPropagation(); handleClickFilter(e); }}
-                sx={{ borderRadius: '50%' }}
-              >
-                <Edit fontSize="small" />
-              </IconButton>
-            </Tooltip>
+            <PlottingOptionsButton ref={editButtonRef} active={showFilter} onClick={handleClickFilter} />
           )}
         </div>
         <div className={classes.actionsWrapper}>
