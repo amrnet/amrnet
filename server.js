@@ -26,8 +26,11 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 // Dotenv config
 dotenv.config();
 
-// Connect database
-connectDB();
+// Connect database (config/db.js no longer connects on import, so do it here)
+connectDB().catch(error => {
+  console.warn('DB config: MongoDB connection failed:', error.message);
+  console.log('DB config will attempt to reconnect on first request');
+});
 
 const app = express();
 
