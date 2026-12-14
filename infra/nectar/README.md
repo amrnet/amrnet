@@ -17,18 +17,20 @@ anything else.
 
 | Node           | Flavour    | vCPU / RAM | Private IP   | Floating IP       | Role                           |
 |----------------|------------|-----------:|--------------|-------------------|--------------------------------|
-| `amrnet-db-1`  | r3.large   |    8 / 32  | `10.0.0.214` | 130.194.251.168 * | MongoDB 7.0 on an 80 GB volume |
+| `amrnet-db-1`  | r3.large   |    8 / 32  | `10.0.0.214` | none *            | MongoDB 7.0 on an 80 GB volume |
 | `amrnet-app-1` | m3.large   |    8 / 16  | `10.0.0.192` | 130.194.250.251   | Node + nginx                   |
 | `amrnet-app-2` | m3.large   |    8 / 16  | `10.0.0.3`   | 130.194.250.222   | Node + nginx                   |
 | `amrnet-ops-1` | r3.medium  |    4 / 16  | `10.0.0.40`  | 130.194.250.249   | Download engine, backups       |
 
-\* temporary — see Network below.
+\* private, reached through `amrnet-ops-1` — see Network below.
 
 All four run Ubuntu 22.04 (Jammy) in `monash-01`, key pair `amrnet`. Together
 they use 28 of the allocation's 28 vCPUs, so a fifth node needs a quota
 increase or one of these resized.
 
 `~/.ssh/config` has an entry per node, so `ssh amrnet-app-1` works directly.
+`amrnet-db-1` has no public address: its entry carries `ProxyJump amrnet-ops-1`,
+so `ssh amrnet-db-1` still works, over the private subnet.
 
 ## Network
 
@@ -47,9 +49,20 @@ Security groups:
 Port 22 is open to the internet by choice. Password authentication is off and
 `harden.sh` installs fail2ban; see that script for the policy.
 
-The database node carries a floating IP **only while it is being built**. It
-holds no web security group, and 27017 is reachable from the private subnet
-alone, so the database is never exposed. Release the floating IP at cutover.
+The database node has **no floating IP**. It carried one (130.194.251.168)
+while it was being built; that address was released back to the pool once the
+app and ops nodes were up, and Nectar gives no guarantee of handing the same
+one back. Reach the node through `amrnet-ops-1`:
+
+```
+ssh amrnet-db-1                      # ProxyJump amrnet-ops-1, see ~/.ssh/config
+ssh -J amrnet-ops-1 ubuntu@10.0.0.214 # the same thing, spelled out
+```
+
+It holds no web security group and 27017 is reachable from the private subnet
+alone, so the database is not exposed. `amrnet-ops-1` is the way in; if it is
+ever rebuilt, give the replacement a floating IP before tearing the old one
+down, or there is no route to the database at all.
 
 ## Running the scripts
 
