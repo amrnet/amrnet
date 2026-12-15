@@ -306,7 +306,7 @@ If you use AMRnet data in your research, please cite:
             name: 'genotype',
             in: 'query',
             schema: { type: 'string' },
-            description: 'Filter by genotype (regex match)',
+            description: 'Filter by genotype (regex match, do not include prefixes like "ST")',
             example: 'ST131',
           },
           { name: 'year_from', in: 'query', schema: { type: 'integer' }, example: 2020 },
