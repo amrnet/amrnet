@@ -292,19 +292,17 @@ const OrganismCard = ({ card, classes, onRestore, onPublish, busy }) => (
       </Box>
 
       <Box className={classes.actions}>
-        <Button
-          variant="contained"
-          className={classes.primaryButton}
-          disabled={!card.pending || busy}
-          title={
-            card.pending
-              ? `From run ${card.pending.runId}`
-              : 'No candidate release has been synced for this organism yet'
-          }
-          onClick={() => onPublish(card)}
-        >
-          {card.pending ? `Publish ${n(card.pending.ready)} genomes` : 'Nothing to publish'}
-        </Button>
+        {card.pending ? (
+          <Button
+            variant="contained"
+            className={classes.primaryButton}
+            disabled={busy}
+            title={`From run ${card.pending.runId}`}
+            onClick={() => onPublish(card)}
+          >
+            Publish {n(card.pending.ready)} genomes
+          </Button>
+        ) : null}
         <Button variant="outlined" sx={{ minHeight: '46px' }} component={Link} to={`/admin/records?organism=${encodeURIComponent(card.organism)}&name=${encodeURIComponent(card.label)}`}>
           Edit records
         </Button>
