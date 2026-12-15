@@ -41,4 +41,13 @@ module.exports = {
       return webpackConfig;
     },
   },
+  jest: {
+    configure: jestConfig => {
+      // chroma-js v3 ships ES modules only. Jest must transform it, or any test
+      // that imports filters.js (via colorHelper) dies with "Cannot use import
+      // statement outside a module". Tests only; the webpack build is untouched.
+      jestConfig.transformIgnorePatterns = ['/node_modules/(?!(chroma-js)/)'];
+      return jestConfig;
+    },
+  },
 };
