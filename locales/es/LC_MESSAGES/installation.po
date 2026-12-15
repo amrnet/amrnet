@@ -97,7 +97,7 @@ msgid "**Git**: Latest version for version control"
 msgstr ""
 
 #: ../../installation.rst:38
-msgid "**MongoDB**: v6.0+ (local installation or MongoDB Atlas cloud database)"
+msgid "**MongoDB**: v6.0+ (local installation or AWS cloud database)"
 msgstr ""
 
 #: ../../installation.rst:40
@@ -220,7 +220,7 @@ msgstr ""
 
 #: ../../installation.rst:193
 msgid ""
-"**MongoDB connection**: Verify your MongoDB service is running or Atlas "
+"**MongoDB connection**: Verify your MongoDB service is running or AWS "
 "credentials are correct"
 msgstr ""
 

@@ -49,7 +49,7 @@ msgstr ""
 #: ../../architecture.rst:12
 msgid ""
 "**Data Lake & Processing** - Harmonization and quality control in MongoDB"
-" Atlas"
+" AWS"
 msgstr ""
 
 #: ../../architecture.rst:13
@@ -230,7 +230,7 @@ msgid "Database Layer"
 msgstr ""
 
 #: ../../architecture.rst:110
-msgid "**MongoDB Atlas**"
+msgid "**AWS**"
 msgstr ""
 
 #: ../../architecture.rst:111
@@ -266,7 +266,7 @@ msgid "Infrastructure Layer"
 msgstr ""
 
 #: ../../architecture.rst:125
-msgid "**Heroku Platform**"
+msgid "**AWS Platform**"
 msgstr ""
 
 #: ../../architecture.rst:126

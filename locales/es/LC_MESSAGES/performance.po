@@ -238,7 +238,7 @@ msgid "Production deployment configurations for optimal performance:"
 msgstr ""
 
 #: ../../performance.rst:197
-msgid "**Heroku Configuration:**"
+msgid "**AWS Configuration:**"
 msgstr ""
 
 #: ../../performance.rst:214
@@ -376,7 +376,7 @@ msgid "MongoDB Compass (Query performance)"
 msgstr ""
 
 #: ../../performance.rst:393
-msgid "Heroku metrics (if deployed on Heroku)"
+msgid "AWS metrics (if deployed on AWS)"
 msgstr ""
 
 #: ../../performance.rst:394

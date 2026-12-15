@@ -1,0 +1,1246 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) 2023, The AMRnet Team
+# This file is distributed under the same license as the AMRnet package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: AMRnet\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-15 13:49+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: pt\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:2
+msgid "Ingestion engine (design)"
+msgstr "Motor de ingestão (design)"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:6
+msgid ""
+"This is a design, and it is partly built. Stages 1 and 3 to 5 — download, "
+"harmonise, catalogue, publish and rollback — exist under ``engine/`` with "
+"tests. Stage 2, the raw artifact in object storage, does not."
+msgstr ""
+"Este é um design e está parcialmente construído. As etapas 1 e 3 a 5 — "
+"download, harmonização, catalogação, publicação e reversão — existem em "
+"``engine/`` com testes. A etapa 2, o artefato bruto no armazenamento de "
+"objetos, não existe."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:10
+msgid ""
+"The curation page at ``#/admin`` is wired to what exists: live genome "
+"counts, upstream counts, the version history and Restore are real. The parts"
+" that need the harmonisation dry run say so on the card rather than showing "
+"a figure. The record editor it replaced moved to ``#/admin/records``."
+msgstr ""
+"A página de curadoria em ``#/admin`` está ligada ao que existe: as contagens"
+" de genomas ao vivo, as contagens de origem, o histórico de versões e "
+"Restaurar são reais. As partes que exigem a execução de teste da "
+"harmonização informam isso no cartão em vez de mostrar um valor. O editor de"
+" registros que ela substituiu foi movido para ``#/admin/records``."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:17
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:428
+msgid "Why"
+msgstr "Por quê"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:19
+msgid ""
+"AMRnet's databases are refreshed by hand. A curator downloads from "
+"Pathogenwatch or Enterobase with local scripts, cleans the metadata, and "
+"uploads a CSV through the admin page. The scripts live outside the "
+"repository, the cleaning rules live in a curator's head and on a Miro board,"
+" and the admin page is a diff editor that cannot say what an upload will "
+"change."
+msgstr ""
+"Os bancos de dados do AMRnet são atualizados manualmente. Um curador baixa "
+"do Pathogenwatch ou do Enterobase com scripts locais, limpa os metadados e "
+"envia um CSV pela página de administração. Os scripts ficam fora do "
+"repositório, as regras de limpeza ficam na cabeça do curador e em um quadro "
+"do Miro, e a página de administração é um editor de diferenças que não "
+"consegue dizer o que um envio vai alterar."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:25
+msgid ""
+"The engine automates the download and the cleaning, and gives the curator a "
+"page that answers three questions before they commit to anything:"
+msgstr ""
+"O motor automatiza o download e a limpeza, e oferece ao curador uma página "
+"que responde a três perguntas antes de qualquer compromisso:"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:28
+msgid "Is there new data for my organism?"
+msgstr "Há dados novos para o meu organismo?"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:29
+msgid "How much of it survives cleaning?"
+msgstr "Quanto deles sobrevive à limpeza?"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:30
+msgid "If I publish it and it is wrong, how do I get back?"
+msgstr "Se eu publicar e estiver errado, como volto atrás?"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:33
+msgid "The curator's loop"
+msgstr "O ciclo do curador"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:35
+msgid ""
+"A scheduled job counts what is available upstream for each organism, and "
+"stores the count. Monthly, by default."
+msgstr ""
+"Uma tarefa agendada conta o que está disponível na origem para cada "
+"organismo e armazena a contagem. Mensalmente, por padrão."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:37
+msgid ""
+"The curator opens the curation page and sees, per organism in their remit: "
+"what is live, what is upstream, and the difference, split into rows that "
+"pass harmonisation and rows that do not."
+msgstr ""
+"O curador abre a página de curadoria e vê, para cada organismo em seu "
+"escopo: o que está ao vivo, o que está na origem e a diferença, dividida em "
+"linhas que passam pela harmonização e linhas que não passam."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:40
+msgid ""
+"The curator reviews the update: where the new genomes come from, the "
+"exclusions grouped by rule, and what moves in the published figures."
+msgstr ""
+"O curador revisa a atualização: de onde vêm os novos genomas, as exclusões "
+"agrupadas por regra e o que muda nos números publicados."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:42
+msgid ""
+"The curator publishes. The new data becomes the live version; the previous "
+"version stays restorable."
+msgstr ""
+"O curador publica. Os novos dados passam a ser a versão ao vivo; a versão "
+"anterior continua restaurável."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:45
+msgid ""
+"Nothing in this loop requires the curator to wait for a download. The "
+"counting step is cheap and already done by the time they arrive. The "
+"expensive work happens between review and publish."
+msgstr ""
+"Nada neste ciclo exige que o curador espere por um download. A etapa de "
+"contagem é barata e já está concluída quando ele chega. O trabalho caro "
+"acontece entre a revisão e a publicação."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:50
+msgid "Stages"
+msgstr "Etapas"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:52
+msgid ""
+"These are the stages from the ``Data lake new macro version`` frame of the "
+"Data_flow_AMRnet Miro board, which this design follows."
+msgstr ""
+"Estas são as etapas do quadro ``Data lake new macro version`` do quadro Miro"
+" Data_flow_AMRnet, que este design segue."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:55
+msgid ""
+"**1. Ingest.** Pull from the upstream API into an unmodified artifact. "
+"Pathogenwatch for *S*. Typhi, K. pneumoniae and N. gonorrhoeae; Enterobase "
+"for the Salmonella and E. coli / Shigella databases. Nothing is interpreted "
+"at this stage, so that a cleaning bug never requires re-downloading."
+msgstr ""
+"**1. Ingerir.** Extrair da API de origem para um artefato não modificado. "
+"Pathogenwatch para *S*. Typhi, K. pneumoniae e N. gonorrhoeae; Enterobase "
+"para os bancos de dados de Salmonella e E. coli / Shigella. Nada é "
+"interpretado nesta etapa, de modo que um erro de limpeza nunca exige baixar "
+"de novo."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:60
+msgid ""
+"**2. Store raw.** The artifact goes to object storage, keyed by organism and"
+" run timestamp. This is the audit trail: any published version can be traced"
+" to the bytes it came from."
+msgstr ""
+"**2. Armazenar bruto.** O artefato vai para o armazenamento de objetos, "
+"indexado por organismo e carimbo de data/hora da execução. Esta é a trilha "
+"de auditoria: qualquer versão publicada pode ser rastreada até os bytes de "
+"que veio."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:64
+msgid ""
+"**3. Transform.** Organism-specific harmonisation — see `Harmonisation "
+"rules`_. This stage is pure: raw artifact in, cleaned table plus an "
+"exclusion report out. Because it is pure it can be run as a **dry run**, "
+"which is what produces the \"604 ready, 55 excluded\" split on the curation "
+"page."
+msgstr ""
+"**3. Transformar.** Harmonização específica de cada organismo — veja `Regras"
+" de harmonização`_. Esta etapa é pura: entra o artefato bruto, saem a tabela"
+" limpa e um relatório de exclusões. Por ser pura, pode ser executada como "
+"**execução de teste**, que é o que produz a divisão «604 prontos, 55 "
+"excluídos» na página de curadoria."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:69
+msgid ""
+"**4. Catalogue.** The cleaned table is split into AMRnet's published "
+"collections. The split is not one-to-one with the upstream databases:"
+msgstr ""
+"**4. Catalogar.** A tabela limpa é dividida nas coleções publicadas do "
+"AMRnet. A divisão não é de um para um com os bancos de dados de origem:"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:75
+msgid "Upstream"
+msgstr "Origem"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:76
+msgid "Filter"
+msgstr "Filtro"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:77
+msgid "AMRnet collection"
+msgstr "Coleção do AMRnet"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:78
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:81
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:84
+msgid "Enterobase E. coli / Shigella"
+msgstr "Enterobase E. coli / Shigella"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:79
+msgid "not classified Shigella"
+msgstr "Shigella não classificada"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:80
+msgid "``ecoli``"
+msgstr "``ecoli``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:82
+msgid "pathotype STEC, EHEC, ETEC, EPEC or EIEC"
+msgstr "patotipo STEC, EHEC, ETEC, EPEC ou EIEC"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:83
+msgid "``decoli``"
+msgstr "``decoli``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:85
+msgid "any Shigella species, or EIEC"
+msgstr "qualquer espécie de Shigella, ou EIEC"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:86
+msgid "``shige``"
+msgstr "``shige``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:87
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:90
+msgid "Enterobase Salmonella"
+msgstr "Enterobase Salmonella"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:88
+msgid "HC2850=2, minus serotype Typhi and Paratyphi A/B/C"
+msgstr "HC2850=2, menos os sorotipos Typhi e Paratyphi A/B/C"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:89
+msgid "``senterica``"
+msgstr "``senterica``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:91
+msgid "serotype Typhimurium or Enteritidis"
+msgstr "sorotipo Typhimurium ou Enteritidis"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:92
+msgid "``sentericaints``"
+msgstr "``sentericaints``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:93
+msgid "Pathogenwatch"
+msgstr "Pathogenwatch"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:94
+msgid "per organism"
+msgstr "por organismo"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:95
+msgid "``styphi``, ``kpneumo``, ``ngono``"
+msgstr "``styphi``, ``kpneumo``, ``ngono``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:99
+msgid ""
+"The membership rules above come from the published organism pages "
+"(``docs/ecoli.rst`` and its siblings), not from the Miro board, and they "
+"differ from it in two ways that matter."
+msgstr ""
+"As regras de pertencimento acima vêm das páginas publicadas de cada "
+"organismo (``docs/ecoli.rst`` e suas irmãs), e não do quadro Miro, e diferem"
+" dele em dois aspectos importantes."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:103
+msgid ""
+"The board puts \"filter by HC400\" before ``shige`` and \"filter by HC150\" "
+"before ``sentericaints``. On the organism pages both clusterings are how a "
+"**lineage is named**, not how membership is decided: a Typhimurium genome "
+"belonging to no known HC150 cluster is still in the invasive collection, it "
+"simply has no lineage label. Treating them as filters would silently drop "
+"genomes AMRnet publishes today."
+msgstr ""
+"O quadro coloca «filtrar por HC400» antes de ``shige`` e «filtrar por HC150»"
+" antes de ``sentericaints``. Nas páginas dos organismos, ambos os "
+"agrupamentos são a forma como **uma linhagem é nomeada**, e não como o "
+"pertencimento é decidido: um genoma de Typhimurium que não pertence a nenhum"
+" cluster HC150 conhecido continua na coleção invasiva, apenas não tem rótulo"
+" de linhagem. Tratá-los como filtros descartaria silenciosamente genomas que"
+" o AMRnet publica hoje."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:110
+msgid ""
+"The board also reads as a series of filters, which looks like a partition. "
+"It is not one. EIEC genomes belong to both ``decoli``, which lists EIEC "
+"among its pathotypes, and ``shige``, which is \"Shigella + EIEC\", so the "
+"collection counts sum to more than the number of genomes downloaded."
+msgstr ""
+"O quadro também se lê como uma série de filtros, o que parece uma partição. "
+"Não é. Os genomas de EIEC pertencem tanto a ``decoli``, que lista EIEC entre"
+" seus patotipos, quanto a ``shige``, que é «Shigella + EIEC»; assim, as "
+"contagens das coleções somam mais do que o número de genomas baixados."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:115
+msgid ""
+"**5. Publish.** The catalogued collections replace the live ones, as a new "
+"version. See `Publishing and rollback`_."
+msgstr ""
+"**5. Publicar.** As coleções catalogadas substituem as que estão ao vivo, "
+"como uma nova versão. Veja `Publicação e reversão`_."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:119
+msgid "Harmonisation rules"
+msgstr "Regras de harmonização"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:121
+msgid ""
+"The rules are recorded on the ``Data ingestion - Enterobase`` Miro board and"
+" repeated for Pathogenwatch on ``Data_flow_AMRnet``. They are summarised "
+"here; the board remains the source of truth until they are implemented in "
+"code, at which point the code becomes the source of truth and this section "
+"should point at it."
+msgstr ""
+"As regras estão registradas no quadro Miro ``Data ingestion - Enterobase`` e"
+" repetidas para o Pathogenwatch em ``Data_flow_AMRnet``. Elas estão "
+"resumidas aqui; o quadro continua sendo a fonte de verdade até serem "
+"implementadas em código, momento em que o código passa a ser a fonte de "
+"verdade e esta seção deve apontar para ele."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:127
+msgid "Applied to every organism:"
+msgstr "Aplicadas a todos os organismos:"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:129
+msgid ""
+"**Duplicates.** Sample accessions collide. Flag duplicates in a new field; "
+"flagged rows are excluded from the dashboard view rather than deleted."
+msgstr ""
+"**Duplicatas.** Os números de acesso das amostras colidem. Sinalize as "
+"duplicatas em um novo campo; as linhas sinalizadas são excluídas da "
+"visualização do painel em vez de apagadas."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:131
+msgid ""
+"**Country.** Harmonise names. Reject blanks and non-countries: ``Unknow``, "
+"``unresolved``, ``South america``, ``Antiles``, ``South-east Asia``, "
+"``Western Asia``, ``North Africa``, ``West Africa``, ``Yugoslavia``, "
+"``Jugoslavia``, ``Poland/Hungary``, ``India/Nepal``, ``India/Burma``, "
+"``Korea``, ``Middle East``. France means Metropolitan France. Guadeloupe, "
+"Réunion, Martinique and Mayotte have no geometry in the World Atlas TopoJSON"
+" and cannot be drawn on the map."
+msgstr ""
+"**País.** Harmonize os nomes. Rejeite valores em branco e não países: "
+"``Unknow``, ``unresolved``, ``South america``, ``Antiles``, ``South-east "
+"Asia``, ``Western Asia``, ``North Africa``, ``West Africa``, ``Yugoslavia``,"
+" ``Jugoslavia``, ``Poland/Hungary``, ``India/Nepal``, ``India/Burma``, "
+"``Korea``, ``Middle East``. França significa França metropolitana. "
+"Guadalupe, Reunião, Martinica e Mayotte não têm geometria no TopoJSON do "
+"World Atlas e não podem ser desenhadas no mapa."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:138
+msgid ""
+"**Dates.** Reject invalid values (``-2205``, ``0``, ``1``, ``235``, "
+"``1200``, ``1545``, ``201906``). Split into year, month and day."
+msgstr ""
+"**Datas.** Rejeite valores inválidos (``-2205``, ``0``, ``1``, ``235``, "
+"``1200``, ``1545``, ``201906``). Divida em ano, mês e dia."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:140
+msgid "**MLST.** Reject blank or ``-ve`` ``MLST_Achtman``."
+msgstr "**MLST.** Rejeite ``MLST_Achtman`` em branco ou ``-ve``."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:141
+msgid ""
+"**Source.** Source values are mixed into the accession column and must be "
+"separated out."
+msgstr ""
+"**Fonte.** Os valores de fonte estão misturados na coluna de acesso e "
+"precisam ser separados."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:143
+msgid ""
+"**HC columns.** The ``d`` prefix becomes ``HC``: ``d0``…``d2850`` → "
+"``HC0``…``HC2850``."
+msgstr ""
+"**Colunas HC.** O prefixo ``d`` passa a ser ``HC``: ``d0``…``d2850`` → "
+"``HC0``…``HC2850``."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:146
+msgid ""
+"Salmonella additionally rejects invalid ``SISTR1 Serovar`` values (``-ve``, "
+"``NA``, ``ND``, ``-:-:-``, and the ``IIIb <n>:r:z`` patterns)."
+msgstr ""
+"Salmonella rejeita adicionalmente valores inválidos de ``SISTR1 Serovar`` "
+"(``-ve``, ``NA``, ``ND``, ``-:-:-`` e os padrões ``IIIb <n>:r:z``)."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:151
+msgid ""
+"Country names are mapped by ``shared/countryNames.js`` and validated against"
+" ``shared/countries.js``, the same two modules the dashboard uses. This is "
+"deliberate: those names are the keys of the World Atlas TopoJSON the map "
+"draws from, so an engine with its own copy would eventually emit a name the "
+"map cannot match, and those genomes would disappear from the map with "
+"nothing logged. Do not fork them."
+msgstr ""
+"Os nomes de países são mapeados por ``shared/countryNames.js`` e validados "
+"em relação a ``shared/countries.js``, os mesmos dois módulos que o painel "
+"usa. Isso é deliberado: esses nomes são as chaves do TopoJSON do World Atlas"
+" a partir do qual o mapa é desenhado, de modo que um motor com sua própria "
+"cópia acabaria emitindo um nome que o mapa não consegue associar, e esses "
+"genomas desapareceriam do mapa sem que nada fosse registrado. Não os "
+"duplique."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:158
+msgid ""
+"Columns the engine adds: ``amrnet_id``, ``year``, ``month``, ``day``, "
+"``collection`` (lab contact + year), ``unique_sample``, and "
+"``amrnet_dashboard_view`` — ``Exclude`` when a required field (country, "
+"year, MLST/genotype, serotype) is blank or invalid, ``Include`` otherwise."
+msgstr ""
+"Colunas que o motor adiciona: ``amrnet_id``, ``year``, ``month``, ``day``, "
+"``collection`` (contato do laboratório + ano), ``unique_sample`` e "
+"``amrnet_dashboard_view`` — ``Exclude`` quando um campo obrigatório (país, "
+"ano, MLST/genótipo, sorotipo) está em branco ou é inválido, ``Include`` caso"
+" contrário."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:163
+msgid "For ``sentericaints``, HC150 maps to lineage:"
+msgstr "Para ``sentericaints``, HC150 é mapeado para a linhagem:"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:168
+msgid "HC150"
+msgstr "HC150"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:169
+msgid "Lineage"
+msgstr "Linhagem"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:170
+msgid "305"
+msgstr "305"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:171
+msgid "iTYM ST19-L1"
+msgstr "iTYM ST19-L1"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:172
+msgid "1547"
+msgstr "1547"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:173
+msgid "iTYM ST19-L3"
+msgstr "iTYM ST19-L3"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:174
+msgid "48"
+msgstr "48"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:175
+msgid "iTYM ST19-L4"
+msgstr "iTYM ST19-L4"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:176
+msgid "9882"
+msgstr "9882"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:177
+msgid "iTYM ST313-L1"
+msgstr "iTYM ST313-L1"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:178
+msgid "728 (and HC50=728)"
+msgstr "728 (and HC50=728)"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:179
+msgid "iTYM ST313-L2"
+msgstr "iTYM ST313-L2"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:180
+msgid "12675"
+msgstr "12675"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:181
+msgid "iENT CEAC"
+msgstr "iENT CEAC"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:182
+msgid "2452"
+msgstr "2452"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:183
+msgid "iENT WAC"
+msgstr "iENT WAC"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:185
+msgid ""
+"Sources: Feasey 2016 (Enteritidis), van Puyvelde 2023 (Typhimurium), as "
+"listed on ``docs/sentericaints.rst``. Note that iTYM ST313-L2 is the one "
+"lineage needing two clustering levels, so this cannot be a plain HC150 "
+"lookup."
+msgstr ""
+"Fontes: Feasey 2016 (Enteritidis), van Puyvelde 2023 (Typhimurium), conforme"
+" listado em ``docs/sentericaints.rst``. Observe que iTYM ST313-L2 é a única "
+"linhagem que exige dois níveis de agrupamento, portanto isto não pode ser "
+"uma simples busca por HC150."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:190
+msgid "Download filters"
+msgstr "Filtros de download"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:192
+msgid ""
+"K. pneumoniae from Pathogenwatch: projects **Always-on** *and* QC "
+"**Passed**. Failed QC is excluded."
+msgstr ""
+"K. pneumoniae do Pathogenwatch: projetos **Always-on** *e* QC **Passed**. O "
+"QC reprovado é excluído."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:197
+msgid ""
+"``process_alwayson.py`` in ``pf-webspyder`` filters on ``folderId == 1`` "
+"(Always-on) but applies no QC filter, so it currently includes genomes that "
+"failed QC. ``report_parser.py`` does record a ``QC`` column, so the "
+"information is available; the filter is simply missing."
+msgstr ""
+"``process_alwayson.py`` em ``pf-webspyder`` filtra por ``folderId == 1`` "
+"(Always-on), mas não aplica nenhum filtro de QC, portanto atualmente inclui "
+"genomas que falharam no QC. ``report_parser.py`` registra, sim, uma coluna "
+"``QC``, de modo que a informação está disponível; apenas falta o filtro."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:202
+msgid ""
+"``engine/download/`` applies both halves. It filters on the downloaded "
+"record rather than in the search, so the raw artifact still holds every "
+"genome and the exclusion is a decision the stage records — its report "
+"carries a ``failedQc`` count — rather than data dropped before anyone can "
+"audit it. A genome whose QC state cannot be read is treated as not passing, "
+"so a shape change upstream shows up as genomes going missing rather than as "
+"failed-QC genomes reaching the dashboard."
+msgstr ""
+"``engine/download/`` aplica as duas metades. Ele filtra sobre o registro "
+"baixado e não na busca, de modo que o artefato bruto continua contendo todos"
+" os genomas e a exclusão é uma decisão que a etapa registra (seu relatório "
+"traz uma contagem ``failedQc``) e não dados descartados antes que alguém "
+"possa auditá-los. Um genoma cujo estado de QC não pode ser lido é tratado "
+"como não aprovado, de modo que uma mudança de formato na origem aparece como"
+" genomas ausentes e não como genomas com QC reprovado chegando ao painel."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:211
+msgid "Counting what is upstream"
+msgstr "Contando o que há na origem"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:213
+msgid ""
+"``scripts/check-upstream.js`` is the scheduled half of the curator's loop. "
+"It writes one ``upstream_checks`` document per organism and touches no "
+"genome data: for Pathogenwatch it reads ``meta.count`` off a one-record "
+"search, and for Enterobase it asks for one record and reports whatever total"
+" the response carries."
+msgstr ""
+"``scripts/check-upstream.js`` é a metade agendada do ciclo do curador. Ele "
+"grava um documento ``upstream_checks`` por organismo e não toca em nenhum "
+"dado de genomas: para o Pathogenwatch, lê ``meta.count`` de uma busca de um "
+"único registro e, para o Enterobase, pede um registro e informa o total que "
+"a resposta trouxer."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:219
+msgid ""
+"Each check records how far it can be trusted, because the two sources differ"
+" in a way that matters:"
+msgstr ""
+"Cada verificação registra até que ponto pode ser confiável, porque as duas "
+"fontes diferem de um modo que importa:"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:222
+msgid "``scope: 'collection'``"
+msgstr "``scope: 'collection'``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:223
+msgid ""
+"Pathogenwatch. The count is this organism's alone, so the page shows the "
+"difference against what is live."
+msgstr ""
+"Pathogenwatch. A contagem é apenas deste organismo, portanto a página mostra"
+" a diferença em relação ao que está ao vivo."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:226
+msgid "``scope: 'database'``"
+msgstr "``scope: 'database'``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:227
+msgid ""
+"Enterobase. The count covers the whole database, which stage 4 later splits "
+"into several AMRnet collections, so subtracting one collection's live total "
+"from it would be meaningless. The page shows the figure and draws no "
+"difference from it."
+msgstr ""
+"Enterobase. A contagem abrange todo o banco de dados, que a etapa 4 divide "
+"depois em várias coleções do AMRnet; subtrair dela o total ao vivo de uma "
+"coleção não faria sentido. A página mostra o valor e não tira nenhuma "
+"diferença dele."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:232
+msgid "``approximate: true``"
+msgstr "``approximate: true``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:233
+msgid ""
+"The figure is an upper bound. K. pneumoniae is counted before the failed-QC "
+"filter, which has no verified expression in the search API, so the "
+"publishable total is lower. The page renders this as ``≈ + N``."
+msgstr ""
+"O valor é um limite superior. K. pneumoniae é contado antes do filtro de QC "
+"reprovado, que não tem expressão verificada na API de busca, portanto o "
+"total publicável é menor. A página exibe isso como ``≈ + N``."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:237
+msgid ""
+"A count Enterobase will not supply is recorded as ``null`` with the reason, "
+"not as zero. The page then says \"no count available\" rather than implying "
+"the database is empty."
+msgstr ""
+"Uma contagem que o Enterobase não fornece é registrada como ``null`` com o "
+"motivo, e não como zero. A página então diz «contagem não disponível» em vez"
+" de sugerir que o banco de dados está vazio."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:241
+msgid ""
+"An organism whose upstream credential is unset is skipped and reported. A "
+"run that could check nothing exits non-zero, so a scheduler notices."
+msgstr ""
+"Um organismo cuja credencial de origem não está definida é ignorado e "
+"informado. Uma execução que não conseguiu verificar nada termina com código "
+"diferente de zero, para que um agendador perceba."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:244
+msgid ""
+"Credentials are ``PATHOGENWATCH_API_KEY``, ``ENTEROBASE_API_TOKEN`` and "
+"``ENTEROBASE_ECOLI_API_TOKEN``, read from the environment with no defaults —"
+" see ``.env.example``."
+msgstr ""
+"As credenciais são ``PATHOGENWATCH_API_KEY``, ``ENTEROBASE_API_TOKEN`` e "
+"``ENTEROBASE_ECOLI_API_TOKEN``, lidas do ambiente sem valores padrão — veja "
+"``.env.example``."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:249
+msgid "Publishing and rollback"
+msgstr "Publicação e reversão"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:251
+msgid ""
+"Each organism has its own database, and the API reads its genomes from a "
+"collection with a fixed name — ``amrnetdb_styphi``, ``amrnetdb_ints`` and so"
+" on, listed in ``shared/organismCollections.js``. That name does not change "
+"when a new version is published, so neither the API nor the dashboard needs "
+"to know versions exist."
+msgstr ""
+"Cada organismo tem seu próprio banco de dados, e a API lê seus genomas de "
+"uma coleção com nome fixo — ``amrnetdb_styphi``, ``amrnetdb_ints`` e assim "
+"por diante, listadas em ``shared/organismCollections.js``. Esse nome não "
+"muda quando uma nova versão é publicada, portanto nem a API nem o painel "
+"precisam saber que existem versões."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:257
+msgid ""
+"Beside the live collection sit archived copies named ``<collection>_v<n>``. "
+"The live collection *is* the current version; the archives are the versions "
+"before it. Publishing means: archive what is live, stage the new rows beside"
+" it, then replace it. Rolling back is the same move in reverse, and it "
+"archives the version it replaces, so a rollback can itself be undone."
+msgstr ""
+"Ao lado da coleção ao vivo ficam cópias arquivadas chamadas "
+"``<collection>_v<n>``. A coleção ao vivo *é* a versão atual; os arquivos são"
+" as versões anteriores. Publicar significa: arquivar o que está ao vivo, "
+"preparar as novas linhas ao lado e depois substituí-lo. Reverter é o mesmo "
+"movimento ao contrário, e arquiva a versão que substitui, de modo que uma "
+"reversão também pode ser desfeita."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:263
+msgid ""
+"Both replacements use MongoDB's ``$out``, which writes a temporary "
+"collection and renames it over the target. That matters twice over: a reader"
+" sees either the old collection or the new one and never an empty one, and "
+"the target's indexes survive the swap. A two-step rename would leave a "
+"window in which the dashboard reports zero genomes — worse than an error, "
+"because it looks like real data."
+msgstr ""
+"Ambas as substituições usam ``$out`` do MongoDB, que grava uma coleção "
+"temporária e a renomeia sobre o destino. Isso importa em dois sentidos: um "
+"leitor vê a coleção antiga ou a nova, nunca uma vazia, e os índices do "
+"destino sobrevivem à troca. Uma renomeação em duas etapas deixaria uma "
+"janela em que o painel informaria zero genomas — pior do que um erro, porque"
+" parece dado real."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:270
+msgid ""
+"The publish as a whole is not atomic. If the process dies between archiving "
+"and replacing, the live collection still holds the old version and no "
+"release is recorded, which is exactly the state a retry starts from. The "
+"failure mode is a wasted archive, not a half-published database."
+msgstr ""
+"A publicação como um todo não é atômica. Se o processo morrer entre o "
+"arquivamento e a substituição, a coleção ao vivo continua contendo a versão "
+"antiga e nenhuma publicação é registrada, que é exatamente o estado de onde "
+"uma nova tentativa parte. O modo de falha é um arquivo desperdiçado, não um "
+"banco de dados publicado pela metade."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:275
+msgid ""
+"Publishing zero genomes is refused rather than performed. ``$out`` from an "
+"empty collection is a no-op, so it would silently leave the old data live "
+"while reporting success; an empty result is almost always an upstream "
+"problem."
+msgstr ""
+"Publicar zero genomas é recusado em vez de executado. ``$out`` a partir de "
+"uma coleção vazia não faz nada, portanto deixaria silenciosamente os dados "
+"antigos ao vivo enquanto informa sucesso; um resultado vazio é quase sempre "
+"um problema na origem."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:279
+msgid ""
+"Two superseded versions are kept, as agreed. A pruned release stays in the "
+"history, marked as no longer restorable, so the curation page can show that "
+"v14 existed without offering a Restore button for it. Older raw artifacts "
+"stay in object storage, so a version beyond the retained two can be rebuilt "
+"by re-running the transform rather than re-downloading."
+msgstr ""
+"Duas versões substituídas são mantidas, conforme acordado. Uma publicação "
+"removida permanece no histórico, marcada como não mais restaurável, para que"
+" a página de curadoria possa mostrar que a v14 existiu sem oferecer um botão"
+" Restaurar para ela. Os artefatos brutos mais antigos permanecem no "
+"armazenamento de objetos, de modo que uma versão além das duas mantidas pode"
+" ser reconstruída executando novamente a transformação em vez de baixar de "
+"novo."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:285
+msgid ""
+"The curation page shows the retained versions with their genome counts and a"
+" Restore button, so that publishing reads as a reversible act."
+msgstr ""
+"A página de curadoria mostra as versões mantidas com suas contagens de "
+"genomas e um botão Restaurar, para que publicar seja percebido como um ato "
+"reversível."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:289
+msgid "State the engine must keep"
+msgstr "Estado que o motor deve manter"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:291
+msgid ""
+"``routes/api/curation.js`` serves the page from three collections in "
+"``amrnet_admin``. Only ``releases`` has a writer so far:"
+msgstr ""
+"``routes/api/curation.js`` atende a página a partir de três coleções em "
+"``amrnet_admin``. Até agora, apenas ``releases`` tem um gravador:"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:294
+msgid "``upstream_checks``"
+msgstr "``upstream_checks``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:295
+msgid ""
+"One document per organism per check: ``organism``, ``checkedAt``, "
+"``upstreamCount``, ``liveCount``, and the source checked. Written by the "
+"scheduled job; read by the card's \"Upstream\" figure."
+msgstr ""
+"Um documento por organismo por verificação: ``organism``, ``checkedAt``, "
+"``upstreamCount``, ``liveCount`` e a fonte verificada. Gravado pela tarefa "
+"agendada; lido pelo valor «Upstream» do cartão."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:299
+msgid "``dry_runs``"
+msgstr "``dry_runs``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:300
+msgid ""
+"The result of a transform dry run: counts of rows ready and excluded, "
+"exclusions grouped by rule, country and year breakdowns, and the projected "
+"change to published figures. Read by the review screen."
+msgstr ""
+"O resultado de uma execução de teste da transformação: contagens de linhas "
+"prontas e excluídas, exclusões agrupadas por regra, detalhamentos por país e"
+" ano e a mudança projetada nos números publicados. Lido pela tela de "
+"revisão."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:304
+msgid "``releases``"
+msgstr "``releases``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:305
+msgid ""
+"One document per published version: ``organism``, ``version``, "
+"``publishedAt``, ``publishedBy``, ``genomes``, ``included``, ``excluded``, "
+"the raw artifact key, whether it is ``live``, and whether its data is still "
+"``archived``. Read by the version strip; written by publish and rollback. "
+"Implemented in ``engine/publish/releases.js``."
+msgstr ""
+"Um documento por versão publicada: ``organism``, ``version``, "
+"``publishedAt``, ``publishedBy``, ``genomes``, ``included``, ``excluded``, a"
+" chave do artefato bruto, se está ``live`` e se seus dados ainda estão "
+"``archived``. Lido pela faixa de versões; gravado pela publicação e pela "
+"reversão. Implementado em ``engine/publish/releases.js``."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:312
+msgid "What already exists"
+msgstr "O que já existe"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:314
+msgid "``pf-webspyder`` (not in this repository) has most of stage 1 working:"
+msgstr ""
+"``pf-webspyder`` (que não está neste repositório) tem a maior parte da etapa"
+" 1 funcionando:"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:316
+msgid ""
+"``orchestrator.py`` runs six steps and is scheduled on EventBridge every 15 "
+"days, stopping its own EC2 instance afterwards."
+msgstr ""
+"``orchestrator.py`` executa seis etapas e está agendado no EventBridge a "
+"cada 15 dias, interrompendo depois a própria instância EC2."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:318
+msgid ""
+"Steps 1–3 download from Pathogenwatch and Enterobase in parallel and do a "
+"simple merge."
+msgstr ""
+"As etapas 1 a 3 baixam do Pathogenwatch e do Enterobase em paralelo e fazem "
+"uma fusão simples."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:320
+msgid ""
+"``enterobase/`` has working Pathovar, Enterobase, SISTR1/SeqSero2 and AMR "
+"modules."
+msgstr ""
+"``enterobase/`` tem módulos funcionais de Pathovar, Enterobase, "
+"SISTR1/SeqSero2 e AMR."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:323
+msgid "What is missing:"
+msgstr "O que falta:"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:325
+msgid ""
+"**Step 4** is a stub: ``# TODO: add load_mongodb equivalent for PW data once"
+" schema is finalised``. What exists, ``enterobase/load_mongodb.py``, writes "
+"to ``enterobase.senterica``, not to an ``amrnetdb_*`` collection."
+msgstr ""
+"A **etapa 4** é um esboço: ``# TODO: add load_mongodb equivalent for PW data"
+" once schema is finalised``. O que existe, ``enterobase/load_mongodb.py``, "
+"grava em ``enterobase.senterica``, não em uma coleção ``amrnetdb_*``."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:328
+msgid ""
+"**Step 5** is a stub: ``# TODO: implement API push once endpoint + auth "
+"confirmed``."
+msgstr ""
+"A **etapa 5** é um esboço: ``# TODO: implement API push once endpoint + auth"
+" confirmed``."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:330
+msgid ""
+"**Harmonisation.** The ``Harmonize/`` directory is empty. Every rule in "
+"`Harmonisation rules`_ is unimplemented."
+msgstr ""
+"**Harmonização.** O diretório ``Harmonize/`` está vazio. Todas as regras de "
+"`Regras de harmonização`_ estão sem implementação."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:332
+msgid ""
+"**Stage 2 entirely.** Nothing is written to object storage, so a published "
+"version cannot yet be traced back to the bytes it came from."
+msgstr ""
+"**A etapa 2 inteira.** Nada é gravado no armazenamento de objetos, portanto "
+"uma versão publicada ainda não pode ser rastreada até os bytes de que veio."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:334
+msgid ""
+"**A live API run.** ``engine/download/`` is written against the request and "
+"response shapes ``pf-webspyder`` relies on, and tested against those shapes "
+"with an injected fetch. It has never been run against either service: the "
+"Pathogenwatch key is awaiting rotation and no Enterobase token was "
+"available. Confirm a real response before trusting a published figure."
+msgstr ""
+"**Uma execução real contra a API.** ``engine/download/`` foi escrito de "
+"acordo com os formatos de requisição e resposta em que ``pf-webspyder`` se "
+"apoia e testado contra esses formatos com um fetch injetado. Nunca foi "
+"executado contra nenhum dos dois serviços: a chave do Pathogenwatch aguarda "
+"rotação e nenhum token do Enterobase estava disponível. Confirme uma "
+"resposta real antes de confiar em um valor publicado."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:341
+msgid "Before reusing this code"
+msgstr "Antes de reutilizar este código"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:345
+msgid ""
+"``config.py`` line 9 hardcodes a Pathogenwatch API key in plaintext. It must"
+" be moved to an environment variable and the key rotated before any of ``pf-"
+"webspyder`` is committed anywhere, and certainly before it is made public. "
+"``enterobase/enterobase_config.py`` already does this correctly "
+"(``ENTEROBASE_API_TOKEN`` from the environment or a ``.env``) and is the "
+"pattern to follow."
+msgstr ""
+"A linha 9 de ``config.py`` contém uma chave de API do Pathogenwatch em texto"
+" simples. Ela deve ser movida para uma variável de ambiente e a chave "
+"rotacionada antes de qualquer parte de ``pf-webspyder`` ser commitada em "
+"qualquer lugar, e certamente antes de se tornar pública. "
+"``enterobase/enterobase_config.py`` já faz isso corretamente "
+"(``ENTEROBASE_API_TOKEN`` do ambiente ou de um ``.env``) e é o padrão a "
+"seguir."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:352
+msgid ""
+"This repository's own convention is the same: ``AMRNET_JWT_SECRET`` and "
+"``AMRNET_ADMIN_KEY`` are read from the environment with no default, and the "
+"application fails closed when they are unset."
+msgstr ""
+"A convenção deste repositório é a mesma: ``AMRNET_JWT_SECRET`` e "
+"``AMRNET_ADMIN_KEY`` são lidos do ambiente sem valor padrão, e a aplicação "
+"falha de forma fechada quando não estão definidos."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:357
+msgid "Output field names"
+msgstr "Nomes dos campos de saída"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:361
+msgid ""
+"The names the engine writes are **not** the names the published collections "
+"use, and publishing before this is reconciled would hide every genome it "
+"wrote. Checked against the live collections on 2026-12-08:"
+msgstr ""
+"Os nomes que o motor grava **não** são os que as coleções publicadas usam, e"
+" publicar antes de reconciliá-los ocultaria todos os genomas que ele gravou."
+" Verificado em relação às coleções ao vivo em 2026-12-08:"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:368
+msgid "Engine writes"
+msgstr "O motor grava"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:369
+msgid "Published collections hold"
+msgstr "As coleções publicadas contêm"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:370
+msgid "``amrnet_dashboard_view: 'Include' | 'Exclude'``"
+msgstr "``amrnet_dashboard_view: 'Include' | 'Exclude'``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:371
+msgid "``dashboard view: 'include' | 'exclude'`` — a space, and lower case"
+msgstr ""
+"``dashboard view: 'include' | 'exclude'`` — com um espaço e em minúsculas"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:372
+msgid "``amrnet_id`` everywhere"
+msgstr "``amrnet_id`` em todo lugar"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:373
+msgid ""
+"``amrnet_id`` in the five Enterobase collections, ``Amrnet_id`` in styphi, "
+"kpneumo, ngono and strepneumo, and **no id at all** in saureus"
+msgstr ""
+"``amrnet_id`` nas cinco coleções do Enterobase, ``Amrnet_id`` em styphi, "
+"kpneumo, ngono e strepneumo, e **nenhum id** em saureus"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:376
+msgid "``NAME`` everywhere"
+msgstr "``NAME`` em todo lugar"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:377
+msgid ""
+"``NAME`` in the Pathogenwatch collections, ``Name`` in the Enterobase ones"
+msgstr "``NAME`` nas coleções do Pathogenwatch, ``Name`` nas do Enterobase"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:379
+msgid "``LINEAGE``"
+msgstr "``LINEAGE``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:380
+msgid ""
+"no such field; the lineage label lives in ``GENOTYPE``, and the clustering "
+"columns are ``LINcode`` (E. coli, Shigella) or ``lincode`` (kpneumo)"
+msgstr ""
+"não existe tal campo; o rótulo de linhagem fica em ``GENOTYPE``, e as "
+"colunas de agrupamento são ``LINcode`` (E. coli, Shigella) ou ``lincode`` "
+"(kpneumo)"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:383
+msgid "``HC150``, ``HC2850`` (the ``d`` prefix rewritten)"
+msgstr "``HC150``, ``HC2850`` (prefixo ``d`` reescrito)"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:384
+msgid "``HC_d150``, ``HC_d200``, ``HC_d2850``, ``HC_d400`` — the ``d`` kept"
+msgstr ""
+"``HC_d150``, ``HC_d200``, ``HC_d2850``, ``HC_d400`` — o ``d`` é mantido"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:385
+msgid ""
+"``year``, ``month``, ``day``, ``collection``, ``unique_sample``, "
+"``amrnet_exclusions``"
+msgstr ""
+"``year``, ``month``, ``day``, ``collection``, ``unique_sample``, "
+"``amrnet_exclusions``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:387
+msgid "absent from every published collection"
+msgstr "ausentes de todas as coleções publicadas"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:389
+msgid ""
+"Every API query filters on ``{'dashboard view': 'include'}`` "
+"(``routes/api/optimized.js``, ``aggregations.js``, ``publicApi.js``), so a "
+"published document without that exact field and value is invisible to the "
+"dashboard."
+msgstr ""
+"Toda consulta da API filtra por ``{'dashboard view': 'include'}`` "
+"(``routes/api/optimized.js``, ``aggregations.js``, ``publicApi.js``), "
+"portanto um documento publicado sem esse campo e valor exatos fica invisível"
+" para o painel."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:394
+msgid ""
+"``COUNTRY_ONLY``, ``DATE`` and ``GENOTYPE`` do match, which is why those "
+"three renames are the ones already documented."
+msgstr ""
+"``COUNTRY_ONLY``, ``DATE`` e ``GENOTYPE`` coincidem, e é por isso que essas "
+"três renomeações são as que já estão documentadas."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:397
+msgid ""
+"The live data also carries its own versioning — ``amrnet_version``, "
+"``amrnetdb_version``, ``amrnetdb_date`` — which the ``releases`` collection "
+"duplicates in a different place rather than reading."
+msgstr ""
+"Os dados ao vivo também trazem seu próprio controle de versões — "
+"``amrnet_version``, ``amrnetdb_version``, ``amrnetdb_date`` — que a coleção "
+"``releases`` duplica em outro lugar em vez de ler."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:403
+msgid ""
+"``sentericaints`` is where this was easiest to confirm. Its ``GENOTYPE`` "
+"holds exactly the seven published lineage names and nothing else, and "
+"``HC_d150`` maps to them one-to-one: 48 → iTYM ST19-L4 (28,976 genomes), 305"
+" → ST19-L1 (12,022), 728 → ST313-L2 (3,535), 1547 → ST19-L3 (1,568), 2452 → "
+"iENT WAC (588), 12675 → iENT CEAC (530). There is no ``HC50`` column, so "
+"``intsLineage`` applies the documented HC50 tiebreak only when the column is"
+" present — see ``engine/harmonise/lineages.js``."
+msgstr ""
+"``sentericaints`` é onde isso foi mais fácil de confirmar. Seu ``GENOTYPE`` "
+"contém exatamente os sete nomes de linhagem publicados e nada mais, e "
+"``HC_d150`` os mapeia de um para um: 48 → iTYM ST19-L4 (28.976 genomas), 305"
+" → ST19-L1 (12.022), 728 → ST313-L2 (3.535), 1547 → ST19-L3 (1.568), 2452 → "
+"iENT WAC (588), 12675 → iENT CEAC (530). Não há coluna ``HC50``, portanto "
+"``intsLineage`` aplica o critério de desempate documentado por HC50 apenas "
+"quando a coluna está presente — veja ``engine/harmonise/lineages.js``."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:412
+msgid "Resistance phenotypes"
+msgstr "Fenótipos de resistência"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:416
+msgid ""
+"Pathogenwatch's PAARSNP analysis reports an inferred phenotype per agent as "
+"a word. Every published AMRnet collection stores ``1`` and ``0`` instead, "
+"and the dashboard rules compare against the number, so "
+"``engine/download/analyses.js`` maps the word as it reads the report. The "
+"organisms this applies to are the ones with a PAARSNP library: *S.* Typhi, "
+"*N. gonorrhoeae*, *S. aureus* and *S. pneumoniae*."
+msgstr ""
+"A análise PAARSNP do Pathogenwatch informa um fenótipo inferido por agente "
+"como uma palavra. Todas as coleções publicadas do AMRnet armazenam ``1`` e "
+"``0`` em vez disso, e as regras do painel comparam com o número, portanto "
+"``engine/download/analyses.js`` mapeia a palavra ao ler o relatório. Os "
+"organismos a que isso se aplica são os que têm uma biblioteca PAARSNP: *S.* "
+"Typhi, *N. gonorrhoeae*, *S. aureus* e *S. pneumoniae*."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:426
+msgid "PAARSNP reports"
+msgstr "O PAARSNP informa"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:427
+msgid "AMRnet stores"
+msgstr "O AMRnet armazena"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:429
+msgid "``Resistant``"
+msgstr "``Resistant``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:430
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:433
+msgid "``1``"
+msgstr "``1``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:431
+msgid "A resistance determinant is present."
+msgstr "Um determinante de resistência está presente."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:432
+msgid "``Inducible``"
+msgstr "``Inducible``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:434
+msgid ""
+"*S. aureus* inducible clindamycin resistance — the *erm*-mediated MLSb "
+"phenotype a D-test detects. CLSI and IDSA both say to report it as "
+"clindamycin resistant, because clindamycin therapy selects for the "
+"constitutive phenotype and treatment fails. See :doc:`saureus`."
+msgstr ""
+"Resistência induzível à clindamicina em *S. aureus* — o fenótipo MLSb "
+"mediado por *erm* que um teste D detecta. O CLSI e a IDSA determinam que "
+"seja informado como resistente à clindamicina, porque o tratamento com "
+"clindamicina seleciona o fenótipo constitutivo e o tratamento falha. Veja "
+":doc:`saureus`."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:439
+msgid "``Intermediate``"
+msgstr "``Intermediate``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:440
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:447
+msgid "``0``"
+msgstr "``0``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:441
+msgid ""
+"A curated effect in the Pathogenwatch library, assigned where the evidence "
+"puts an isolate between susceptible and resistant. Counted as not resistant:"
+" AMRnet's curators weighed it against ``Inducible`` in December 2026 and "
+"kept it susceptible, which is also what AMRnet has always published. See "
+":doc:`strepneumo`."
+msgstr ""
+"Um efeito curado na biblioteca do Pathogenwatch, atribuído quando a "
+"evidência coloca um isolado entre sensível e resistente. Contado como não "
+"resistente: os curadores do AMRnet o ponderaram em relação a ``Inducible`` "
+"em dezembro de 2026 e o mantiveram como sensível, que é também o que o "
+"AMRnet sempre publicou. Veja :doc:`strepneumo`."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:446
+msgid "``None``"
+msgstr "``None``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:448
+msgid "No determinant for that agent."
+msgstr "Nenhum determinante para esse agente."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:450
+msgid ""
+"The library's own vocabulary is narrower than the report's: ``RESISTANT``, "
+"``INTERMEDIATE`` and ``INTERMEDIATE_ADDITIVE`` are the only effects "
+"`FORMAT.md <https://github.com/pathogenwatch/amr-"
+"libraries/blob/main/FORMAT.md>`_ defines, and ``INTERMEDIATE_ADDITIVE`` "
+"means intermediate when one member of a mechanism is present and full "
+"resistance when all are. The per-organism libraries are public — *S. "
+"pneumoniae* is `1313.toml <https://github.com/pathogenwatch/amr-"
+"libraries/blob/main/1313.toml>`_, *S. aureus* ``1280.toml`` — and list both "
+"the agents each organism is called for and the determinant behind every "
+"call."
+msgstr ""
+"O vocabulário próprio da biblioteca é mais restrito que o do relatório: "
+"``RESISTANT``, ``INTERMEDIATE`` e ``INTERMEDIATE_ADDITIVE`` são os únicos "
+"efeitos que `FORMAT.md <https://github.com/pathogenwatch/amr-"
+"libraries/blob/main/FORMAT.md>`_ define, e ``INTERMEDIATE_ADDITIVE`` "
+"significa intermediário quando um membro de um mecanismo está presente e "
+"resistência total quando todos estão. As bibliotecas por organismo são "
+"públicas — *S. pneumoniae* é `1313.toml "
+"<https://github.com/pathogenwatch/amr-libraries/blob/main/1313.toml>`_, *S. "
+"aureus* ``1280.toml`` — e listam tanto os agentes para os quais cada "
+"organismo é avaliado quanto o determinante por trás de cada resultado."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:462
+msgid ""
+"β-lactam columns for *S. pneumoniae* are **not** phenotype words and are not"
+" mapped. ``Penicillin``, ``Amoxicillin``, ``Cefotaxime``, ``Ceftriaxone``, "
+"``Cefuroxime`` and ``Meropenem`` come from the separate PBP analysis as "
+"predicted MICs — ``'<= 0.03'``, ``'= 0.25'``, ``'= 2'`` — read by "
+"``parseSpnPbpAmr``. Nothing in the dashboard interprets them yet, and the "
+"published collection does not carry them."
+msgstr ""
+"As colunas de β-lactâmicos para *S. pneumoniae* **não** são palavras de "
+"fenótipo e não são mapeadas. ``Penicillin``, ``Amoxicillin``, "
+"``Cefotaxime``, ``Ceftriaxone``, ``Cefuroxime`` e ``Meropenem`` vêm da "
+"análise PBP separada como CIMs previstas — ``'<= 0.03'``, ``'= 0.25'``, ``'="
+" 2'`` — lidas por ``parseSpnPbpAmr``. Nada no painel as interpreta ainda, e "
+"a coleção publicada não as contém."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:470
+msgid "Open decisions"
+msgstr "Decisões em aberto"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:472
+msgid "These need an answer before implementation, and are not assumed here."
+msgstr ""
+"Estas precisam de uma resposta antes da implementação e não são presumidas "
+"aqui."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:474
+msgid ""
+"**Where the worker runs.** Today ``pf-webspyder`` runs on its own EC2 "
+"instance and stops itself when finished. The alternative is to run it on the"
+" AMRnet host. Its own instance keeps a long download from competing with the"
+" dashboard for memory, which matters for the large Enterobase collections, "
+"and it is already built that way."
+msgstr ""
+"**Onde o worker é executado.** Hoje ``pf-webspyder`` é executado em sua "
+"própria instância EC2 e se desliga ao terminar. A alternativa é executá-lo "
+"no host do AMRnet. A instância própria evita que um download longo dispute "
+"memória com o painel, o que importa para as grandes coleções do Enterobase, "
+"e ele já foi construído assim."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:480
+msgid ""
+"**How production gets the data.** Either production re-runs ingestion "
+"independently, or a version approved on dev is promoted to production as an "
+"artifact. Promotion is preferable: it means production publishes exactly the"
+" bytes that were reviewed, and ``deploy/promote-to-production.sh`` already "
+"moves code but no data, so there is a gap to fill rather than a mechanism to"
+" replace."
+msgstr ""
+"**Como a produção obtém os dados.** Ou a produção executa a ingestão "
+"novamente de forma independente, ou uma versão aprovada em desenvolvimento é"
+" promovida à produção como artefato. A promoção é preferível: significa que "
+"a produção publica exatamente os bytes que foram revisados, e "
+"``deploy/promote-to-production.sh`` já move código mas não dados, portanto "
+"há uma lacuna a preencher e não um mecanismo a substituir."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/ingestion-engine.rst:486
+msgid ""
+"**Whether ``amrnet_admin`` is shared between dev and production.** It "
+"currently lives on whichever mongod the application points at, so dev and "
+"production cannot see each other's curator accounts or approval records, and"
+" the two can drift. If a version is approved on dev and promoted, the "
+"approval record has to be visible to production, which argues for sharing — "
+"but that puts a credential store on a network path it does not have today."
+msgstr ""
+"**Se ``amrnet_admin`` é compartilhado entre desenvolvimento e produção.** "
+"Atualmente ele fica no mongod para o qual a aplicação aponta, de modo que "
+"desenvolvimento e produção não conseguem ver as contas de curador nem os "
+"registros de aprovação um do outro, e os dois podem divergir. Se uma versão "
+"é aprovada em desenvolvimento e promovida, o registro de aprovação precisa "
+"ser visível para a produção, o que favorece o compartilhamento — mas isso "
+"coloca um repositório de credenciais em um caminho de rede que ele não tem "
+"hoje."

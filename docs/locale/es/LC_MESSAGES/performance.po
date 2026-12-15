@@ -1,471 +1,430 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) 2023, The AMRnet Team
 # This file is distributed under the same license as the AMRnet package.
-# FIRST AUTHOR <EMAIL@ADDRESS>, 2025.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
+#, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: AMRnet \n"
+"Project-Id-Version: AMRnet\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-09-01 10:38+0100\n"
-"PO-Revision-Date: 2025-09-01 09:53\n"
-"Last-Translator: AMRnet Team <amrnetdashboard@gmail.com>\n"
-"Language-Team: Spanish\n"
+"POT-Creation-Date: 2026-12-15 13:49+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
-"X-Crowdin-Project: AMRnet\n"
-"X-Crowdin-Project-ID: 825302\n"
-"X-Crowdin-Language: es-ES\n"
-"X-Crowdin-File: performance.pot\n"
-"X-Crowdin-File-ID: 65\n"
-"Language: es_ES\n"
 
-#: ../../performance.rst:4
-#: 58343619ee3441b5a3823a3125c4a196
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:4
 msgid "Performance Optimization"
 msgstr "Optimización de rendimiento"
 
-#: ../../performance.rst:8
-#: 68f28480554c43558e0b75cd9ee32cae
-msgid "AMRnet has been extensively optimized to handle large genomic surveillance datasets efficiently. This guide covers performance considerations, optimization strategies, and deployment best practices."
-msgstr "AMRnet ha sido ampliamente optimizada para manejar grandes conjuntos de datos de vigilancia genómica de manera eficiente. Esta guía cubre consideraciones de rendimiento, estrategias de optimización y mejores prácticas de implementación."
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:8
+msgid ""
+"AMRnet has been extensively optimized to handle large genomic surveillance "
+"datasets efficiently. This guide covers performance considerations, "
+"optimization strategies, and deployment best practices."
+msgstr ""
+"AMRnet ha sido ampliamente optimizada para manejar grandes conjuntos de "
+"datos de vigilancia genómica de manera eficiente. Esta guía cubre "
+"consideraciones de rendimiento, estrategias de optimización y mejores "
+"prácticas de implementación."
 
-#: ../../performance.rst:12
-#: ec9dbe318c5143f8a7ea3fc8ed2d2e34
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:12
 msgid "Architecture Overview"
 msgstr "Resumen de Arquete"
 
-#: ../../performance.rst:16
-#: 0ab8ec62731c4724b9a8b7fb4ece1a29
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:16
 msgid "AMRnet's performance optimizations span the entire application stack:"
-msgstr "Las optimizaciones de rendimiento de AMRnet abarcan toda la pila de aplicaciones:"
+msgstr ""
+"Las optimizaciones de rendimiento de AMRnet abarcan toda la pila de "
+"aplicaciones:"
 
-#: ../../performance.rst:18
-#: b492b9c47371461b87d163cdaff01e56
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:18
 msgid "**Frontend Optimizations:**"
 msgstr "**Optimizaciones de Frontend:**"
 
-#: ../../performance.rst:20
-#: e210dda6993a45ac94b82424ba5c64c8
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:20
 msgid "**Lazy Loading**: Components and data loaded on-demand"
 msgstr "**Carga perezosa**: Componentes y datos cargados bajo demanda"
 
-#: ../../performance.rst:21
-#: afb36ddce40340b994b38da0cd336578
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:21
 msgid "**Virtual Scrolling**: Efficient rendering of large datasets"
-msgstr "**Desplazamiento Virtual**: Eficiente renderizado de grandes conjuntos de datos"
+msgstr ""
+"**Desplazamiento Virtual**: Eficiente renderizado de grandes conjuntos de "
+"datos"
 
-#: ../../performance.rst:22
-#: 8fecd8c365ea4f3ea5124f49f0441e91
-msgid "**Intelligent Caching**: Browser-based storage for frequently accessed data"
-msgstr "**Caché Inteligente**: Almacenamiento basado en navegadores para datos de acceso frecuente"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:22
+msgid ""
+"**Intelligent Caching**: Browser-based storage for frequently accessed data"
+msgstr ""
+"**Caché Inteligente**: Almacenamiento basado en navegadores para datos de "
+"acceso frecuente"
 
-#: ../../performance.rst:23
-#: 3a824de8665c494cbd4f5495431cd066
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:23
 msgid "**Compression**: Gzipped responses reduce transfer by up to 96%"
-msgstr "**Compresión**: Las respuestas comprimidas reducen la transferencia hasta en 96%"
+msgstr ""
+"**Compresión**: Las respuestas comprimidas reducen la transferencia hasta en"
+" 96%"
 
-#: ../../performance.rst:24
-#: a272b5410c96407c909d7ec5ea6820e1
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:24
 msgid "**Progressive Loading**: Priority-based data fetching"
 msgstr "**Carga Progresiva**: Recuperación de datos basada en prioridad"
 
-#: ../../performance.rst:26
-#: 096a5175a9b6476d838a3423cdf3f714
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:26
 msgid "**Backend Optimizations:**"
 msgstr "**Optimizaciones de backend:**"
 
-#: ../../performance.rst:28
-#: b023912eb32843cf9d3db17363951c5a
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:28
 msgid "**Database Indexing**: Optimized MongoDB indexes for common queries"
-msgstr "**Índice de base de datos**: Índice MongoDB optimizado para consultas comunes"
+msgstr ""
+"**Índice de base de datos**: Índice MongoDB optimizado para consultas "
+"comunes"
 
-#: ../../performance.rst:29
-#: 66c5d181b72e4e1f89920cf79a43c2a1
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:29
 msgid "**Aggregation Pipelines**: Server-side data processing"
-msgstr "**Pipelines de agregación**: Procesamiento de datos del lado del servidor"
+msgstr ""
+"**Pipelines de agregación**: Procesamiento de datos del lado del servidor"
 
-#: ../../performance.rst:30
-#: cf4ec615a87a44018e6c232e39d0a63d
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:30
 msgid "**Connection Pooling**: Efficient database connection management"
-msgstr "**Conexión de Conexión**: Gestión eficiente de conexión a la base de datos"
+msgstr ""
+"**Conexión de Conexión**: Gestión eficiente de conexión a la base de datos"
 
-#: ../../performance.rst:31
-#: b594c783890b42acb6ecfd348edb7682
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:31
 msgid "**Field Projection**: Transfer only necessary data fields"
 msgstr "**Proyección de campo**: Transfiere sólo campos de datos necesarios"
 
-#: ../../performance.rst:32
-#: 697b5d93da234857810b0d5a9c7585f4
-msgid "**Parallel Processing**: Concurrent data processing for multiple requests"
-msgstr "**Procesamiento paralelo**: Procesamiento de datos simultáneo para múltiples peticiones"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:32
+msgid ""
+"**Parallel Processing**: Concurrent data processing for multiple requests"
+msgstr ""
+"**Procesamiento paralelo**: Procesamiento de datos simultáneo para múltiples"
+" peticiones"
 
-#: ../../performance.rst:35
-#: ../../performance.rst:43
-#: 1ed9c9bdc4f9400285c46f8c7f47e302
-#: 98530235fa2b4c94b1aec7a4b70b603f
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:35
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:43
 msgid "Load Time Improvements"
 msgstr "Cargar mejoras de tiempo"
 
-#: ../../performance.rst:39
-#: 6fa5357d88e74f89902007bd7a7dc078
-msgid "Recent optimizations have dramatically improved load times across all organisms:"
-msgstr "Las optimizaciones recientes han mejorado considerablemente los tiempos de carga en todos los organismos:"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:39
+msgid ""
+"Recent optimizations have dramatically improved load times across all "
+"organisms:"
+msgstr ""
+"Las optimizaciones recientes han mejorado considerablemente los tiempos de "
+"carga en todos los organismos:"
 
-#: ../../performance.rst:41
-#: b976e8f4bebd4d5e9c7facd57d3b0aad
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:41
 msgid "**Performance Benchmarks:**"
 msgstr "**Marcas de Rendimiento:**"
 
-#: ../../performance.rst:47
-#: b25ce26ffe1a49e599a4f322a01bcd66
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:47
 msgid "Organism"
 msgstr "Organismo"
 
-#: ../../performance.rst:48
-#: 8c4cd93d22ab432d81d43dd378649017
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:48
 msgid "Before (seconds)"
 msgstr "Antes (segundos)"
 
-#: ../../performance.rst:49
-#: bc7098ff42dd4278a74c3f0e147804ee
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:49
 msgid "After (seconds)"
 msgstr "Después de (segundos)"
 
-#: ../../performance.rst:50
-#: 4729fca981e24983b82cf2ff12112fd5
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:50
 msgid "Improvement"
 msgstr "Mejora"
 
-#: ../../performance.rst:51
-#: fa62c4bf3f3e48bca8301e9681af8f6c
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:51
 msgid "pneumoniae"
 msgstr "pneumoniae"
 
-#: ../../performance.rst:52
-#: b8b8066afd5b4c3596f39cee3acfe888
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:52
 msgid "7-8s (63MB)"
 msgstr "7-8s (63MB)"
 
-#: ../../performance.rst:53
-#: 69ec419efefe4c53ae9c0a611d9b7254
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:53
 msgid "1.4s (2.3MB)"
 msgstr "1,4s (2,3MB)"
 
-#: ../../performance.rst:54
-#: 292f37918b2145a5bb0a9cdfe6076351
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:54
 msgid "81% faster"
 msgstr "81% más rápido"
 
-#: ../../performance.rst:55
-#: dfd1b22882054ee78ca3f5a5620cec5e
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:55
 msgid "coli"
 msgstr "coli"
 
-#: ../../performance.rst:56
-#: 1da35a211b6f4ed3ba95cdfcde94a027
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:56
 msgid "21-23s (186MB)"
 msgstr "21-23s (186MB)"
 
-#: ../../performance.rst:57
-#: 077aa0c2dcbe46c7bc46011105c0003b
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:57
 msgid "7s (13MB)"
 msgstr "7s (13MB)"
 
-#: ../../performance.rst:58
-#: e0fd6ac2320f43caaf5d40185e8fd7b4
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:58
 msgid "70% faster"
 msgstr "70% más rápido"
 
-#: ../../performance.rst:59
-#: e32b857d5edc49db88815d097e934e8e
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:59
 msgid "coli (diarrheagenic)"
 msgstr "coli (diarreicente)"
 
-#: ../../performance.rst:60
-#: cc402d922d674836817c86d1d0724bfe
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:60
 msgid "6-15s (51MB)"
 msgstr "6-15s (51MB)"
 
-#: ../../performance.rst:61
-#: 8190f9312aff46d79357a394bfbf1784
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:61
 msgid "2s (4MB)"
 msgstr "2s (4MB)"
 
-#: ../../performance.rst:62
-#: c7dd02cfeded499199f404aa030dfc01
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:62
 msgid "87% faster"
 msgstr "87% más rápido"
 
-#: ../../performance.rst:64
-#: 0ae9f72413d1442bae73f61f4217a9cd
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:64
 msgid "**Optimization Strategies:**"
 msgstr "**Estrategias de optimización:**"
 
-#: ../../performance.rst:66
-#: 582a69b2b2164203a2ae0712832bfbc1
-msgid "**Optimized Endpoints**: ``/api/optimized/*`` routes with minimal payloads"
-msgstr "**Puntos finales optimizados**: rutas ``/api/optimizado/*`` con cargas mínimas"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:66
+msgid ""
+"**Optimized Endpoints**: ``/api/optimized/*`` routes with minimal payloads"
+msgstr ""
+"**Puntos finales optimizados**: rutas ``/api/optimizado/*`` con cargas "
+"mínimas"
 
-#: ../../performance.rst:67
-#: 3888e2b1490c47e58370ff3c07654da7
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:67
 msgid "**Pagination**: Large datasets split into manageable chunks"
-msgstr "**Paginación**: Grandes conjuntos de datos divididos en pedazos manejables"
+msgstr ""
+"**Paginación**: Grandes conjuntos de datos divididos en pedazos manejables"
 
-#: ../../performance.rst:68
-#: 856f31866b1e4a8cbf4e0c10ab62e54c
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:68
 msgid "**Parallel Loading**: Multiple chart sections loaded simultaneously"
-msgstr "**Carga paralela**: Múltiples secciones de gráficos cargadas simultáneamente"
+msgstr ""
+"**Carga paralela**: Múltiples secciones de gráficos cargadas simultáneamente"
 
-#: ../../performance.rst:69
-#: 341d68ead7e747d1a00cfaac23e96edf
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:69
 msgid "**Smart Caching**: Frequently accessed data cached locally"
 msgstr "**Caché Inteligente**: Caché de datos de acceso frecuente localmente"
 
-#: ../../performance.rst:72
-#: e66fc21c1367463ea706ebba3db3d278
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:72
 msgid "Database Optimization"
 msgstr "Optimización de la base de datos"
 
-#: ../../performance.rst:76
-#: 75a586f21a0c4775883fc6a1d705da8c
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:76
 msgid "MongoDB performance optimizations ensure fast query responses:"
-msgstr "Las optimizaciones de rendimiento de MongoDB aseguran respuestas rápidas de consultas:"
+msgstr ""
+"Las optimizaciones de rendimiento de MongoDB aseguran respuestas rápidas de "
+"consultas:"
 
-#: ../../performance.rst:78
-#: ddcfdd24e0244484869e7931e18bcc09
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:78
 msgid "**Indexing Strategy:**"
 msgstr "**Estrategia de indexación:**"
 
-#: ../../performance.rst:87
-#: 75985f605f4548498b66aadab2171ce8
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:87
 msgid "**Aggregation Pipelines:**"
 msgstr "**Pipelines de agregación:**"
 
-#: ../../performance.rst:108
-#: 3a73991862794c78ae3b68bf6581a863
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:108
 msgid "**Connection Optimization:**"
 msgstr "**Optimización de la conexión:**"
 
-#: ../../performance.rst:123
-#: fe09040b594a4941a577fffe74955e25
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:123
 msgid "Frontend Performance"
 msgstr "Rendimiento del Frontend"
 
-#: ../../performance.rst:127
-#: e1e9ad5f18e745a4847d42cdcfef194f
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:127
 msgid "React application optimizations for smooth user experience:"
-msgstr "Optimizaciones de la aplicación React para una experiencia de usuario suave:"
+msgstr ""
+"Optimizaciones de la aplicación React para una experiencia de usuario suave:"
 
-#: ../../performance.rst:129
-#: f34a8312ec334221abd3e0dc16ee7d4b
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:129
 msgid "**Component Optimization:**"
 msgstr "**Optimización del componente:**"
 
-#: ../../performance.rst:149
-#: e164bbb3cc864c9784fcdcbed160b349
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:149
 msgid "**Data Loading Optimization:**"
 msgstr "**Optimización de carga de datos:**"
 
-#: ../../performance.rst:168
-#: 92d4ee2308a24feb854152231f390494
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:168
 msgid "**Virtual Scrolling for Large Lists:**"
 msgstr "**Desplazamiento virtual para listas grandes:**"
 
-#: ../../performance.rst:191
-#: 4cda93f977844781ab8399266d9e23ad
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:191
 msgid "Deployment Optimization"
 msgstr "Optimización de despliegue"
 
-#: ../../performance.rst:195
-#: 5893ede783184e89ae6c53aee9c0409b
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:195
 msgid "Production deployment configurations for optimal performance:"
 msgstr "Configuración de despliegue de producción para un rendimiento óptimo:"
 
-#: ../../performance.rst:197
-#: e8ac77c148364eea854c926613a4f166
-msgid "**Heroku Configuration:**"
-msgstr "**Configuración de Heroku:**"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:197
+msgid "**Production Configuration:**"
+msgstr "**Configuración de producción:**"
 
-#: ../../performance.rst:214
-#: 745ba6b46ee44400bbdb93caad567588
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:214
 msgid "**CDN Integration:**"
 msgstr "**Integración CDN:**"
 
-#: ../../performance.rst:232
-#: fc2ee9ac5de541a78f3fc3aaa8c115d1
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:232
 msgid "**Monitoring and Alerting:**"
 msgstr "**Monitoreo y Alerta:**"
 
-#: ../../performance.rst:252
-#: 779c3af1ec23465c900492ffa1a44626
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:252
 msgid "Caching Strategies"
 msgstr "Estrategias de caché"
 
-#: ../../performance.rst:256
-#: dda5524990324f1cb862aec42fd9fbb5
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:256
 msgid "Multi-level caching for optimal performance:"
 msgstr "Caché de múltiples niveles para un rendimiento óptimo:"
 
-#: ../../performance.rst:258
-#: 88a1b5c1584b4e52abd4b0ea1d81f6f7
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:258
 msgid "**Browser Caching:**"
 msgstr "**Caché del navegador:**"
 
-#: ../../performance.rst:278
-#: b8358a68d2c84c7082b36750c1db590f
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:278
 msgid "**Redis Caching (Optional):**"
 msgstr "**Caché de Redis (opcional):**"
 
-#: ../../performance.rst:296
-#: 6915ededa8704eeb943d05b7b186e75d
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:296
 msgid "Performance Monitoring"
 msgstr "Monitoreo de Rendimiento"
 
-#: ../../performance.rst:300
-#: 68a3d2d5a5ee421ca27c2ab0b44c81e5
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:300
 msgid "Real-time performance tracking and optimization:"
 msgstr "Seguimiento y optimización del rendimiento en tiempo real:"
 
-#: ../../performance.rst:302
-#: 419adf181d3d4d3991d87fba656aef72
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:302
 msgid "**Client-Side Metrics:**"
 msgstr "**Client-Side Metrics:**"
 
-#: ../../performance.rst:323
-#: d6a55ca9089d4a1bb2eecdbeca8c8d6b
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:323
 msgid "**Server-Side Monitoring:**"
 msgstr "**Monitoreo lateral del servidor:**"
 
-#: ../../performance.rst:345
-#: 6fc13ac06e9e4051a2e1694e6a3df8c1
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:345
 msgid "Best Practices"
 msgstr "Mejores prácticas"
 
-#: ../../performance.rst:349
-#: fb59b1bf99494ff5b5c3144d8296dcd9
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:349
 msgid "**Development Best Practices:**"
 msgstr "**Mejores prácticas de desarrollo:**"
 
-#: ../../performance.rst:351
-#: 2a058ad8389f4c1a96df0f5a02be6b28
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:351
 msgid "**Measure First**: Use browser dev tools to identify bottlenecks"
-msgstr "**Medida primero**: Usa las herramientas de desarrollo del navegador para identificar cuellos de botella"
+msgstr ""
+"**Medida primero**: Usa las herramientas de desarrollo del navegador para "
+"identificar cuellos de botella"
 
-#: ../../performance.rst:352
-#: 057a282fa05642df82101bbdba7ecbba
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:352
 msgid "**Optimize Queries**: Use database explain plans to optimize queries"
-msgstr "**Optimizar las consultas**: Utilice la base de datos explicar planes para optimizar las consultas"
+msgstr ""
+"**Optimizar las consultas**: Utilice la base de datos explicar planes para "
+"optimizar las consultas"
 
-#: ../../performance.rst:353
-#: d75037000e7f4d21ba817264066f2b36
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:353
 msgid "**Monitor Bundle Size**: Keep JavaScript bundles under 250KB"
-msgstr "**Control del tamaño del paquete**: Mantén los paquetes JavaScript por debajo de 250KB"
+msgstr ""
+"**Control del tamaño del paquete**: Mantén los paquetes JavaScript por "
+"debajo de 250KB"
 
-#: ../../performance.rst:354
-#: 5a7262b4a7a149588f5a3d374f064338
-msgid "**Image Optimization**: Use modern formats (WebP, AVIF) and responsive images"
-msgstr "**Optimización de la imagen**: Utilice formatos modernos (WebP, AVIF) e imágenes receptivas"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:354
+msgid ""
+"**Image Optimization**: Use modern formats (WebP, AVIF) and responsive "
+"images"
+msgstr ""
+"**Optimización de la imagen**: Utilice formatos modernos (WebP, AVIF) e "
+"imágenes receptivas"
 
-#: ../../performance.rst:355
-#: 4881561c76d64fd09cd7390da6af3faf
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:355
 msgid "**Code Splitting**: Load only necessary code for each page"
 msgstr "**Dividir código**: Cargar solo el código necesario para cada página"
 
-#: ../../performance.rst:357
-#: 869adc5a23c34e93bcafacb105d53ad5
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:357
 msgid "**Production Best Practices:**"
 msgstr "**Mejores prácticas de producción:**"
 
-#: ../../performance.rst:359
-#: 9e87e9459da94e4bbb8a8f790b39877d
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:359
 msgid "**Enable Compression**: Use gzip/brotli compression"
 msgstr "**Habilitar compresión**: Usar compresión gzip/brotli"
 
-#: ../../performance.rst:360
-#: 4e8065503f1e468b9f6001586b017d73
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:360
 msgid "**CDN Usage**: Serve static assets from CDN"
 msgstr "**Uso CDN**: Sirve activos estáticos de CDN"
 
-#: ../../performance.rst:361
-#: c84ab73c5036444898a9c5c99067089a
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:361
 msgid "**Database Indexes**: Ensure proper indexing for all queries"
-msgstr "**Índices de base de datos**: Asegurar una correcta indexación para todas las consultas"
+msgstr ""
+"**Índices de base de datos**: Asegurar una correcta indexación para todas "
+"las consultas"
 
-#: ../../performance.rst:362
-#: 70d8bf50b9754367877bc4a48bd1bce1
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:362
 msgid "**Connection Pooling**: Optimize database connection pools"
-msgstr "**Pooling de Conexiones**: Optimiza los conjuntos de conexiones de base de datos"
+msgstr ""
+"**Pooling de Conexiones**: Optimiza los conjuntos de conexiones de base de "
+"datos"
 
-#: ../../performance.rst:363
-#: 3a7c0cc1f6f54caa94f0617fb367ed12
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:363
 msgid "**Performance Monitoring**: Set up alerts for performance degradation"
-msgstr "**Monitoreo de Rendimiento**: Configura alertas para la degradación del rendimiento"
+msgstr ""
+"**Monitoreo de Rendimiento**: Configura alertas para la degradación del "
+"rendimiento"
 
-#: ../../performance.rst:366
-#: 67e285ba26bf4c7aa744da270520eeb8
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:366
 msgid "Troubleshooting"
 msgstr "Solución de problemas"
 
-#: ../../performance.rst:370
-#: d6b5ab6e157c4665b66a58ffee02205e
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:370
 msgid "**Common Performance Issues:**"
 msgstr "**Problemas comunes de rendimiento:**"
 
-#: ../../performance.rst:372
-#: 30d6718cd4b84c2c95171295c3cbae2c
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:372
 msgid "**Slow Page Loads**: Check network tab for large payloads"
-msgstr "**Carga lenta de páginas**: Compruebe la pestaña de red para cargas grandes"
+msgstr ""
+"**Carga lenta de páginas**: Compruebe la pestaña de red para cargas grandes"
 
-#: ../../performance.rst:373
-#: 733ffeb687de492abfa8cb77733ee6de
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:373
 msgid "**High Memory Usage**: Use Chrome DevTools Memory tab"
 msgstr "**Uso de alta memoria**: Usa la pestaña de Memoria de Chrome DevTools"
 
-#: ../../performance.rst:374
-#: dea40b85eaa248e2ad35d2854233d17c
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:374
 msgid "**Database Timeouts**: Review MongoDB slow query logs"
-msgstr "**Tiempo de espera de base de datos**: Revise los registros de consultas lentos de MongoDB"
+msgstr ""
+"**Tiempo de espera de base de datos**: Revise los registros de consultas "
+"lentos de MongoDB"
 
-#: ../../performance.rst:375
-#: 0b1b08e2de6c4c99a8fd6b6d4570b219
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:375
 msgid "**Cache Misses**: Verify cache configuration and TTL settings"
-msgstr "**Fallo de caché**: Verifica la configuración del caché y los ajustes de TTL"
+msgstr ""
+"**Fallo de caché**: Verifica la configuración del caché y los ajustes de TTL"
 
-#: ../../performance.rst:377
-#: 16016ce2f5b848389f1736817cc38666
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:377
 msgid "**Performance Testing:**"
 msgstr "**Prueba de rendimiento:**"
 
-#: ../../performance.rst:389
-#: df406d01037c4b64864c1641b8745ffd
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:389
 msgid "**Monitoring Tools:**"
 msgstr "**Herramientas de monitoreo:**"
 
-#: ../../performance.rst:391
-#: 1dd5388c2d3544fb8d1a43c781c83f7e
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:391
 msgid "Browser DevTools (Performance tab)"
 msgstr "DevTools del navegador (pestaña Rendimiento)"
 
-#: ../../performance.rst:392
-#: f66f31f3d0c7498ba930ea6472f6d144
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:392
 msgid "MongoDB Compass (Query performance)"
 msgstr "Brújula MongoDB (Rendimiento de consulta)"
 
-#: ../../performance.rst:393
-#: 8ecf00a3aeb64a1886d1a6d0166215bd
-msgid "Heroku metrics (if deployed on Heroku)"
-msgstr "Métricas de Heroku (si están desplegadas en Heroku)"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:393
+msgid "Instance metrics (CloudWatch, or ``top``/``free`` on the host)"
+msgstr "Métricas de la instancia (CloudWatch, o ``top``/``free`` en el host)"
 
-#: ../../performance.rst:394
-#: 1fed415090954349863b2966485d5018
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:394
 msgid "Web Vitals extension"
 msgstr "Extensión Web Vitals"
 
-#: ../../performance.rst:395
-#: c09a55eddbcb42af90637b78763fc825
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/performance.rst:395
 msgid "Lighthouse CI for automated testing"
 msgstr "CI faro para pruebas automatizadas"
-

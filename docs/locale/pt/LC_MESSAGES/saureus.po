@@ -1,0 +1,246 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) 2023, The AMRnet Team
+# This file is distributed under the same license as the AMRnet package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: AMRnet\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-15 13:49+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: pt\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:2
+msgid "*Staphylococcus aureus*"
+msgstr "*Staphylococcus aureus*"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:6
+msgid ""
+"*Staphylococcus aureus* is a major human pathogen responsible for a wide "
+"range of infections, from uncomplicated skin and soft-tissue infections to "
+"bacteraemia, endocarditis, osteomyelitis, and healthcare-associated "
+"pneumonia. Resistance to methicillin (MRSA) and emerging resistance to last-"
+"resort agents such as vancomycin, daptomycin, and linezolid are a sustained "
+"global concern and are tracked by the WHO Bacterial Priority Pathogens List."
+msgstr ""
+"*Staphylococcus aureus* é um importante patógeno humano responsável por uma "
+"ampla gama de infecções, desde infecções de pele e partes moles não "
+"complicadas até bacteremia, endocardite, osteomielite e pneumonia associada "
+"à assistência à saúde. A resistência à meticilina (MRSA) e a resistência "
+"emergente a agentes de último recurso, como vancomicina, daptomicina e "
+"linezolida, são uma preocupação global contínua e são monitoradas na Lista "
+"de Patógenos Bacterianos Prioritários da OMS."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:8
+msgid ""
+"The AMRnet *S. aureus* view integrates public genomic surveillance to "
+"summarise geographic and temporal trends in antimicrobial resistance, "
+"lineage distribution, and the presence of key resistance determinants."
+msgstr ""
+"A visão de *S. aureus* do AMRnet integra a vigilância genômica pública para "
+"resumir as tendências geográficas e temporais da resistência antimicrobiana,"
+" a distribuição de linhagens e a presença dos principais determinantes de "
+"resistência."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:12
+msgid ""
+"The *S. aureus* module is in preparation. This page will be expanded with "
+"variable definitions, lineage schemes, and the full list of source studies "
+"once the first data release is available."
+msgstr ""
+"O módulo de *S. aureus* está em preparação. Esta página será ampliada com as"
+" definições das variáveis, os esquemas de linhagem e a lista completa de "
+"estudos de origem quando a primeira publicação de dados estiver disponível."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:15
+msgid "Variable definitions"
+msgstr "Definições das variáveis"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:19
+msgid ""
+"**Genotypes (MLST)**: 7-locus sequence types from the *S. aureus* MLST "
+"scheme hosted by `PubMLST <https://pubmlst.org/saureus/>`_."
+msgstr ""
+"**Genótipos (MLST)**: tipos de sequência de 7 loci do esquema MLST de *S. "
+"aureus* hospedado no `PubMLST <https://pubmlst.org/saureus/>`_."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:20
+msgid ""
+"**Clonal complexes (CC)**: groupings of closely related STs (e.g., CC5, CC8,"
+" CC22, CC30, CC398) that define the major globally circulating lineages."
+msgstr ""
+"**Complexos clonais (CC)**: agrupamentos de STs intimamente relacionados (p."
+" ex., CC5, CC8, CC22, CC30, CC398) que definem as principais linhagens em "
+"circulação global."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:21
+msgid ""
+"**spa type**: polymorphism of the protein A gene, commonly used alongside "
+"MLST for finer-grained typing."
+msgstr ""
+"**Tipo spa**: polimorfismo do gene da proteína A, comumente usado junto com "
+"o MLST para uma tipagem mais refinada."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:22
+msgid ""
+"**SCCmec type**: the staphylococcal cassette chromosome carrying *mecA* / "
+"*mecC*; determines MRSA status and is typed by cassette architecture."
+msgstr ""
+"**Tipo SCCmec**: o cassete cromossômico estafilocócico que carrega *mecA* / "
+"*mecC*; determina o status de MRSA e é tipado pela arquitetura do cassete."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:23
+msgid ""
+"**AMR determinants**: acquired and mutation-based determinants of resistance"
+" to β-lactams (*mecA*, *mecC*, *blaZ*), macrolides / lincosamides / "
+"streptogramins B (*erm*, *msr*, *mph*), aminoglycosides (*aac(6')-aph(2'')*,"
+" *aph(3')*, *ant(4')*), tetracyclines (*tet(K)*, *tet(M)*, *tet(L)*), "
+"fluoroquinolones (*gyrA*, *grlA* mutations), trimethoprim (*dfrA*, *dfrG*, "
+"*dfrK*), fusidic acid (*fusA* mutations, *fusB*, *fusC*), mupirocin "
+"(*mupA*/*mupB*), linezolid (*cfr*, 23S rRNA mutations), vancomycin (*vanA* —"
+" rare), and daptomycin (*mprF* mutations)."
+msgstr ""
+"**Determinantes de AMR**: determinantes adquiridos e baseados em mutações de"
+" resistência a β-lactâmicos (*mecA*, *mecC*, *blaZ*), macrolídeos / "
+"lincosamidas / estreptograminas B (*erm*, *msr*, *mph*), aminoglicosídeos "
+"(*aac(6')-aph(2'')*, *aph(3')*, *ant(4')*), tetraciclinas (*tet(K)*, "
+"*tet(M)*, *tet(L)*), fluoroquinolonas (mutações em *gyrA*, *grlA*), "
+"trimetoprima (*dfrA*, *dfrG*, *dfrK*), ácido fusídico (mutações em *fusA*, "
+"*fusB*, *fusC*), mupirocina (*mupA*/*mupB*), linezolida (*cfr*, mutações no "
+"rRNA 23S), vancomicina (*vanA* — raro) e daptomicina (mutações em *mprF*)."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:24
+msgid ""
+"**Virulence**: Panton-Valentine leukocidin (*lukS-PV/lukF-PV*), toxic shock "
+"syndrome toxin (*tst*), exfoliative toxins (*eta*, *etb*, *etd*), and "
+"enterotoxin genes."
+msgstr ""
+"**Virulência**: leucocidina de Panton-Valentine (*lukS-PV/lukF-PV*), toxina "
+"da síndrome do choque tóxico (*tst*), toxinas esfoliativas (*eta*, *etb*, "
+"*etd*) e genes de enterotoxinas."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:27
+msgid "Abbreviations"
+msgstr "Abreviaturas"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:31
+msgid ""
+"**MRSA**: methicillin-resistant *S. aureus* (carriage of *mecA* or *mecC*)."
+msgstr ""
+"**MRSA**: *S. aureus* resistente à meticilina (portador de *mecA* ou "
+"*mecC*)."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:32
+msgid "**MSSA**: methicillin-susceptible *S. aureus*."
+msgstr "**MSSA**: *S. aureus* sensível à meticilina."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:33
+msgid ""
+"**MDR**: multidrug resistant — non-susceptible to at least one agent in "
+"three or more of the twelve antimicrobial categories scored here, **or any "
+"MRSA**. `Magiorakos et al. 2012 "
+"<https://doi.org/10.1111/j.1469-0691.2011.03570.x>`_ states that \"an MRSA "
+"is always considered MDR by virtue of being an MRSA\", so methicillin "
+"resistance alone is sufficient whatever the category count. The twelve "
+"categories, and the variables counted into each, are listed under "
+":ref:`Combined resistance definitions <combined-resistance-definitions>`. "
+"XDR is not reported for *S. aureus*."
+msgstr ""
+"**MDR**: multirresistente — não suscetível a pelo menos um agente em três ou"
+" mais das doze categorias antimicrobianas avaliadas aqui, **ou qualquer "
+"MRSA**. `Magiorakos et al. 2012 "
+"<https://doi.org/10.1111/j.1469-0691.2011.03570.x>`_ afirma que «um MRSA é "
+"sempre considerado MDR por ser um MRSA», portanto a resistência à meticilina"
+" por si só é suficiente, qualquer que seja o número de categorias. As doze "
+"categorias, e as variáveis contadas em cada uma, estão listadas em "
+":ref:`Definições de resistência combinada <combined-resistance-"
+"definitions>`. O XDR não é informado para *S. aureus*."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:34
+msgid ""
+"**VRSA**: vancomycin-resistant *S. aureus* (MIC ≥ 16 mg/L, typically "
+"*vanA*-mediated)."
+msgstr ""
+"**VRSA**: *S. aureus* resistente à vancomicina (CIM ≥ 16 mg/L, tipicamente "
+"mediado por *vanA*)."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:35
+msgid ""
+"**VISA / hVISA**: vancomycin-intermediate / heterogeneous-intermediate *S. "
+"aureus*."
+msgstr ""
+"**VISA / hVISA**: *S. aureus* com sensibilidade intermediária / heterogênea-"
+"intermediária à vancomicina."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:36
+msgid "**CA-MRSA / HA-MRSA**: community- vs healthcare-associated MRSA."
+msgstr ""
+"**CA-MRSA / HA-MRSA**: MRSA adquirido na comunidade versus associado à "
+"assistência à saúde."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:37
+msgid "**LA-MRSA**: livestock-associated MRSA (predominantly CC398)."
+msgstr "**LA-MRSA**: MRSA associado à pecuária (predominantemente CC398)."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:40
+msgid "Inducible clindamycin resistance"
+msgstr "Resistência induzível à clindamicina"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:44
+msgid ""
+"Pathogenwatch reports three calls for clindamycin in *S. aureus*: "
+"``Resistant``, ``Inducible`` and ``None``. **AMRnet counts** ``Inducible`` "
+"**as resistant.**"
+msgstr ""
+"O Pathogenwatch informa três resultados para a clindamicina em *S. aureus*: "
+"``Resistant``, ``Inducible`` e ``None``. **O AMRnet conta** ``Inducible`` "
+"**como resistente.**"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:48
+msgid ""
+"``Inducible`` is the *erm*-mediated MLSb phenotype — an isolate that tests "
+"susceptible to clindamycin on a plain disc but expresses resistance once "
+"induced, which is what the D-test detects. CLSI (M100) and the IDSA "
+"guidelines both direct that these isolates be reported as clindamycin "
+"resistant, because clindamycin therapy selects for the constitutive "
+"phenotype."
+msgstr ""
+"``Inducible`` é o fenótipo MLSb mediado por *erm* — um isolado que se mostra"
+" sensível à clindamicina em um disco simples, mas expressa resistência "
+"depois de induzido, que é o que o teste D detecta. Tanto o CLSI (M100) "
+"quanto as diretrizes da IDSA determinam que esses isolados sejam informados "
+"como resistentes à clindamicina, porque o tratamento com clindamicina "
+"seleciona o fenótipo constitutivo."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:55
+msgid ""
+"This departs from the earlier AMRnet pipeline, which counted ``Inducible`` "
+"as susceptible, so *S. aureus* clindamycin prevalence is higher than in "
+"releases before this change. The mapping is applied once, in the ingestion "
+"engine — see :doc:`ingestion-engine` — so every plot and the data download "
+"agree."
+msgstr ""
+"Isso difere do fluxo anterior do AMRnet, que contava ``Inducible`` como "
+"sensível, portanto a prevalência de resistência à clindamicina em *S. "
+"aureus* é maior do que nas versões anteriores a esta mudança. O mapeamento é"
+" aplicado uma única vez, no motor de ingestão — veja :doc:`ingestion-engine`"
+" — de modo que todos os gráficos e o download de dados concordam."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:62
+msgid "Data source"
+msgstr "Fonte dos dados"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/saureus.rst:66
+msgid ""
+"Source studies and BioProject accessions will be listed here once the *S. "
+"aureus* data release is published."
+msgstr ""
+"Os estudos de origem e os números de acesso do BioProject serão listados "
+"aqui quando a versão de dados de *S. aureus* for publicada."
