@@ -45,6 +45,7 @@ import PropTypes from 'prop-types';
 import React, { useEffect, useState } from 'react';
 import { Circles } from 'react-loader-spinner';
 import { Link, useSearchParams } from 'react-router-dom';
+import { organismsCards } from '../../util/organismsCards';
 import { curatorAuthConfig, isAuthError } from '../../services/curatorAuth';
 import {
   CustomCircularProgress,
@@ -66,6 +67,9 @@ export const AdminPage = () => {
   // "Edit records" link. Sent with every request so each organism gets its own.
   const [searchParams] = useSearchParams();
   const organism = searchParams.get('organism') || '';
+  // The dashboard link passes a name; typing the URL by hand still gets one.
+  const organismName =
+    searchParams.get('name') || organismsCards.find(card => card.value === organism)?.stringLabel || organism;
   const organismQuery = organism ? { params: { organism } } : {};
 
   // Every admin endpoint is gated server-side, so a token that has expired or
@@ -842,7 +846,7 @@ export const AdminPage = () => {
           <CardContent className={classes.cardBody}>
             <Box className={classes.cardHeader}>
               <Typography variant="h5" component="h2">
-                Change history
+                {organismName ? `Changes in ${organismName}` : 'Change history'}
               </Typography>
               <Chip variant="outlined" label={`Loaded: data ID ${currentData}`} />
             </Box>
