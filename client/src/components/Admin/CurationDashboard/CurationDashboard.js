@@ -305,7 +305,7 @@ const OrganismCard = ({ card, classes, onRestore, onPublish, busy }) => (
         >
           {card.pending ? `Publish ${n(card.pending.ready)} genomes` : 'Nothing to publish'}
         </Button>
-        <Button variant="outlined" sx={{ minHeight: '46px' }} component={Link} to="/admin/records">
+        <Button variant="outlined" sx={{ minHeight: '46px' }} component={Link} to={`/admin/records?organism=${encodeURIComponent(card.organism)}`}>
           Edit records
         </Button>
       </Box>

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import { promisify } from 'util';
 import connectDB from '../config/db.js';
 import { requireCurator, requireOrganismCurator } from '../middleware/curatorAuth.js';
+import { openTargetCollection, withRecordsTarget } from '../middleware/recordsTarget.js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const URI = process.env.MONGODB_URI;
 
@@ -38,11 +39,8 @@ const COMBINED_COLLECTION = 'combinedmodels';
  *
  * @returns {Promise<import('mongodb').Collection|null>} The collection, or null.
  */
-async function combinedCollection() {
-  const client = await connectDB();
-  const db = client.db();
-  const existing = await db.listCollections({ name: COMBINED_COLLECTION }).toArray();
-  return existing.length > 0 ? db.collection(COMBINED_COLLECTION) : null;
+async function combinedCollection(target) {
+  return openTargetCollection(target, COMBINED_COLLECTION);
 }
 
 /** What both routes say when the collection is not there. */
@@ -60,8 +58,8 @@ const router = express.Router();
 // This drops the combined collection and rewrites it from the request body, so
 // it is gated on a curator session rather than reachable by anyone who knows
 // the URL.
-router.post('/upload/admin', requireCurator, async (req, res) => {
-  const path = './assets/database/lastClean.txt';
+router.post('/upload/admin', withRecordsTarget, async (req, res) => {
+  const path = req.recordsTarget.cleanPath;
 
   if (req.body.current === 1) {
     fs.writeFileSync(path, JSON.stringify({ data: [] }));
@@ -85,7 +83,7 @@ router.post('/upload/admin', requireCurator, async (req, res) => {
   // this handler had already appended the upload to lastClean.txt. The upload
   // looked like it had been accepted and went nowhere.
   try {
-    const collection = await combinedCollection();
+    const collection = await combinedCollection(req.recordsTarget);
     if (collection === null) {
       return res.status(409).json(MISSING_COLLECTION);
     }
@@ -102,8 +100,8 @@ router.post('/upload/admin', requireCurator, async (req, res) => {
 });
 
 // Check if there were any changes made directly in the MongoDB and update current data from the admin page
-router.get('/checkForChanges', requireCurator, async (req, res) => {
-  const combined = await combinedCollection();
+router.get('/checkForChanges', withRecordsTarget, async (req, res) => {
+  const combined = await combinedCollection(req.recordsTarget);
   if (combined === null) {
     return res.status(409).json(MISSING_COLLECTION);
   }
@@ -120,7 +118,7 @@ router.get('/checkForChanges', requireCurator, async (req, res) => {
     });
   }
 
-  const path = './assets/database/previousDatabases.txt';
+  const path = req.recordsTarget.snapshotPath;
   const text = fs.readFileSync(path, 'utf-8');
   const aux = JSON.parse(text);
   const collection = aux[aux.length - 1].data;
@@ -177,8 +175,8 @@ router.get('/lastUpdated', requireCurator, (req, res) => {
 });
 
 // Delete specific change from the admin page
-router.post('/deleteChange', requireCurator, (req, res) => {
-  const path = './assets/database/previousDatabases.txt';
+router.post('/deleteChange', withRecordsTarget, (req, res) => {
+  const path = req.recordsTarget.snapshotPath;
   const id = req.body.id;
 
   const text = fs.readFileSync(path, 'utf-8');
