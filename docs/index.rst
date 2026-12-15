@@ -59,6 +59,9 @@ Disclaimer
     Dashboard overview <usage>
     Individual pathogen details <pathogen>
     Source data & tools <source>
+    Database <database>
+
+       
 
 .. toctree::
     :caption: API users

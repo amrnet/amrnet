@@ -63,3 +63,28 @@
     text-align: right;
     margin: 1em 0;
 }
+
+/* Curators table */
+table.curators-table { width: 100%; border-collapse: separate; border-spacing: 0; border-radius: 10px; overflow: hidden;
+  border: 1px solid rgba(104,40,152,.35); box-shadow: 0 2px 8px rgba(68,0,98,.15); margin: 1rem 0 1.5rem; }
+table.curators-table thead th { background: linear-gradient(135deg, #440062, #682898 55%, #c02070); color: #fff; text-align: left;
+  padding: .75rem 1rem; font-weight: 600; letter-spacing: .03em; border: none; }
+table.curators-table td { padding: .7rem 1rem; border: none; border-top: 1px solid rgba(168,128,200,.3); }
+table.curators-table tbody tr:nth-child(even) td { background: rgba(216,128,168,.08); }
+table.curators-table tbody tr:hover td { background: rgba(168,128,200,.22); }
+table.curators-table td.cn { font-weight: 700; color: #440062; }
+table.curators-table .badge { display: inline-block; padding: .15rem .65rem; border-radius: 999px; font-size: .78rem; font-weight: 600; }
+table.curators-table .badge.curator { background: rgba(104,40,152,.14); color: #682898; }
+table.curators-table .badge.admin { background: rgba(192,32,112,.14); color: #c02070; }
+
+/* Database comparison table: terminal style */
+table.db-compare { background: #111; color: #e6e6e6; font-family: ui-monospace, Menlo, Consolas, monospace;
+  border: none; border-radius: 6px; width: 100%; }
+table.db-compare th, table.db-compare td { background: transparent !important; color: #e6e6e6 !important;
+  border: none !important; border-right: 1px solid #555 !important; padding: .35rem .9rem; }
+table.db-compare th:last-child, table.db-compare td:last-child { border-right: none !important; }
+table.db-compare th { border-bottom: 1px solid #777 !important; font-weight: 600; }
+table.db-compare th, table.db-compare td { text-align: left; }
+table.db-compare th:nth-child(n+3), table.db-compare td:nth-child(n+3) { text-align: right; }
+table.db-compare th:first-child, table.db-compare td:first-child { width: 2.5rem; opacity: .7; }
+table.db-compare tbody tr:last-child td { font-weight: bold; border-top: 1px solid #777 !important; }

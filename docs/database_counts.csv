@@ -1,0 +1,12 @@
+#,collection,AMRnet (v1),AMRnet (v2),diff
+1,S\. Typhi,"11,836","11,836",0
+2,INT Salmonella,"33,919",–,–
+3,NT Salmonella,"369,339",–,–
+4,N\. gonorrhoeae,"19,392","19,392",0
+5,K\. pneumoniae,"41,925",–,–
+6,Shigella + EIEC,"48,619",–,–
+7,E\. coli (diarrheogenic),"83,064",–,–
+8,E\. coli,"262,856",–,–
+9,S\. aureus,–,"98,988",new
+10,S\. pneumoniae,–,"81,196",new
+,All pathogens,"870,950","211,412",–
