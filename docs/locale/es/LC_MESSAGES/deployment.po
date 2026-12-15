@@ -1,444 +1,697 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) 2023, The AMRnet Team
 # This file is distributed under the same license as the AMRnet package.
-# FIRST AUTHOR <EMAIL@ADDRESS>, 2025.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
+#, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: AMRnet \n"
+"Project-Id-Version: AMRnet\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-09-01 10:38+0100\n"
-"PO-Revision-Date: 2025-09-01 09:53\n"
-"Last-Translator: AMRnet Team <amrnetdashboard@gmail.com>\n"
-"Language-Team: Spanish\n"
+"POT-Creation-Date: 2026-12-15 13:49+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
-"X-Crowdin-Project: AMRnet\n"
-"X-Crowdin-Project-ID: 825302\n"
-"X-Crowdin-Language: es-ES\n"
-"X-Crowdin-File: deployment.pot\n"
-"X-Crowdin-File-ID: 47\n"
-"Language: es_ES\n"
 
-#: ../../deployment.rst:4
-#: 2041b544e0cd44ebaa6097aae38d0b84
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:4
 msgid "Deployment Guide"
 msgstr "Guía de despliegue"
 
-#: ../../deployment.rst:8
-#: 8903ccc5a3a347d4961a50d556b7b4f9
-msgid "This guide covers deployment strategies for AMRnet, including local development, staging environments, and production deployment on various platforms."
-msgstr "Esta guía cubre estrategias de despliegue para AMRnet, incluyendo desarrollo local, entornos de puesta en escena y despliegue de producción en varias plataformas."
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:8
+msgid ""
+"This guide covers deployment strategies for AMRnet, including local "
+"development, staging environments, and production deployment on various "
+"platforms."
+msgstr ""
+"Esta guía cubre estrategias de despliegue para AMRnet, incluyendo desarrollo"
+" local, entornos de puesta en escena y despliegue de producción en varias "
+"plataformas."
 
-#: ../../deployment.rst:12
-#: 039b7041a5c84896b82a0c2cee34ddc3
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:12
 msgid "Environment Setup"
 msgstr "Configuración de entorno"
 
-#: ../../deployment.rst:16
-#: 242bc275178e4a2488204f7bfe27ec9a
-msgid "AMRnet supports multiple deployment environments with different configurations:"
-msgstr "AMRnet soporta múltiples entornos de despliegue con diferentes configuraciones:"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:16
+msgid ""
+"AMRnet supports multiple deployment environments with different "
+"configurations:"
+msgstr ""
+"AMRnet soporta múltiples entornos de despliegue con diferentes "
+"configuraciones:"
 
-#: ../../deployment.rst:19
-#: 5a47881f991f47318f870b24ebdcfe95
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:19
 msgid "Development Environment"
 msgstr "Entorno de Desarrollo"
 
-#: ../../deployment.rst:23
-#: c88f6629a4974a8f96c7ba0cc2234da2
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:23
 msgid "For local development with hot reloading and debugging:"
 msgstr "Para desarrollo local con recarga caliente y depuración:"
 
-#: ../../deployment.rst:38
-#: 150255219a114c20a67e2aba5766bafb
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:38
 msgid "**Environment Variables (.env):**"
 msgstr "**Variables de entorno (.env):**"
 
-#: ../../deployment.rst:52
-#: a9c12367027e46378f7c565a70f9c9de
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:60
+msgid ""
+"See ``.env.example`` for the full list, including ``AMRNET_ADMIN_KEY``."
+msgstr ""
+"Consulte ``.env.example`` para ver la lista completa, incluida "
+"``AMRNET_ADMIN_KEY``."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:62
 msgid "**Start Development Servers:**"
 msgstr "**Iniciar Servidores de Desarrollo:**"
 
-#: ../../deployment.rst:64
-#: 0bfc291092a0406b82571d73854d999a
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:74
 msgid "Staging Environment"
 msgstr "Entorno de Staging"
 
-#: ../../deployment.rst:68
-#: 8d1d68b6f30d4c8eba96bbc8f956a759
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:78
 msgid "For testing production builds locally:"
 msgstr "Para pruebas de construcción de producción localmente:"
 
-#: ../../deployment.rst:79
-#: b1de0723b23f4a129616ef40d4ad6bf6
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:89
+msgid "Curator Accounts for the Admin Dashboard"
+msgstr "Cuentas de curador para el panel de administración"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:93
+msgid ""
+"The admin dashboard at ``/#/admin`` lets database curators review changes "
+"and replace the combined collection, so it is behind a sign-in. Both halves "
+"are required: ``AMRNET_JWT_SECRET`` in the server environment, and at least "
+"one curator account in MongoDB. With either missing, nobody can sign in — "
+"the dashboard fails closed rather than running unprotected."
+msgstr ""
+"El panel de administración en ``/#/admin`` permite a los curadores de la "
+"base de datos revisar cambios y reemplazar la colección combinada, por lo "
+"que está protegido por inicio de sesión. Se requieren ambas partes: "
+"``AMRNET_JWT_SECRET`` en el entorno del servidor y al menos una cuenta de "
+"curador en MongoDB. Si falta cualquiera de las dos, nadie puede iniciar "
+"sesión: el panel falla de forma cerrada en lugar de ejecutarse sin "
+"protección."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:99
+msgid ""
+"There is no self-service registration. Accounts are created on the server "
+"with ``scripts/seed-curator.js``, which stores a bcrypt hash in "
+"``amrnet_admin.curators``:"
+msgstr ""
+"No existe registro de autoservicio. Las cuentas se crean en el servidor con "
+"``scripts/seed-curator.js``, que almacena un hash bcrypt en "
+"``amrnet_admin.curators``:"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:119
+msgid ""
+"Re-running ``add`` for an existing username replaces that curator's "
+"password, which is how a forgotten or leaked one is reset. Re-running it "
+"without ``--organisms`` keeps the remit they already had."
+msgstr ""
+"Volver a ejecutar ``add`` para un nombre de usuario existente reemplaza la "
+"contraseña de ese curador, que es la forma de restablecer una contraseña "
+"olvidada o filtrada. Volver a ejecutarlo sin ``--organisms`` conserva el "
+"ámbito que ya tenía."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:124
+msgid "Who curates what"
+msgstr "Quién cura qué"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:128
+msgid ""
+"Each curator is responsible for named organisms, and the per-organism admin "
+"endpoints enforce it: the person who curates *N. gonorrhoeae* cannot re-"
+"import *K. pneumoniae* by calling its endpoint directly. An ``admin`` covers"
+" every organism, so Louise can step in for any dataset without being named "
+"against each one."
+msgstr ""
+"Cada curador es responsable de organismos concretos, y los endpoints de "
+"administración por organismo lo hacen cumplir: quien cura *N. gonorrhoeae* "
+"no puede volver a importar *K. pneumoniae* llamando directamente a su "
+"endpoint. Un ``admin`` cubre todos los organismos, de modo que Louise puede "
+"intervenir en cualquier conjunto de datos sin figurar asignada a cada uno."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:134
+msgid ""
+"Organism keys: ``styphi``, ``kpneumo``, ``ngono``, ``ecoli``, ``decoli``, "
+"``shige``, ``senterica``, ``sentericaints``, ``saureus``, ``strepneumo``."
+msgstr ""
+"Claves de organismo: ``styphi``, ``kpneumo``, ``ngono``, ``ecoli``, "
+"``decoli``, ``shige``, ``senterica``, ``sentericaints``, ``saureus``, "
+"``strepneumo``."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:157
+msgid ""
+"Each ``--generate`` prints a password once; send it to that curator over a "
+"channel you trust. An account created before remits existed has none, so it "
+"cannot act on any organism until it is re-added with ``--organisms``."
+msgstr ""
+"Cada ``--generate`` muestra una contraseña una sola vez; envíela al curador "
+"por un canal de confianza. Una cuenta creada antes de que existieran los "
+"ámbitos no tiene ninguno, por lo que no puede actuar sobre ningún organismo "
+"hasta que se vuelva a añadir con ``--organisms``."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:161
+msgid ""
+"Sessions last eight hours and are held in the browser tab, so closing the "
+"tab signs the curator out. Changing ``AMRNET_JWT_SECRET`` signs everyone out"
+" immediately."
+msgstr ""
+"Las sesiones duran ocho horas y se mantienen en la pestaña del navegador, "
+"por lo que cerrar la pestaña cierra la sesión del curador. Cambiar "
+"``AMRNET_JWT_SECRET`` cierra la sesión de todos de inmediato."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:166
 msgid "Production Deployment"
 msgstr "Despliegue de producción"
 
-#: ../../deployment.rst:82
-#: 7d08c7a2ed724779a4d74308d718c122
-msgid "Heroku Deployment"
-msgstr "Despliegue de Heroku"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:169
+msgid "EC2 Deployment"
+msgstr "Despliegue en EC2"
 
-#: ../../deployment.rst:86
-#: 4348b8093ff045a696d5a266176cb132
-msgid "AMRnet is optimized for Heroku deployment with automatic build processes:"
-msgstr "AMRnet está optimizado para la implementación de Heroku con procesos de construcción automáticos:"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:173
+msgid ""
+"AMRnet production and development both run on AWS EC2 instances. The "
+"application is served by Express from ``/opt/amrnet``, which also serves the"
+" compiled React bundle, so there is no separate web tier to deploy."
+msgstr ""
+"Tanto la producción como el desarrollo de AMRnet se ejecutan en instancias "
+"AWS EC2. La aplicación la sirve Express desde ``/opt/amrnet``, que también "
+"sirve el paquete compilado de React, por lo que no hay un nivel web "
+"independiente que desplegar."
 
-#: ../../deployment.rst:88
-#: ac3cccf572d9404ebe217610c96bd58e
-msgid "**1. Heroku App Setup:**"
-msgstr "**1. Heroku App Setup:**"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:177
+msgid "**1. Host Layout:**"
+msgstr "**1. Estructura del host:**"
 
-#: ../../deployment.rst:101
-#: 50838d890f3b4a2a8f68c359246195a2
-msgid "**2. Environment Configuration:**"
-msgstr "**2. Configuración del entorno:**"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:179
+msgid "Application root: ``/opt/amrnet``"
+msgstr "Raíz de la aplicación: ``/opt/amrnet``"
 
-#: ../../deployment.rst:110
-#: 8a84e0087e8b453dbe5d3b201bbe5fde
-msgid "**3. Deployment:**"
-msgstr "**3. Desplegamiento:**"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:180
+msgid ""
+"Credentials: ``/opt/amrnet/.credentials``, ``chmod 600`` (see *Environment "
+"Security* below)"
+msgstr ""
+"Credenciales: ``/opt/amrnet/.credentials``, ``chmod 600`` (véase *Seguridad "
+"del entorno* más abajo)"
 
-#: ../../deployment.rst:122
-#: 2f11ad4bf9d2488db7e79bb49f4087f5
-msgid "**Heroku Configuration Files:**"
-msgstr "**Archivos de configuración de Heroku:**"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:182
+msgid ""
+"Client bundle: ``/opt/amrnet/client/build``, served by ``server.js`` "
+"together with the SPA fallback, so every client route is answered from "
+"``client/build/index.html``"
+msgstr ""
+"Paquete de cliente: ``/opt/amrnet/client/build``, servido por ``server.js`` "
+"junto con el respaldo de SPA, de modo que cada ruta del cliente se responde "
+"desde ``client/build/index.html``"
 
-#: ../../deployment.rst:124
-#: e86229ef015146c8adf7f12624660216
-msgid "**Procfile:**"
-msgstr "**Perfil:**"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:186
+msgid "**2. Building the Client on the Host:**"
+msgstr "**2. Compilación del cliente en el host:**"
 
-#: ../../deployment.rst:130
-#: 6fe90460052b41cabc289c2a0d9440a6
-msgid "**package.json (heroku-postbuild script):**"
-msgstr "**package.json (heroku-postbuild script):**"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:195
+msgid ""
+"The heap bump is not optional on a small instance: the default limit leaves "
+"the CRA build to be killed partway through, which empties ``client/build`` "
+"and makes every route fail with ``ENOENT`` on ``index.html`` rather than "
+"with a build error."
+msgstr ""
+"El aumento del heap no es opcional en una instancia pequeña: con el límite "
+"predeterminado, la compilación de CRA se termina a mitad de camino, lo que "
+"vacía ``client/build`` y hace que cada ruta falle con ``ENOENT`` en "
+"``index.html`` en lugar de mostrar un error de compilación."
 
-#: ../../deployment.rst:141
-#: 6234570695214857b9d98150576eb6b8
-msgid "MongoDB Atlas Configuration"
-msgstr "Configuración del Atlas de MongoDB"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:200
+msgid "**3. Environment Configuration:**"
+msgstr "**3. Configuración del entorno:**"
 
-#: ../../deployment.rst:145
-#: 3d73875396d144b1b6aad8495240dc56
-msgid "For production database deployment:"
-msgstr "Para despliegue de base de datos de producción:"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:219
+msgid ""
+"``TRUST_PROXY_HOPS`` tells Express how far to trust ``X-Forwarded-For``, and"
+" it must match the deployment exactly. Express counts hops from the right of"
+" that header, and nginx appends the address it saw to whatever the client "
+"sent, so with one trusted hop a forged ``X-Forwarded-For`` lands to the left"
+" and is ignored. Every hop beyond the real number moves Express one position"
+" further left, into part of the header the client controls — and a client "
+"that can choose its own ``req.ip`` can choose its own rate-limit bucket. Too"
+" low a number is the milder mistake: rate limiting then treats unrelated "
+"clients as one."
+msgstr ""
+"``TRUST_PROXY_HOPS`` indica a Express hasta dónde confiar en ``X-Forwarded-"
+"For`` y debe coincidir exactamente con el despliegue. Express cuenta los "
+"saltos desde la derecha de esa cabecera, y nginx añade la dirección que vio "
+"a lo que el cliente haya enviado, de modo que con un salto de confianza un "
+"``X-Forwarded-For`` falsificado queda a la izquierda y se ignora. Cada salto"
+" por encima del número real desplaza a Express una posición más a la "
+"izquierda, hacia una parte de la cabecera que controla el cliente, y un "
+"cliente que puede elegir su propio ``req.ip`` puede elegir su propio cubo de"
+" límite de peticiones. Un número demasiado bajo es el error más leve: el "
+"límite de peticiones trata entonces a clientes no relacionados como uno "
+"solo."
 
-#: ../../deployment.rst:147
-#: 7b6c51f321fd4f058cd80c8e6eba2530
-msgid "**1. Atlas Cluster Setup:**"
-msgstr "**1. Atlas Cluster Setup:**"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:232
+msgid ""
+"On ``amrnet.org`` today the right value is one, and not for the obvious "
+"reason. Production serves two chains through the same nginx, and they are "
+"not the same depth:"
+msgstr ""
+"En ``amrnet.org`` hoy el valor correcto es uno, y no por la razón obvia. "
+"Producción sirve dos cadenas a través del mismo nginx, y no tienen la misma "
+"profundidad:"
 
-#: ../../deployment.rst:149
-#: c048013e421845a98e9887ac153a16d9
-msgid "Create MongoDB Atlas account"
-msgstr "Crear cuenta de MongoDB Atlas"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:236
+msgid "Production X-Forwarded-For chains"
+msgstr "Cadenas X-Forwarded-For en producción"
 
-#: ../../deployment.rst:150
-#: 7fccefb9ce164f86995b94db28455d2b
-msgid "Create new cluster (M0 free tier for testing)"
-msgstr "Crear un nuevo clúster (nivel gratuito M0 para la prueba)"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:240
+msgid "Hostname"
+msgstr "Nombre de host"
 
-#: ../../deployment.rst:151
-#: 1a8e2207e7b946718125dbb755d5664b
-msgid "Configure network access (whitelist your IPs)"
-msgstr "Configurar acceso a la red (lista blanca de sus IPs)"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:241
+msgid "In front of nginx"
+msgstr "Delante de nginx"
 
-#: ../../deployment.rst:152
-#: 0f62be4096e84647869902f9f07c8c64
-msgid "Create database user with read/write permissions"
-msgstr "Crear usuario de base de datos con permisos de lectura/escritura"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:242
+msgid "Appending hops"
+msgstr "Saltos que añaden"
 
-#: ../../deployment.rst:154
-#: 4ba13be7736348ac90a0ad81dc92e4f1
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:243
+msgid "``www.amrnet.org``"
+msgstr "``www.amrnet.org``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:244
+msgid "CloudFront"
+msgstr "CloudFront"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:245
+msgid "2"
+msgstr "2"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:246
+msgid "``api.amrnet.org``"
+msgstr "``api.amrnet.org``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:247
+msgid "nothing; resolves to the instance"
+msgstr "nada; resuelve a la instancia"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:248
+msgid "1"
+msgstr "1"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:252
+msgid ""
+"``amrnet.org`` itself is a registrar redirect to ``www``. One process serves"
+" both hostnames, so no single value is right for both — and the two mistakes"
+" are not symmetrical. Two keys CloudFront traffic correctly, because "
+"CloudFront appends the viewer's address to the right of anything the client "
+"sent, leaving a forgery to the left where it is ignored. But on "
+"``api.amrnet.org`` only nginx appends, so two reaches past the real address "
+"into bytes the client chose: anyone could then pick their own rate-limit "
+"bucket. Leaving it unset is safe on both paths — direct traffic keys on the "
+"true client, and CloudFront traffic keys on the edge address, so visitors "
+"sharing a point of presence share a bucket."
+msgstr ""
+"``amrnet.org`` en sí es una redirección del registrador a ``www``. Un solo "
+"proceso sirve ambos nombres de host, por lo que ningún valor único es "
+"correcto para ambos, y los dos errores no son simétricos. Dos identifica "
+"correctamente el tráfico de CloudFront, porque CloudFront añade la dirección"
+" del visitante a la derecha de lo que haya enviado el cliente, dejando una "
+"falsificación a la izquierda, donde se ignora. Pero en ``api.amrnet.org`` "
+"solo nginx añade, así que dos llega más allá de la dirección real hacia "
+"bytes elegidos por el cliente: cualquiera podría entonces elegir su propio "
+"cubo de límite de peticiones. Dejarlo sin definir es seguro en ambas rutas: "
+"el tráfico directo se identifica por el cliente real, y el tráfico de "
+"CloudFront por la dirección del borde, de modo que los visitantes que "
+"comparten un punto de presencia comparten un cubo."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:266
+msgid ""
+"Making two correct means making every request arrive through exactly one "
+"appending proxy. Either put ``api.amrnet.org`` behind CloudFront as well and"
+" restrict the instance's security group to the "
+"``com.amazonaws.global.cloudfront.origin-facing`` managed prefix list, or "
+"leave the count at one and let nginx resolve the client itself "
+"(``set_real_ip_from`` with CloudFront's published ranges, "
+"``real_ip_recursive on``, and ``proxy_set_header X-Forwarded-For "
+"$realip_remote_addr``). Note that the instance currently answers on its "
+"public address directly, which is how the scanner traffic for "
+"``/boaform/...`` and ``/.env`` in the nginx access log arrives."
+msgstr ""
+"Para que dos sea correcto, hay que lograr que cada petición llegue a través "
+"de exactamente un proxy que añada. O bien se coloca también "
+"``api.amrnet.org`` detrás de CloudFront y se restringe el grupo de seguridad"
+" de la instancia a la lista de prefijos administrada "
+"``com.amazonaws.global.cloudfront.origin-facing``, o bien se deja la cuenta "
+"en uno y se deja que nginx resuelva el cliente por sí mismo "
+"(``set_real_ip_from`` con los rangos publicados de CloudFront, "
+"``real_ip_recursive on`` y ``proxy_set_header X-Forwarded-For "
+"$realip_remote_addr``). Tenga en cuenta que actualmente la instancia "
+"responde directamente en su dirección pública, que es por donde llega al "
+"registro de acceso de nginx el tráfico de escáneres hacia ``/boaform/...`` y"
+" ``/.env``."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:277
+msgid "**4. Release Steps:**"
+msgstr "**4. Pasos de publicación:**"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:281
+msgid ""
+"The scripts that drive a release live in ``deploy/``, which is gitignored "
+"and is not distributed with the repository. AMRnet is deployed on AWS (EC2 "
+"behind CloudFront); there is no separate platform-as-a-service deploy hook. "
+"Push only to ``origin``."
+msgstr ""
+"Los scripts que dirigen una publicación se encuentran en ``deploy/``, que "
+"está en gitignore y no se distribuye con el repositorio. AMRnet se despliega"
+" en AWS (EC2 detrás de CloudFront); no hay un gancho de despliegue "
+"independiente de plataforma como servicio. Haga push únicamente a "
+"``origin``."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:287
+msgid "MongoDB on EC2 Configuration"
+msgstr "Configuración de MongoDB en EC2"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:291
+msgid ""
+"AMRnet production runs MongoDB locally on the application EC2 instance "
+"(bound to ``127.0.0.1`` — no public listener). This keeps the data plane off"
+" the public internet and avoids the cost and IP-allowlist maintenance of a "
+"managed database service."
+msgstr ""
+"En producción, AMRnet ejecuta MongoDB localmente en la instancia EC2 de la "
+"aplicación (enlazado a ``127.0.0.1``, sin escucha pública). Esto mantiene el"
+" plano de datos fuera de internet público y evita el coste y el "
+"mantenimiento de listas de IP permitidas de un servicio de base de datos "
+"administrado."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:296
+msgid "**1. Host Setup:**"
+msgstr "**1. Configuración del host:**"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:298
+msgid "Install MongoDB 6.0+ on the EC2 instance"
+msgstr "Instale MongoDB 6.0+ en la instancia EC2"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:299
+msgid "Keep ``bindIp: 127.0.0.1`` in ``/etc/mongod.conf``"
+msgstr "Mantenga ``bindIp: 127.0.0.1`` en ``/etc/mongod.conf``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:300
+msgid "Enable authentication and create a read/write user for AMRnet"
+msgstr ""
+"Habilite la autenticación y cree un usuario de lectura/escritura para AMRnet"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:301
+msgid "Store the URI in ``/opt/amrnet/.credentials`` with ``chmod 600``"
+msgstr "Almacene el URI en ``/opt/amrnet/.credentials`` con ``chmod 600``"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:303
 msgid "**2. Connection Configuration:**"
 msgstr "**2. Configuración de la conexión:**"
 
-#: ../../deployment.rst:161
-#: 1d26e3083be44ea2b081bb3c7f69b7cf
-msgid "**3. Production Optimizations:**"
-msgstr "**3. Optimizaciones de producción:**"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:310
+msgid "**3. Developer access (laptops, MongoDB Compass):**"
+msgstr "**3. Acceso de desarrolladores (portátiles, MongoDB Compass):**"
 
-#: ../../deployment.rst:179
-#: 52a289b4acce44fdb0bb2818a85cd1d4
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:319
+msgid ""
+"Both servers are bound to loopback on the host, so the tunnel is the only "
+"way in. It forwards ``localhost:28017`` to production and "
+"``localhost:28018`` to the development server. Neither is 27017: a laptop "
+"usually has its own MongoDB there, and a tunnel that quietly loses to it is "
+"worse than one that refuses to start."
+msgstr ""
+"Ambos servidores están enlazados a loopback en el host, por lo que el túnel "
+"es la única vía de acceso. Reenvía ``localhost:28017`` a producción y "
+"``localhost:28018`` al servidor de desarrollo. Ninguno es 27017: un portátil"
+" suele tener su propio MongoDB ahí, y un túnel que pierde silenciosamente "
+"frente a él es peor que uno que se niega a iniciarse."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:325
+msgid "**4. Development data on the same host:**"
+msgstr "**4. Datos de desarrollo en el mismo host:**"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:329
+msgid ""
+"Development data lives in a *second* mongod on the same instance — its own "
+"data directory, its own port, and a capped WiredTiger cache so loading it "
+"cannot evict production's working set from memory. ``scripts/mongo-dev-"
+"setup.sh`` creates it, and touches nothing belonging to the production "
+"server."
+msgstr ""
+"Los datos de desarrollo residen en un *segundo* mongod en la misma "
+"instancia: con su propio directorio de datos, su propio puerto y una caché "
+"WiredTiger limitada para que cargarlos no expulse de la memoria el conjunto "
+"de trabajo de producción. ``scripts/mongo-dev-setup.sh`` lo crea y no toca "
+"nada que pertenezca al servidor de producción."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:335
+msgid ""
+"A second server is used rather than prefixed databases inside the production"
+" one because the application reads its collection names from "
+"``shared/organismCollections.js``, which carries no prefix: a second server "
+"needs no code change, only a different ``MONGODB_URI``."
+msgstr ""
+"Se usa un segundo servidor en lugar de bases de datos con prefijo dentro del"
+" de producción porque la aplicación lee los nombres de sus colecciones de "
+"``shared/organismCollections.js``, que no lleva prefijo: un segundo servidor"
+" no requiere cambios de código, solo un ``MONGODB_URI`` distinto."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:354
+msgid "**5. Production Optimizations:**"
+msgstr "**5. Optimizaciones de producción:**"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:372
 msgid "Docker Deployment"
 msgstr "Despliegue de Docker"
 
-#: ../../deployment.rst:183
-#: 01f72c5e1ed74ed0b502bfd02b643b67
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:376
 msgid "For containerized deployment:"
 msgstr "Para el despliegue contenedor:"
 
-#: ../../deployment.rst:185
-#: eb66dc308e49472fbdcac0f5da87b169
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:378
 msgid "**Dockerfile:**"
 msgstr "**Archivo Docker:**"
 
-#: ../../deployment.rst:214
-#: f0902ca47a2b4415b7d3db593b07b4e5
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:407
 msgid "**docker-compose.yml:**"
 msgstr "**docker-compose.yml:**"
 
-#: ../../deployment.rst:240
-#: 582abb57244a4b6cbe38b73355d5b95c
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:433
 msgid "**Deployment Commands:**"
 msgstr "**Comandos de despliegue:**"
 
-#: ../../deployment.rst:251
-#: 5fc2361dc85a4b16872d8fca96715bb0
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:444
 msgid "AWS Deployment"
 msgstr "Despliegue AWS"
 
-#: ../../deployment.rst:255
-#: 598a98172189423a8c1a0c18c86f4597
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:448
 msgid "For AWS deployment using Elastic Beanstalk:"
 msgstr "Para el despliegue de AWS usando Elastic Beanstalk:"
 
-#: ../../deployment.rst:257
-#: f7566e0917334cfa877b9edd002343ab
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:450
 msgid "**1. EB CLI Setup:**"
 msgstr "**1. Configuración de EB CLI:**"
 
-#: ../../deployment.rst:270
-#: b5c156f513bf4691a31849ccbc985f8f
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:463
 msgid "**2. Configuration Files:**"
 msgstr "**2. Archivos de configuración:**"
 
-#: ../../deployment.rst:272
-#: 5f5180839cc94de7b9993c1762e7c459
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:465
 msgid "**.ebextensions/01_node_command.config:**"
 msgstr "**.ebextensions/01_node_command.config:**"
 
-#: ../../deployment.rst:282
-#: 43d9b20718f44a23a592a4d0711ddbae
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:475
 msgid "**3. Deploy:**"
 msgstr "**3. Desplegar:**"
 
-#: ../../deployment.rst:293
-#: ff57e1969a904f558d94440069e5762d
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:486
 msgid "Performance Optimization"
 msgstr "Optimización de rendimiento"
 
-#: ../../deployment.rst:297
-#: a6f4c88558c04c7cae49cfeb6708d967
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:490
 msgid "Production deployment optimizations for better performance:"
 msgstr "Optimizaciones de despliegue de producción para un mejor rendimiento:"
 
-#: ../../deployment.rst:300
-#: 573f3e98b222428f9934b793ca4d2a3a
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:493
 msgid "Build Optimizations"
 msgstr "Crear Optimizaciones"
 
-#: ../../deployment.rst:304
-#: b9abb8b2063148e7b6a7eb140287be90
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:497
 msgid "**Client Build Configuration:**"
 msgstr "**Configuración de la compilación del cliente:**"
 
-#: ../../deployment.rst:321
-#: b5c2c1f0aa194cbd85e5613a9b19cacf
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:514
 msgid "Server Optimizations"
 msgstr "Optimizaciones de servidor"
 
-#: ../../deployment.rst:325
-#: 86c556e27e9f49bcad1259c3add91cb6
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:518
 msgid "**Express.js Production Configuration:**"
 msgstr "**Configuración de Producción de Express.js:**"
 
-#: ../../deployment.rst:352
-#: 24007cd9e78f4ae69109750ee942d969
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:545
 msgid "Database Optimizations"
 msgstr "Optimizaciones de base de datos"
 
-#: ../../deployment.rst:356
-#: e919106b8981404aad7c812228985878
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:549
 msgid "**MongoDB Production Indexes:**"
 msgstr "**Índice de Producción de MongoDB:**"
 
-#: ../../deployment.rst:366
-#: fc93afd381a1443fae3bb5931b9594c0
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:559
 msgid "Monitoring and Logging"
 msgstr "Monitoreo y Registro"
 
-#: ../../deployment.rst:370
-#: 802127d1bec34522bbcbb23c02cd927b
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:563
 msgid "Production monitoring setup for performance and error tracking:"
-msgstr "Configuración de monitorización de producción para el rendimiento y seguimiento de errores:"
+msgstr ""
+"Configuración de monitorización de producción para el rendimiento y "
+"seguimiento de errores:"
 
-#: ../../deployment.rst:373
-#: f0462e515a414dd49f9774728e04b27f
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:566
 msgid "Application Monitoring"
 msgstr "Monitoreo de aplicaciones"
 
-#: ../../deployment.rst:377
-#: 67b86906915c4f0387e8fcfe14afffbe
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:570
 msgid "**Winston Logging Configuration:**"
 msgstr "**Configuración de registro de Winston:**"
 
-#: ../../deployment.rst:404
-#: b697fcb424904191ac7147b95c5cb24e
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:597
 msgid "**Performance Monitoring Middleware:**"
 msgstr "**Middleware de Monitoreo de Rendimiento:**"
 
-#: ../../deployment.rst:430
-#: 6e92ec1a3a254736b9e4c5c36bfd81c8
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:623
 msgid "Error Tracking"
 msgstr "Seguimiento de errores"
 
-#: ../../deployment.rst:434
-#: e214bfa414a94d49a89e77997bd06c74
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:627
 msgid "**Sentry Integration:**"
-msgstr "**Integración centinela **"
+msgstr "**Integración con Sentry:**"
 
-#: ../../deployment.rst:450
-#: bdecee3673764da88d8b940ced3594dd
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:643
 msgid "Health Checks"
 msgstr "Comprobaciones de salud"
 
-#: ../../deployment.rst:454
-#: 95dd2648c484456d85aca9c297ef0f6d
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:647
 msgid "**Application Health Endpoint:**"
 msgstr "**Terminal de Salud de la aplicación:**"
 
-#: ../../deployment.rst:480
-#: bedf61eaa0404bd8adfd5e84eab1642b
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:673
 msgid "Backup and Recovery"
 msgstr "Copia de seguridad y recuperación"
 
-#: ../../deployment.rst:484
-#: cdfaa36538df4611a244f474b55fb287
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:677
 msgid "Data backup strategies for production environments:"
 msgstr "Estrategias de respaldo de datos para entornos de producción:"
 
-#: ../../deployment.rst:487
-#: 262a29ad38b643b29ec7855372154b65
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:680
 msgid "Database Backups"
 msgstr "Copias de seguridad de base de datos"
 
-#: ../../deployment.rst:491
-#: 8a83895f7df3419fab202f782929cb06
-msgid "**MongoDB Atlas Automated Backups:**"
-msgstr "**Respaldas automatizadas de Atlas de MongoDB:**"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:684
+msgid "**EC2 Snapshot + mongodump Strategy:**"
+msgstr "**Estrategia de instantánea EC2 + mongodump:**"
 
-#: ../../deployment.rst:493
-#: e7576917225f436285675c0774357632
-msgid "Atlas provides automated backups with point-in-time recovery"
-msgstr "Atlas proporciona copias de seguridad automatizadas con recuperación punto-en-tiempo"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:686
+msgid "Take AWS EBS snapshots of the MongoDB data volume on a schedule"
+msgstr ""
+"Tome instantáneas AWS EBS del volumen de datos de MongoDB de forma "
+"programada"
 
-#: ../../deployment.rst:494
-#: 84e0d8a1a17d43e78d5cd6c8482a2861
-msgid "Configure backup schedule and retention policies"
-msgstr "Configurar la agenda de copias de seguridad y políticas de retención"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:687
+msgid "Run periodic ``mongodump`` to an S3 bucket for logical backups"
+msgstr ""
+"Ejecute ``mongodump`` periódicamente hacia un bucket de S3 para copias de "
+"seguridad lógicas"
 
-#: ../../deployment.rst:495
-#: 246b24b44ca148ffa59cd2941f79a5b4
-msgid "Test backup restoration procedures regularly"
-msgstr "Pruebe regularmente los procedimientos de restauración de copias de seguridad"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:688
+msgid "Test restoration into a staging instance regularly"
+msgstr ""
+"Pruebe la restauración en una instancia de preproducción con regularidad"
 
-#: ../../deployment.rst:497
-#: c8babba0d2854854a50342f152f5eb1c
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:690
 msgid "**Manual Backup Scripts:**"
 msgstr "**Copia de seguridad manual:**"
 
-#: ../../deployment.rst:523
-#: 5dccebb0a96e4f48956107f6990401c4
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:716
 msgid "Application Backups"
 msgstr "Copias de seguridad de aplicaciones"
 
-#: ../../deployment.rst:527
-#: 9c81502db0be43908a1a6d4975836c15
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:720
 msgid "**Code and Configuration Backup:**"
 msgstr "**Copia de seguridad de código y configuración:**"
 
-#: ../../deployment.rst:536
-#: 2d54d71109fa488d9c9f32cadf6d91ce
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:729
 msgid "Security Considerations"
 msgstr "Consideraciones de seguridad"
 
-#: ../../deployment.rst:540
-#: d113141d9f394459b3f5945cd39bf0b8
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:733
 msgid "Security best practices for production deployment:"
 msgstr "Mejores prácticas de seguridad para el despliegue de la producción:"
 
-#: ../../deployment.rst:543
-#: 7d5a07617f304b729932bde206a89801
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:736
 msgid "Environment Security"
 msgstr "Seguridad del entorno"
 
-#: ../../deployment.rst:547
-#: dd0a68403926423d9be2c5ed75d72778
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:740
 msgid "**Secure Environment Variables:**"
 msgstr "**Variables de entorno seguros:**"
 
-#: ../../deployment.rst:557
-#: 7112c6dc5d364994844b89305ec7d5b9
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:752
 msgid "**Network Security:**"
 msgstr "**Seguridad de red:**"
 
-#: ../../deployment.rst:571
-#: d94cb772645c4a938c7f641a7ae3e355
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:766
 msgid "Database Security"
 msgstr "Seguridad de la base de datos"
 
-#: ../../deployment.rst:575
-#: 826bbc3d795d439aba94ea7c211a4383
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:770
 msgid "**MongoDB Security:**"
 msgstr "**Seguridad MongoDB:**"
 
-#: ../../deployment.rst:577
-#: 96071a269dd845c19d44f271ff327478
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:772
 msgid "Enable authentication and authorization"
 msgstr "Habilitar autenticación y autorización"
 
-#: ../../deployment.rst:578
-#: f261517cf83a40b287821646c5a3d6a3
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:773
 msgid "Use SSL/TLS for connections"
 msgstr "Usar SSL/TLS para conexiones"
 
-#: ../../deployment.rst:579
-#: 11018596563b4d2cb90745939099986b
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:774
 msgid "Implement IP whitelisting"
 msgstr "Implementar lista blanca de IP"
 
-#: ../../deployment.rst:580
-#: 50be502db4ae414fa6cce715e0582301
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:775
 msgid "Regular security updates"
 msgstr "Actualizaciones de seguridad regulares"
 
-#: ../../deployment.rst:581
-#: 29756cf34c7e43d682c88dfee9b424ef
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:776
 msgid "Audit logging for database access"
 msgstr "Registro de auditoría para acceso a base de datos"
 
-#: ../../deployment.rst:584
-#: 0a7567bbe001489a8f93c5e8856ac39b
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:779
 msgid "Troubleshooting"
 msgstr "Solución de problemas"
 
-#: ../../deployment.rst:588
-#: 765fe0cfaeb24fc0b0bb10f98b4168f9
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:783
 msgid "Common deployment issues and solutions:"
 msgstr "Problemas y soluciones comunes de despliegue:"
 
-#: ../../deployment.rst:590
-#: 6e56d5a3e1a74f80af725df6ea557dac
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:785
 msgid "**Build Failures:**"
 msgstr "**Fallos de compilación:**"
 
-#: ../../deployment.rst:604
-#: 8b24bc1bc927408f92dd72cf955f2b72
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:799
 msgid "**Database Connection Issues:**"
 msgstr "**Problemas de conexión de base de datos:**"
 
-#: ../../deployment.rst:614
-#: 4be6caf3ba8347dfa984607c87fc1067
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:809
 msgid "**Performance Issues:**"
 msgstr "**Problemas de rendimiento:**"
 
-#: ../../deployment.rst:625
-#: dc5b8938083c4054a84fd5274db37a86
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/deployment.rst:821
 msgid "**Memory Issues:**"
 msgstr "**Problemas de memoria:**"
-

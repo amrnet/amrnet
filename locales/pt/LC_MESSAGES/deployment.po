@@ -69,15 +69,15 @@ msgid "Production Deployment"
 msgstr ""
 
 #: ../../deployment.rst:82
-msgid "Heroku Deployment"
+msgid "AWS Deployment"
 msgstr ""
 
 #: ../../deployment.rst:86
-msgid "AMRnet is optimized for Heroku deployment with automatic build processes:"
+msgid "AMRnet is optimized for AWS deployment with automatic build processes:"
 msgstr ""
 
 #: ../../deployment.rst:88
-msgid "**1. Heroku App Setup:**"
+msgid "**1. AWS App Setup:**"
 msgstr ""
 
 #: ../../deployment.rst:101
@@ -89,7 +89,7 @@ msgid "**3. Deployment:**"
 msgstr ""
 
 #: ../../deployment.rst:122
-msgid "**Heroku Configuration Files:**"
+msgid "**AWS Configuration Files:**"
 msgstr ""
 
 #: ../../deployment.rst:124
@@ -97,11 +97,11 @@ msgid "**Procfile:**"
 msgstr ""
 
 #: ../../deployment.rst:130
-msgid "**package.json (heroku-postbuild script):**"
+msgid "**package.json (AWS-postbuild script):**"
 msgstr ""
 
 #: ../../deployment.rst:141
-msgid "MongoDB Atlas Configuration"
+msgid "AWS Configuration"
 msgstr ""
 
 #: ../../deployment.rst:145
@@ -109,11 +109,11 @@ msgid "For production database deployment:"
 msgstr ""
 
 #: ../../deployment.rst:147
-msgid "**1. Atlas Cluster Setup:**"
+msgid "**1. AWS Cluster Setup:**"
 msgstr ""
 
 #: ../../deployment.rst:149
-msgid "Create MongoDB Atlas account"
+msgid "Create AWS account"
 msgstr ""
 
 #: ../../deployment.rst:150
@@ -261,11 +261,11 @@ msgid "Database Backups"
 msgstr ""
 
 #: ../../deployment.rst:491
-msgid "**MongoDB Atlas Automated Backups:**"
+msgid "**AWS Automated Backups:**"
 msgstr ""
 
 #: ../../deployment.rst:493
-msgid "Atlas provides automated backups with point-in-time recovery"
+msgid "AWS provides automated backups with point-in-time recovery"
 msgstr ""
 
 #: ../../deployment.rst:494

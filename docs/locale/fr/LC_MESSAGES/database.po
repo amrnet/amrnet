@@ -1,0 +1,272 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) 2023, The AMRnet Team
+# This file is distributed under the same license as the AMRnet package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: AMRnet\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-15 13:49+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database.rst:4
+msgid "Database"
+msgstr "Base de données"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database.rst:8
+msgid ""
+"AMRnet is built on a curated, genome-derived database of public bacterial "
+"genomes. For each organism, sample-level metadata (country, year, source, "
+"lineage/genotype) is combined with AMR determinants and predicted resistance"
+" phenotypes, harmonised from the upstream platforms listed in :ref:`Source "
+"data & tools <source>`."
+msgstr ""
+"AMRnet repose sur une base de données curée, dérivée de génomes bactériens "
+"publics. Pour chaque organisme, les métadonnées au niveau de l’échantillon "
+"(pays, année, source, lignée/génotype) sont combinées avec les déterminants "
+"AMR et les phénotypes de résistance prédits, harmonisés à partir des "
+"plateformes en amont listées dans :ref:`Données et outils sources <source>`."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database.rst:13
+msgid "Contact"
+msgstr "Contact"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database.rst:17
+msgid ""
+"For questions about the database, contact `amrnetdashboard@gmail.com "
+"<mailto:amrnetdashboard@gmail.com>`_."
+msgstr ""
+"Pour toute question sur la base de données, contactez "
+"`amrnetdashboard@gmail.com <mailto:amrnetdashboard@gmail.com>`_."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database.rst:20
+msgid "Database curators"
+msgstr "Curateurs de la base de données"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database.rst:37
+msgid "Database comparison (AMRnet v1 vs AMRnet v2)"
+msgstr "Comparaison des bases de données (AMRnet v1 et AMRnet v2)"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database.rst:41
+msgid ""
+"Number of records per collection in the AMRnet (v1) database and the AMRnet "
+"(v2) database. To update or extend this table, edit "
+"``docs/database_counts.csv`` (one row per collection, keep ``All pathogens``"
+" last)."
+msgstr ""
+"Nombre d’enregistrements par collection dans la base de données AMRnet (v1) "
+"et dans la base de données AMRnet (v2). Pour mettre à jour ou étendre ce "
+"tableau, modifiez ``docs/database_counts.csv`` (une ligne par collection ; "
+"gardez ``All pathogens`` en dernier)."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "#"
+msgstr "#"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "collection"
+msgstr "collection"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "AMRnet (v1)"
+msgstr "AMRnet (v1)"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "AMRnet (v2)"
+msgstr "AMRnet (v2)"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "diff"
+msgstr "diff"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "1"
+msgstr "1"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "S\\. Typhi"
+msgstr "S\\. Typhi"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "11,836"
+msgstr "11,836"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "0"
+msgstr "0"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "2"
+msgstr "2"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "INT Salmonella"
+msgstr "INT Salmonella"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "33,919"
+msgstr "33,919"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "–"
+msgstr "–"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "3"
+msgstr "3"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "NT Salmonella"
+msgstr "NT Salmonella"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "369,339"
+msgstr "369,339"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "4"
+msgstr "4"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "N\\. gonorrhoeae"
+msgstr "N\\. gonorrhoeae"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "19,392"
+msgstr "19,392"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "5"
+msgstr "5"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "K\\. pneumoniae"
+msgstr "K\\. pneumoniae"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "41,925"
+msgstr "41,925"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "6"
+msgstr "6"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "Shigella + EIEC"
+msgstr "Shigella + EIEC"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "48,619"
+msgstr "48,619"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "7"
+msgstr "7"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "E\\. coli (diarrheogenic)"
+msgstr "E\\. coli (diarrhéagène)"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "83,064"
+msgstr "83,064"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "8"
+msgstr "8"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "E\\. coli"
+msgstr "E\\. coli"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "262,856"
+msgstr "262,856"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "9"
+msgstr "9"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "S\\. aureus"
+msgstr "S\\. aureus"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "98,988"
+msgstr "98,988"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "new"
+msgstr "nouveau"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "10"
+msgstr "10"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "S\\. pneumoniae"
+msgstr "S\\. pneumoniae"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "81,196"
+msgstr "81,196"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "All pathogens"
+msgstr "Tous les pathogènes"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "870,950"
+msgstr "870,950"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database_counts.csv:1
+msgid "211,412"
+msgstr "211,412"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database.rst:50
+msgid "Accessing the database"
+msgstr "Accès à la base de données"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database.rst:54
+msgid ""
+"**Dashboard download:** the *Download database (TSV format)* button at the "
+"bottom of each organism page returns the full sample-level dataset for that "
+"organism."
+msgstr ""
+"**Téléchargement via le tableau de bord :** le bouton *Download database "
+"(TSV format)* en bas de chaque page d’organisme renvoie l’ensemble complet "
+"des données au niveau de l’échantillon pour cet organisme."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database.rst:56
+msgid ""
+"**Flat files and REST API:** see :doc:`Data access <data>` for the public S3"
+" bucket and the API at `api.amrnet.org <https://api.amrnet.org>`_."
+msgstr ""
+"**Fichiers plats et API REST :** voir :doc:`Accès aux données <data>` pour "
+"le bucket S3 public et l’API à l’adresse `api.amrnet.org "
+"<https://api.amrnet.org>`_."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database.rst:60
+msgid "Contents"
+msgstr "Contenu"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/database.rst:64
+msgid ""
+"Organism-specific fields and definitions are described on the "
+":doc:`Individual pathogen details <pathogen>` page. Please cite the upstream"
+" source databases and typing tools, as well as AMRnet, when using these data"
+" (see :doc:`Citation, Code and License <index>`)."
+msgstr ""
+"Les champs et définitions propres à chaque organisme sont décrits sur la "
+"page :doc:`Détails sur chaque pathogène <pathogen>`. Veuillez citer les "
+"bases de données sources et les outils de typage, ainsi qu’AMRnet, lors de "
+"l’utilisation de ces données (voir :doc:`Citation, code et licence "
+"<index>`)."
