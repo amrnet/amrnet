@@ -279,10 +279,9 @@ EC2 Deployment
     .. container:: justify-text
 
         The scripts that drive a release live in ``deploy/``, which is
-        gitignored and is not distributed with the repository. Heroku is no
-        longer used: there is no Procfile, no buildpack pin and no
-        ``heroku-postbuild`` hook, and the ``heroku`` git remote has been
-        removed. Push only to ``origin``.
+        gitignored and is not distributed with the repository. AMRnet is
+        deployed on AWS (EC2 behind CloudFront); there is no separate
+        platform-as-a-service deploy hook. Push only to ``origin``.
 
 MongoDB on EC2 Configuration
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -292,7 +291,7 @@ MongoDB on EC2 Configuration
     AMRnet production runs MongoDB locally on the application EC2 instance
     (bound to ``127.0.0.1`` — no public listener). This keeps the data plane
     off the public internet and avoids the cost and IP-allowlist maintenance
-    of a managed Atlas cluster.
+    of a managed database service.
 
     **1. Host Setup:**
 
