@@ -13,11 +13,25 @@
 //     --file infra/nectar/align-index-names.js
 //
 // Pass --eval 'const APPLY = false' before --file to list without dropping.
+//
+// The database requires authentication, and the host check below calls
+// serverStatus, which readWrite does not grant. Connect as the admin user
+// (amrnet_admin), not as amrnet_app.
 
 const EXPECTED_HOST = 'amrnet-db-1';
 const apply = typeof APPLY === 'undefined' ? true : APPLY;
 
-const host = db.serverStatus().host;
+let host;
+try {
+  host = db.serverStatus().host;
+} catch (e) {
+  print(
+    'refusing to run: could not read serverStatus (' + (e.codeName || e.message) + ').\n' +
+    'This check needs the admin user; amrnet_app only has readWrite. Reconnect\n' +
+    'as amrnet_admin — see app_uri/admin_pass in ~/.mongo-credentials on amrnet-db-1.',
+  );
+  quit(1);
+}
 if (host !== EXPECTED_HOST) {
   print(`refusing to run: connected to '${host}', expected '${EXPECTED_HOST}'`);
   quit(1);
