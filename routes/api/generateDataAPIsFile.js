@@ -6,7 +6,7 @@ import { fileURLToPath } from 'url';
 import zlib from 'zlib';
 import { client } from '../../config/db.js';
 import { STYPHI_PERSONAL_FIELDS_EXCLUSION } from '../../config/personalFields.js';
-import { requireCurator } from '../../middleware/curatorAuth.js';
+import { withRecordsTarget } from '../../middleware/recordsTarget.js';
 import * as Tools from '../../services/services.js';
 
 const { createObjectCsvWriter: createCsvWriter } = pkg;
@@ -361,8 +361,8 @@ router.get('/clean/:organism', async function (req, res, next) {
 // This is the admin page's own change log, not public dashboard data, so it
 // needs a curator session. /download below stays open: the public dashboard
 // uses it.
-router.get('/databaseLog', requireCurator, function (req, res, next) {
-  const path = './assets/database/previousDatabases.txt';
+router.get('/databaseLog', withRecordsTarget, function (req, res, next) {
+  const path = req.recordsTarget.snapshotPath;
   const text = fs.readFileSync(path, 'utf-8');
   const aux = JSON.parse(text);
   return res.json(aux);

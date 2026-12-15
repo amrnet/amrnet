@@ -44,7 +44,7 @@ import LZString from 'lz-string';
 import PropTypes from 'prop-types';
 import React, { useEffect, useState } from 'react';
 import { Circles } from 'react-loader-spinner';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { curatorAuthConfig, isAuthError } from '../../services/curatorAuth';
 import {
   CustomCircularProgress,
@@ -62,6 +62,11 @@ function createData(id, date, changes) {
 export const AdminPage = () => {
   const classes = useStyles();
   const { curator, signOut } = useCurator();
+  // Which organism's database the editor works on, from the dashboard's
+  // "Edit records" link. Sent with every request so each organism gets its own.
+  const [searchParams] = useSearchParams();
+  const organism = searchParams.get('organism') || '';
+  const organismQuery = organism ? { params: { organism } } : {};
 
   // Every admin endpoint is gated server-side, so a token that has expired or
   // been revoked mid-session shows up as a 401 on an ordinary request. Drop
@@ -255,7 +260,7 @@ export const AdminPage = () => {
   // Delete chosen change
   async function deleteChange() {
     axios
-      .post('/api/mongo/deleteChange', { id: currentChange - 1 }, curatorAuthConfig())
+      .post('/api/mongo/deleteChange', { id: currentChange - 1, organism }, curatorAuthConfig())
       .then(res => {
         getChangeData(res.data);
         setCurrentData(0);
@@ -273,9 +278,9 @@ export const AdminPage = () => {
     setStartProgress(true);
     setLoading(true);
     return await axios
-      .get('/api/mongo/checkForChanges', curatorAuthConfig())
+      .get('/api/mongo/checkForChanges', { ...curatorAuthConfig(), ...organismQuery })
       .then(async res => {
-        if (res.data.Status === 'Changes') {
+        if (res.data.Status === 'Changes' || res.data.Status === 'New Data') {
           await resetChanges();
           await getData();
           if (showPopup) {
@@ -439,6 +444,7 @@ export const AdminPage = () => {
           {
             data: LZString.compress(JSON.stringify(parts[parts.length - 1])),
             parts: times,
+            organism,
             current: index + 1,
           },
           curatorAuthConfig(),
@@ -488,7 +494,7 @@ export const AdminPage = () => {
   // Main function to get data for all the admin page
   async function getData() {
     await axios
-      .get('/api/file/databaseLog', curatorAuthConfig())
+      .get('/api/file/databaseLog', { ...curatorAuthConfig(), ...organismQuery })
       .then(res => {
         const data = res.data;
 
