@@ -84,6 +84,7 @@ if _dev_build:
 else:
     exclude_patterns.extend([
         'saureus.rst',
+        'database.rst',
         'strepneumo.rst',
         'AMR_drug_data_model.md',  # internal developer reference, dev-only
     ])

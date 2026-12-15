@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AMRnet in Docker — the complete guide</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  :root {
+    --ink: #1d2433; --muted: #5b6475; --line: #d9dee8; --accent: #1f5fae;
+    --kid: #fff6e0; --kid-edge: #f0b429; --eng: #eaf2fd; --eng-edge: #1f5fae;
+    --warn: #fdecec; --warn-edge: #c53030; --ok: #e8f6ee; --ok-edge: #2f855a;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink);
+         font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  h1 { font-size: 26pt; margin: 0 0 6pt; color: var(--accent); }
+  h2 { font-size: 16pt; color: var(--accent); border-bottom: 2px solid var(--accent);
+       padding-bottom: 3pt; margin: 22pt 0 8pt; page-break-after: avoid; }
+  h3 { font-size: 12pt; margin: 14pt 0 4pt; page-break-after: avoid; }
+  h4 { font-size: 10.5pt; margin: 10pt 0 2pt; page-break-after: avoid; }
+  p { margin: 4pt 0 6pt; }
+  ul, ol { margin: 4pt 0 6pt 0; padding-left: 18pt; }
+  li { margin: 1.5pt 0; }
+  code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 9pt;
+         background: #f2f4f8; padding: 0 3px; border-radius: 3px; }
+  pre { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.6pt; line-height: 1.4;
+        background: #151a24; color: #e6e9ef; padding: 8pt 10pt; border-radius: 5px;
+        white-space: pre-wrap; word-break: break-word; page-break-inside: avoid; margin: 5pt 0 8pt; }
+  pre .c { color: #8b95a7; }
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 9.5pt;
+          page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+  th, td { border: 1px solid var(--line); padding: 4pt 6pt; vertical-align: top; text-align: left; }
+  th { background: #f2f4f8; }
+  .box { border-left: 4px solid; padding: 6pt 10pt; margin: 8pt 0; border-radius: 0 5px 5px 0;
+         page-break-inside: avoid; }
+  .box b.tag { display: block; font-size: 8.5pt; letter-spacing: .06em; text-transform: uppercase;
+               margin-bottom: 2pt; }
+  .kid { background: var(--kid); border-color: var(--kid-edge); }
+  .kid b.tag { color: #9a6700; }
+  .eng { background: var(--eng); border-color: var(--eng-edge); }
+  .eng b.tag { color: var(--eng-edge); }
+  .warn { background: var(--warn); border-color: var(--warn-edge); }
+  .warn b.tag { color: var(--warn-edge); }
+  .ok { background: var(--ok); border-color: var(--ok-edge); }
+  .ok b.tag { color: var(--ok-edge); }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+  .cover .sub { font-size: 13pt; color: var(--muted); margin-bottom: 18pt; }
+  .cover .meta { color: var(--muted); font-size: 9.5pt; margin-top: 24pt; }
+  .pb { page-break-before: always; }
+  .toc ol { columns: 2; column-gap: 20pt; }
+  .toc li { break-inside: avoid; }
+  /* diagrams */
+  .flow { display: flex; align-items: stretch; gap: 6pt; margin: 8pt 0 10pt; page-break-inside: avoid; }
+  .flow .n { flex: 1; border: 1.5px solid var(--accent); border-radius: 6px; padding: 6pt;
+             font-size: 9pt; background: #fff; }
+  .flow .n b { display: block; color: var(--accent); font-size: 9.5pt; }
+  .flow .a { align-self: center; color: var(--accent); font-weight: bold; font-size: 14pt; }
+  .stack { border: 2px solid var(--accent); border-radius: 8px; padding: 8pt; margin: 8pt 0;
+           page-break-inside: avoid; }
+  .stack .title { font-weight: bold; color: var(--accent); margin-bottom: 4pt; }
+  .inner { border: 1.5px dashed #7a8aa6; border-radius: 6px; padding: 6pt; margin: 4pt 0; background: #fafbfd; }
+  .row { display: flex; gap: 8pt; }
+  .row > * { flex: 1; }
+  .small { font-size: 9pt; color: var(--muted); }
+  .q { font-weight: bold; margin-top: 8pt; page-break-after: avoid; }
+  .qa { page-break-inside: avoid; margin-bottom: 6pt; }
+  .lvl { display: inline-block; font-size: 7.5pt; padding: 0 5px; border-radius: 3px; color: #fff;
+         vertical-align: 1px; margin-right: 4px; }
+  .l1 { background: #2f855a; } .l2 { background: #b7791f; } .l3 { background: #c53030; }
+</style>
+</head>
+<body>
+
+<!-- ===================================================== COVER -->
+<section class="cover">
+  <h1>AMRnet in Docker</h1>
+  <div class="sub">How the project is containerised, how to build, run and update it, how it works inside,
+    and everything you need to learn to answer any question about it.</div>
+  <div class="box kid"><b class="tag">How to read this guide</b>
+    Every important idea is explained twice.<br>
+    <b>Yellow boxes</b> ("Like you're 10") use everyday pictures: lunchboxes, LEGO, shipping containers.<br>
+    <b>Blue boxes</b> ("Engineer notes") give the precise, senior-level detail: why each line exists, the trade-offs, and what breaks if you change it.<br>
+    <b>Red boxes</b> are traps people fall into. <b>Green boxes</b> are "you did it" checks.
+  </div>
+  <div class="meta">
+    Project: AMRnet (Express 5 API + React client + MongoDB) · Node 22.8.0<br>
+    Files added: <code>Dockerfile</code>, <code>.dockerignore</code>, <code>docker-compose.yml</code>, this guide (<code>docs/docker/</code>)<br>
+    Written: 14 December 2026
+  </div>
+</section>
+
+<!-- ===================================================== TOC -->
+<section class="pb toc">
+  <h2>Contents</h2>
+  <ol>
+    <li>The 60-second summary</li>
+    <li>What AMRnet is (before Docker)</li>
+    <li>What Docker is</li>
+    <li>Docker vocabulary you must know</li>
+    <li>What was added to the project</li>
+    <li>The Dockerfile, line by line</li>
+    <li>The .dockerignore file</li>
+    <li>docker-compose.yml, line by line</li>
+    <li>The MongoDB "localhost" trap</li>
+    <li>Step by step: first run</li>
+    <li>Daily commands cheat sheet</li>
+    <li>Updating: what to do after each kind of change</li>
+    <li>How it works at run time</li>
+    <li>Deploying to a server</li>
+    <li>The other Docker image (infra/aws-etl)</li>
+    <li>Troubleshooting</li>
+    <li>Security and production checklist</li>
+    <li>Known limitations and next improvements</li>
+    <li>Learning roadmap: topics and subtopics</li>
+    <li>Questions you may be asked, with answers</li>
+    <li>Glossary</li>
+  </ol>
+</section>
+
+<!-- ===================================================== 1 -->
+<section class="pb">
+<h2>1. The 60-second summary</h2>
+<div class="box kid"><b class="tag">Like you're 10</b>
+  AMRnet is a website. To run it, a computer needs the right version of Node, about two thousand little code packages, the website pictures built in a special way, and the right settings. Setting all that up by hand is like building a LEGO castle from a messy pile every single time.
+  Docker lets us build the castle <i>once</i>, put it in a sealed box with the instructions glued inside, and then any computer can open the box and the castle is already built, exactly the same every time.
+</div>
+<div class="box eng"><b class="tag">Engineer notes</b>
+  A three-stage <code>Dockerfile</code> produces one image, <code>amrnet:latest</code>, based on <code>node:22.8.0-bookworm-slim</code>. Stage <i>deps</i> installs root production dependencies; stage <i>build</i> installs root + client dependencies and runs <code>craco build</code>; stage <i>runtime</i> copies prod <code>node_modules</code>, the server source and <code>client/build</code>, runs as the unprivileged <code>node</code> user, exposes 8080 and has an HTTP <code>HEALTHCHECK</code>. Secrets are never baked in: they come from <code>.env</code> at run time. <code>docker-compose.yml</code> wires the app to MongoDB on the host (<code>host.docker.internal:27018</code>) by default, or to an optional <code>mongo:7</code> container under the <code>localdb</code> profile with a named volume.
+</div>
+
+<h3>The three commands you will use most</h3>
+<pre>docker compose up --build -d     <span class="c"># build (if needed) and start AMRnet in the background</span>
+docker compose logs -f app       <span class="c"># watch what the server is saying</span>
+docker compose down              <span class="c"># stop it</span></pre>
+<p>Then open <b>http://localhost:8080</b>.</p>
+</section>
+
+<!-- ===================================================== 2 -->
+<section>
+<h2>2. What AMRnet is (before Docker)</h2>
+<p>AMRnet is a dashboard for antimicrobial resistance (AMR) data on bacteria such as <i>S.</i> Typhi, <i>K. pneumoniae</i> and <i>N. gonorrhoeae</i>. Understanding its parts tells you what has to go inside the container.</p>
+
+<div class="stack">
+  <div class="title">The pieces of AMRnet</div>
+  <div class="row">
+    <div class="inner"><b>React client</b> (<code>client/</code>)<br><span class="small">The web pages and charts. Written in React 18, built with CRA + craco into static files in <code>client/build/</code>.</span></div>
+    <div class="inner"><b>Express server</b> (<code>server.js</code>)<br><span class="small">Node 22, Express 5. Serves the API under <code>/api</code>, <code>/api/v1</code>, <code>/api-docs</code> (Swagger) and also serves <code>client/build</code>.</span></div>
+    <div class="inner"><b>MongoDB</b><br><span class="small">Where the genome / AMR data lives. One database per organism (styphi, kpneumo, …). <i>Not</i> inside the app image.</span></div>
+  </div>
+  <div class="row">
+    <div class="inner"><b>Ingestion engine</b> (<code>engine/</code>)<br><span class="small">Downloads, harmonises and catalogues data from Pathogenwatch and Enterobase; stage 5 publishes to MongoDB.</span></div>
+    <div class="inner"><b>Shared code</b> (<code>shared/</code>)<br><span class="small">Field names, country lists, organism collections. Used by the server <i>and</i> imported by the client.</span></div>
+    <div class="inner"><b>Settings</b> (<code>.env</code>)<br><span class="small"><code>MONGODB_URI</code>, <code>AMRNET_JWT_SECRET</code>, API keys, <code>PORT</code>, <code>NODE_ENV</code>.</span></div>
+  </div>
+</div>
+
+<h3>How it ran before</h3>
+<ul>
+  <li><b>Development:</b> <code>yarn start:dev</code> runs <code>nodemon server.js</code> (API on 8080) and the CRA dev server for the client at the same time; the client's <code>"proxy": "http://localhost:8080"</code> forwards API calls.</li>
+  <li><b>Production:</b> <code>cd client &amp;&amp; yarn build</code>, then <code>node server.js</code> on an EC2 host behind nginx, with MongoDB on the same host bound to 127.0.0.1.</li>
+</ul>
+<div class="box kid"><b class="tag">Like you're 10</b>
+  Think of a restaurant. The <b>React client</b> is the menu and the dining room you see. The <b>Express server</b> is the waiter who takes your order and brings food. <b>MongoDB</b> is the giant fridge in the back with all the ingredients. Docker puts the dining room and the waiter in one box. The fridge stays its own thing, because you don't throw out your food every time you repaint the dining room.
+</div>
+<div class="box eng"><b class="tag">Engineer notes: why one image, and why the database is outside it</b>
+  <code>server.js</code> already serves the built SPA via <code>express.static(client/build)</code> plus a catch-all <code>sendFile(index.html)</code>, so a separate nginx/static container for the client would add a moving part for no gain. MongoDB is stateful: images are meant to be disposable and replaceable, data is not. "One process per container, state in volumes or managed services" is the rule being followed.
+</div>
+</section>
+
+<!-- ===================================================== 3 -->
+<section class="pb">
+<h2>3. What Docker is</h2>
+<div class="box kid"><b class="tag">Like you're 10</b>
+  Before shipping containers existed, loading a ship meant packing sacks, barrels and boxes of every shape by hand. Then someone invented the <b>steel shipping container</b>: one standard box. Ships, trains and trucks all know how to carry it, and nobody cares what's inside.<br><br>
+  Docker does the same for programs. A <b>Docker container</b> is a standard box holding a program plus <i>everything</i> it needs. Your Mac, a Linux server or a cloud computer all know how to run that box. "It works on my computer" becomes "it works in the box, and the box works everywhere."
+</div>
+
+<h3>Container vs virtual machine</h3>
+<table>
+  <tr><th></th><th>Virtual machine</th><th>Container</th></tr>
+  <tr><td>What it fakes</td><td>A whole computer, including its own operating-system kernel</td><td>Only an isolated view of files, processes and network; it <i>shares</i> the host's Linux kernel</td></tr>
+  <tr><td>Start time</td><td>Tens of seconds to minutes</td><td>Under a second (plus your app's own start-up)</td></tr>
+  <tr><td>Size</td><td>Gigabytes</td><td>Tens to hundreds of megabytes</td></tr>
+  <tr><td>Isolation</td><td>Strong (hardware virtualisation)</td><td>Good, but weaker (shared kernel)</td></tr>
+</table>
+<div class="box eng"><b class="tag">Engineer notes: what a container really is</b>
+  A container is an ordinary Linux process started with:
+  <ul>
+    <li><b>Namespaces</b> (pid, net, mnt, uts, ipc, user) so it sees its own process tree, network stack, hostname and filesystem;</li>
+    <li><b>cgroups</b> to limit CPU, memory and I/O;</li>
+    <li>a <b>union/overlay filesystem</b> (overlayfs) that stacks read-only image layers with one thin writable layer on top;</li>
+    <li>capability dropping and seccomp profiles for security.</li>
+  </ul>
+  On macOS there is no Linux kernel, so <b>Docker Desktop runs a small Linux VM</b> and the containers run inside it. That is why <code>host.docker.internal</code> exists and why file-sharing bind mounts are slower on a Mac. Your Mac is Apple Silicon (arm64), so images build for <code>linux/arm64</code> by default. An x86 EC2 server needs <code>linux/amd64</code> (see section 14).
+</div>
+</section>
+
+<!-- ===================================================== 4 -->
+<section>
+<h2>4. Docker vocabulary you must know</h2>
+<table>
+  <tr><th style="width:17%">Word</th><th style="width:38%">Like you're 10</th><th>Engineer meaning</th></tr>
+  <tr><td><b>Dockerfile</b></td><td>The recipe card.</td><td>Text file of instructions (<code>FROM</code>, <code>COPY</code>, <code>RUN</code>, <code>CMD</code> …) that <code>docker build</code> executes to produce an image.</td></tr>
+  <tr><td><b>Image</b></td><td>A cake mix that's already measured and sealed. You can't change it, but you can bake as many cakes from it as you want.</td><td>An immutable, content-addressed stack of filesystem layers plus metadata (env, entrypoint, exposed ports). Identified by digest (<code>sha256:…</code>) and named by tags.</td></tr>
+  <tr><td><b>Container</b></td><td>One cake baked from the mix.</td><td>A running (or stopped) instance of an image: the image layers plus a writable layer, namespaces and cgroups. Delete it and its writable layer is gone.</td></tr>
+  <tr><td><b>Layer</b></td><td>A sheet in a stack of tracing paper. Each one adds a bit of drawing.</td><td>Each <code>RUN</code>/<code>COPY</code>/<code>ADD</code> makes a layer. Layers are cached and reused if the instruction and its inputs didn't change. Order matters for caching.</td></tr>
+  <tr><td><b>Build cache</b></td><td>Remembering the steps you already did so you don't do them again.</td><td>BuildKit reuses a layer when the instruction text and the checksums of copied files match. The first changed step invalidates that step and <i>every step after it</i>.</td></tr>
+  <tr><td><b>Tag</b></td><td>The name sticker on the box.</td><td><code>repository:tag</code>, e.g. <code>amrnet:1.1.4</code>. Tags are mutable pointers; digests are not.</td></tr>
+  <tr><td><b>Registry</b></td><td>A library where you lend and borrow boxes.</td><td>Server storing images: Docker Hub, AWS ECR, GitHub GHCR. <code>docker push</code> / <code>docker pull</code>.</td></tr>
+  <tr><td><b>Build context</b></td><td>The pile of stuff you hand to the baker.</td><td>The directory sent to the builder (<code>.</code> in <code>docker build .</code>). Only files in it can be <code>COPY</code>'d. Filtered by <code>.dockerignore</code>.</td></tr>
+  <tr><td><b>Multi-stage build</b></td><td>Cook in a messy kitchen, then carry only the finished plate to the table.</td><td>Several <code>FROM</code>s in one Dockerfile; later stages <code>COPY --from=</code> earlier ones. Build tools stay out of the final image.</td></tr>
+  <tr><td><b>Port mapping</b></td><td>A doorbell on the outside of the box wired to a bell inside.</td><td><code>-p 8080:8080</code> = host port : container port. The process must listen on <code>0.0.0.0</code> inside, not <code>127.0.0.1</code>.</td></tr>
+  <tr><td><b>Environment variable</b></td><td>A sticky note telling the program a setting, like "the fridge is over there."</td><td>Key/value passed at run time (<code>-e</code>, <code>--env-file</code>, compose <code>environment:</code>). How 12-factor apps get config and secrets.</td></tr>
+  <tr><td><b>Volume</b></td><td>A backpack that stays with you even when you throw the box away.</td><td>Storage managed by Docker that outlives containers. Used here for MongoDB data (<code>mongo-data</code>).</td></tr>
+  <tr><td><b>Bind mount</b></td><td>A window from the box into your own room.</td><td>Mount a host path into the container (<code>-v $PWD/data:/app/data</code>). Good for dev and large local data.</td></tr>
+  <tr><td><b>Network</b></td><td>Walkie-talkies between boxes.</td><td>Compose creates a bridge network; services reach each other by service name (<code>mongo:27017</code>) through Docker's internal DNS.</td></tr>
+  <tr><td><b>Docker Compose</b></td><td>The party plan: which boxes, how they're connected, what each one needs.</td><td>YAML describing services, networks, volumes; <code>docker compose up/down/logs</code>.</td></tr>
+  <tr><td><b>Healthcheck</b></td><td>A nurse checking the patient's pulse every 30 seconds.</td><td>Command Docker runs periodically; status becomes <code>healthy</code>/<code>unhealthy</code>. Orchestrators use it to restart or route traffic.</td></tr>
+  <tr><td><b>PID 1 / init</b></td><td>The boss of the box who must listen when someone says "time to go home."</td><td>The first process in the container. Linux gives PID 1 no default signal handlers, so <code>SIGTERM</code> is ignored unless handled. <code>--init</code> runs <i>tini</i> as PID 1 to forward signals and reap zombies.</td></tr>
+</table>
+</section>
+
+<!-- ===================================================== 5 -->
+<section>
+<h2>5. What was added to the project</h2>
+<table>
+  <tr><th>File</th><th>What it does</th></tr>
+  <tr><td><code>Dockerfile</code></td><td>The recipe for the AMRnet web image (API + built client).</td></tr>
+  <tr><td><code>.dockerignore</code></td><td>Keeps secrets, <code>node_modules</code>, <code>.git</code>, 1 GB of <code>data/</code> and Python tooling out of the build.</td></tr>
+  <tr><td><code>docker-compose.yml</code></td><td>One command to run the app with the right port, settings and database connection; optional local MongoDB.</td></tr>
+  <tr><td><code>docs/docker/docker-guide.html</code> / <code>.pdf</code></td><td>This guide (edit the HTML and re-print to update the PDF; see the end of section 12).</td></tr>
+</table>
+<p>No application code was changed. The app runs in Docker exactly as it does with <code>node server.js</code>.</p>
+<div class="box ok"><b class="tag">Verified on this machine (Docker 29.6, Apple Silicon)</b>
+  Image builds (client: "Compiled successfully"); 1.5 GB on disk, 291 MB compressed · container reaches <code>healthy</code> ·
+  <code>/</code> → 200, <code>/api-docs/</code> → 200, <code>/api/gho/bogus</code> → 400 (validation works) ·
+  MongoDB via the <code>localdb</code> profile: "MongoDB connection established", <code>/api/glass-mongodb</code> → 200 ·
+  process runs as <code>node</code>, no <code>.env</code> inside the image · <code>docker compose stop</code> completes in 0.3 s.<br>
+  First full build: about 8–10 minutes. Rebuild after a server-code change: seconds.
+</div>
+
+<h3>Decisions made, and why</h3>
+<table>
+  <tr><th style="width:30%">Decision</th><th>Reason</th></tr>
+  <tr><td>Base image <code>node:22.8.0-bookworm-slim</code></td><td>Matches <code>.nvmrc</code>, <code>package.json</code> <code>engines</code> and the existing ETL image. Debian <i>slim</i> rather than Alpine: Alpine uses musl libc, and native modules or prebuilt binaries can break or need compiling. Slim keeps glibc at modest size.</td></tr>
+  <tr><td>Three stages</td><td>The client's build tooling (~1.2 GB of <code>client/node_modules</code>) never reaches the runtime image.</td></tr>
+  <tr><td><code>package-lock.json*</code> + <code>npm ci</code> if present and in sync, else <code>npm install</code></td><td>Lockfiles are listed in <code>.gitignore</code>, so a fresh clone or CI checkout has none. On your machine they exist and give reproducible installs.</td></tr>
+  <tr><td><code>--ignore-scripts</code> at the root</td><td>The root <code>install</code> script runs <code>cd client &amp;&amp; npm install</code> and <code>prepare</code> installs husky git hooks. Neither belongs in an image; the client install gets its own cached layer.</td></tr>
+  <tr><td><code>NPM_CONFIG_LEGACY_PEER_DEPS=true</code></td><td>Same as CI: npm in <code>client/</code> doesn't read the root <code>.npmrc</code> and the tree has peer conflicts.</td></tr>
+  <tr><td>Copy root <code>shared/</code> into the build stage</td><td><code>client/src/util/countries.js</code> imports <code>../../../shared/countries.js</code>; craco removes CRA's ModuleScopePlugin to allow it.</td></tr>
+  <tr><td><code>USER node</code></td><td>The process runs unprivileged; a bug in the app doesn't hand out root inside the container.</td></tr>
+  <tr><td>Secrets only at run time</td><td><code>.env</code> is in <code>.dockerignore</code>. Anything <code>COPY</code>'d or <code>ENV</code>'d into an image can be read by anyone with the image (<code>docker history</code>, layer extraction).</td></tr>
+  <tr><td><code>CMD ["node","server.js"]</code>, not <code>yarn start</code></td><td>Exec form, no shell and no package manager in between, so signals reach Node. <code>yarn start</code> also uses <code>if-env</code>, a devDependency not in the runtime image.</td></tr>
+  <tr><td>Compose overrides <code>MONGODB_URI</code></td><td>Your <code>.env</code> says <code>localhost:27018</code>, which inside a container means the container itself. See section 9.</td></tr>
+  <tr><td><code>TRUST_PROXY_HOPS=0</code> in compose</td><td><code>config/trustProxy.js</code> defaults to 1 hop (nginx). With no proxy in front, trusting one hop would let a client forge <code>X-Forwarded-For</code> and pick its own rate-limit bucket.</td></tr>
+</table>
+</section>
+
+<!-- ===================================================== 6 -->
+<section class="pb">
+<h2>6. The Dockerfile, line by line</h2>
+<div class="box kid"><b class="tag">Like you're 10</b>
+  The Dockerfile works like making a smoothie in three kitchens.
+  <b>Kitchen 1</b> gets only the fruit the final smoothie needs.
+  <b>Kitchen 2</b> is messy: blenders, peels, every tool. It makes the website pictures and pages.
+  <b>Kitchen 3</b> is the clean serving table. It takes the fruit from Kitchen 1 and the finished pages from Kitchen 2, and nothing else. The mess stays behind.
+</div>
+
+<div class="flow">
+  <div class="n"><b>Stage 1 · deps</b>package.json (+lock)<br>→ <code>npm ci --omit=dev</code><br><span class="small">output: prod node_modules</span></div>
+  <div class="a">→</div>
+  <div class="n"><b>Stage 2 · build</b>root deps + client deps<br>+ shared/ + client/<br>→ <code>npm run build</code><br><span class="small">output: client/build</span></div>
+  <div class="a">→</div>
+  <div class="n"><b>Stage 3 · runtime</b>node:22 slim<br>+ prod node_modules<br>+ server code<br>+ client/build<br><span class="small">runs: node server.js</span></div>
+</div>
+
+<h3>Stage 1: deps</h3>
+<pre>ARG NODE_VERSION=22.8.0
+FROM node:${NODE_VERSION}-bookworm-slim AS deps
+WORKDIR /app
+COPY package.json package-lock.json* .npmrc ./
+RUN npm_install() {                          <span class="c"># npm ci, or npm install if the</span>
+      if [ -f package-lock.json ] &amp;&amp; npm ci "$@"; then return 0; fi   <span class="c"># lock is missing/stale</span>
+      ... echo "WARNING: package-lock.json is out of sync ..."; npm install "$@"; } \
+ &amp;&amp; npm_install --omit=dev --ignore-scripts --no-audit --no-fund \
+ &amp;&amp; npm cache clean --force</pre>
+<ul>
+  <li><code>ARG NODE_VERSION</code>: a build-time variable, so you can try another Node with <code>--build-arg NODE_VERSION=22.12.0</code>.</li>
+  <li><code>FROM … AS deps</code>: start from the official Node image and name this stage.</li>
+  <li><code>WORKDIR /app</code>: "cd /app", creating it if needed.</li>
+  <li><code>COPY package.json …</code> <i>only</i> the manifest files, not the code. This is the most important caching trick: the slow install re-runs only when dependencies change, not when you edit a <code>.js</code> file.</li>
+  <li><code>npm ci</code>: installs exactly what the lockfile says and fails if it disagrees with <code>package.json</code>. <code>--omit=dev</code> skips eslint, nodemon, prettier and the like.</li>
+  <li>The fallback exists because of a real failure found while testing: your local root <code>package-lock.json</code> is out of date (<code>Missing: husky@8.0.3 from lock file</code>). Lockfiles are gitignored, so nothing keeps them current. The build prints a <code>WARNING</code> line when it falls back. Once lockfiles are committed and kept in sync, the fallback never triggers.</li>
+  <li><code>npm cache clean</code>: npm's download cache isn't needed in the image.</li>
+</ul>
+
+<h3>Stage 2: build</h3>
+<pre>FROM node:${NODE_VERSION}-bookworm-slim AS build
+ENV NPM_CONFIG_LEGACY_PEER_DEPS=true
+COPY package.json package-lock.json* .npmrc ./
+RUN npm ci --ignore-scripts   <span class="c"># root deps (client imports some of them)</span>
+COPY client/package.json client/package-lock.json* ./client/
+RUN cd client &amp;&amp; npm ci       <span class="c"># client deps, own cached layer</span>
+COPY shared ./shared
+COPY client ./client
+ARG REACT_APP_ENVIRONMENT=production
+ARG REACT_APP_SHOW_AMR_INSIGHTS=
+ENV ... GENERATE_SOURCEMAP=false CI=false NODE_OPTIONS=--max-old-space-size=4096
+RUN cd client &amp;&amp; npm run build</pre>
+<ul>
+  <li>Root dependencies are installed here too because client code imports packages (compress-json, jspdf, papaparse, downloadjs) declared only in the <b>root</b> <code>package.json</code>. Node finds them by walking up to <code>/app/node_modules</code>, just as on your laptop and in CI.</li>
+  <li><code>REACT_APP_*</code> values are <b>baked into the JavaScript at build time</b> by Create React App. Changing one means rebuilding the image; restarting the container is not enough.</li>
+  <li><code>CI=false</code>: CRA treats warnings as errors when <code>CI=true</code>; the repo has a lint backlog, and CI uses the same setting.</li>
+  <li><code>GENERATE_SOURCEMAP=false</code>: smaller build, and your original source isn't published.</li>
+  <li><code>--max-old-space-size=4096</code>: a webpack build this size can exceed Node's default heap.</li>
+</ul>
+
+<h3>Stage 3: runtime</h3>
+<pre>FROM node:${NODE_VERSION}-bookworm-slim AS runtime
+ENV NODE_ENV=production PORT=8080
+COPY --from=deps --chown=node:node /app/node_modules ./node_modules
+COPY --chown=node:node package.json server.js ./
+COPY --chown=node:node config controllers engine middleware models routes services shared scripts locales assets ...
+COPY --from=build --chown=node:node /app/client/build ./client/build
+USER node
+EXPOSE 8080
+HEALTHCHECK ... CMD node -e "fetch('http://127.0.0.1:8080/')..."
+CMD ["node", "server.js"]</pre>
+<ul>
+  <li><code>package.json</code> must be copied: its <code>"type": "module"</code> tells Node the code is ES modules. Without it every <code>import</code> fails.</li>
+  <li><code>--chown=node:node</code>: files belong to the unprivileged user that will run them.</li>
+  <li><code>scripts/</code> is included so you can run maintenance commands <i>inside</i> the container, e.g. <code>docker compose exec app node scripts/seed-curator.js list</code>.</li>
+  <li><code>EXPOSE</code> is documentation only; it doesn't publish a port. <code>-p</code> / <code>ports:</code> does that.</li>
+  <li>The healthcheck uses Node's built-in <code>fetch</code>, so no <code>curl</code> has to be installed.</li>
+  <li><code>NODE_ENV=production</code> makes <code>config/db.js</code> use longer MongoDB timeouts and makes session cookies Secure-only.</li>
+</ul>
+<div class="box eng"><b class="tag">Engineer notes: layer ordering and cache invalidation</b>
+  Order is "least likely to change first": base image, lockfiles and install, then source. Editing <code>client/src/App.js</code> invalidates only <code>COPY client</code> and <code>npm run build</code> in stage 2 and the final <code>COPY --from=build</code>. Editing <code>routes/api/api.js</code> invalidates only the runtime <code>COPY routes</code> layer, a rebuild of a few seconds. Adding a dependency invalidates the install layer of that stage and everything below it. BuildKit also runs independent stages in parallel: <code>deps</code> and <code>build</code> build at the same time.
+</div>
+</section>
+
+<!-- ===================================================== 7 -->
+<section>
+<h2>7. The .dockerignore file</h2>
+<p>When you run <code>docker build .</code>, Docker first sends the whole folder (the <i>build context</i>) to the builder. Without a <code>.dockerignore</code> that would be gigabytes: <code>node_modules</code> (0.8 GB), <code>client/node_modules</code> (1.2 GB) and <code>data/</code> (1.1 GB).</p>
+<table>
+  <tr><th>Ignored</th><th>Why</th></tr>
+  <tr><td><code>.env</code>, <code>.env.*</code> (but not <code>.env.example</code>)</td><td>Secrets must never enter an image layer.</td></tr>
+  <tr><td><code>node_modules</code>, <code>client/node_modules</code>, <code>client/build</code></td><td>Rebuilt inside Linux. Your Mac's copies can contain macOS-only native binaries.</td></tr>
+  <tr><td><code>.git</code>, <code>.github</code>, <code>.husky</code>, editor folders</td><td>Not needed to run; <code>.git</code> is large and leaks history.</td></tr>
+  <tr><td><code>.venv</code>, <code>venv</code>, <code>src</code>, <code>docs</code>, <code>django-tailwind</code>, Python files</td><td>Python tooling and the docs site, not used by the Node server.</td></tr>
+  <tr><td><code>data</code></td><td>1.1 GB of local downloads. Mount it as a volume if a container needs it.</td></tr>
+  <tr><td><code>infra</code>, <code>deploy</code></td><td>The ETL image and deployment scripts have their own contexts.</td></tr>
+</table>
+<div class="box kid"><b class="tag">Like you're 10</b>
+  Before you go to a sleepover, you pack a bag. <code>.dockerignore</code> is the list of things you <i>don't</i> pack: your diary (secrets), your whole toy box (node_modules: you'll get fresh ones there), and the giant beanbag (data).
+</div>
+</section>
+
+<!-- ===================================================== 8 -->
+<section class="pb">
+<h2>8. docker-compose.yml, line by line</h2>
+<pre>services:
+  app:
+    build: { context: ., args: { REACT_APP_SHOW_AMR_INSIGHTS: ... } }
+    image: amrnet:latest            <span class="c"># name of the image it builds / uses</span>
+    container_name: amrnet-app
+    init: true                      <span class="c"># tini as PID 1: clean, fast stop</span>
+    restart: unless-stopped         <span class="c"># come back after a crash or reboot</span>
+    ports: ['${HOST_PORT:-8080}:8080']
+    env_file: .env                  <span class="c"># your secrets, at run time</span>
+    environment:                    <span class="c"># these win over .env</span>
+      PORT: 8080
+      NODE_ENV: ${NODE_ENV:-production}
+      MONGODB_URI: ${DOCKER_MONGODB_URI:-mongodb://host.docker.internal:27018/?directConnection=true}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
+    extra_hosts: ['host.docker.internal:host-gateway']
+
+  mongo:                            <span class="c"># optional, only with --profile localdb</span>
+    image: mongo:7
+    profiles: ['localdb']
+    ports: ['127.0.0.1:${MONGO_HOST_PORT:-27019}:27017']
+    volumes: ['mongo-data:/data/db']
+    healthcheck: { test: mongosh ping ... }
+
+volumes:
+  mongo-data:</pre>
+<ul>
+  <li><code>${NAME:-default}</code> is compose <b>interpolation</b>: it reads <code>NAME</code> from your shell or from <code>.env</code>, and uses the default if unset. So <code>HOST_PORT=9000 docker compose up</code> serves the app on port 9000.</li>
+  <li><code>env_file</code> loads every variable in <code>.env</code> into the container. <code>environment</code> then overrides the few that must differ inside Docker.</li>
+  <li><code>extra_hosts: host-gateway</code> makes <code>host.docker.internal</code> work on Linux; Docker Desktop on Mac and Windows provides it already.</li>
+  <li><code>profiles: ['localdb']</code>: the <code>mongo</code> service starts only when you ask for it, so the default <code>docker compose up</code> never creates a surprise empty database.</li>
+  <li><code>127.0.0.1:27019:27017</code> publishes the container's Mongo to <i>your machine only</i> (not your Wi-Fi network) on port 27019, for mongosh/Compass (<code>mongodb://localhost:27019</code>). 27019 avoids a local mongod on 27017 and the tunnel on 27018. That clash happened during testing. The app itself doesn't use this port; it talks to <code>mongo:27017</code> on Docker's internal network.</li>
+  <li><code>mongo-data</code> is a named volume: data survives <code>docker compose down</code>. Only <code>down -v</code> deletes it.</li>
+</ul>
+</section>
+
+<!-- ===================================================== 9 -->
+<section>
+<h2>9. The MongoDB "localhost" trap</h2>
+<div class="box warn"><b class="tag">The number one Docker mistake</b>
+  Your <code>.env</code> has <code>MONGODB_URI="mongodb://localhost:27018/?directConnection=true"</code>. Outside Docker, <code>localhost</code> is your Mac. <b>Inside a container, <code>localhost</code> is the container itself</b>, and there is no MongoDB in it. The app would print <code>Connection attempt 1/3 failed … ECONNREFUSED 127.0.0.1:27018</code>.
+</div>
+<div class="box kid"><b class="tag">Like you're 10</b>
+  If you're inside a cardboard fort and shout "Mum, come <i>here</i>!", "here" means inside the fort. Mum is in the kitchen. You have to shout "Mum, come to the <i>house</i>!" <code>host.docker.internal</code> is Docker's word for "the house."
+</div>
+<div class="stack">
+  <div class="title">Three ways the app can reach MongoDB</div>
+  <table>
+    <tr><th>Where MongoDB is</th><th>Set this (in .env or the shell)</th></tr>
+    <tr><td><b>A. On your Mac on port 27018</b> (SSH tunnel via <code>scripts/mongo-tunnel.sh</code>, or a local mongod). <i>This is the default.</i></td><td>Nothing. Compose uses <code>mongodb://host.docker.internal:27018/?directConnection=true</code>.</td></tr>
+    <tr><td><b>B. In a container</b> (compose <code>localdb</code> profile)</td><td><code>DOCKER_MONGODB_URI=mongodb://mongo:27017/</code> and run with <code>--profile localdb</code>. <code>mongo</code> is the service name, resolved by Docker's DNS.</td></tr>
+    <tr><td><b>C. Remote</b> (Atlas, or mongod on another server)</td><td><code>DOCKER_MONGODB_URI=mongodb+srv://user:pass@cluster…/</code></td></tr>
+  </table>
+</div>
+<div class="box eng"><b class="tag">Engineer notes</b>
+  On Docker Desktop, <code>host.docker.internal</code> is routed through the VM to the Mac's loopback, so a tunnel bound to <code>127.0.0.1:27018</code> on the Mac <i>is</i> reachable. On native Linux, <code>host-gateway</code> resolves to the bridge IP (typically <code>172.17.0.1</code>), and a service bound only to <code>127.0.0.1</code> is <b>not</b> reachable that way. There you either bind the tunnel or mongod to the bridge IP, or run the container with <code>network_mode: host</code>, which makes <code>localhost</code> mean the host again but removes network isolation and makes the <code>ports:</code> mapping meaningless. Note too that <code>server.js</code> starts listening regardless of the DB: <code>connectDB()</code> retries 3 times and logs, and requests retry on demand. A green healthcheck therefore means "HTTP is up", not "Mongo is reachable".
+</div>
+</section>
+
+<!-- ===================================================== 10 -->
+<section class="pb">
+<h2>10. Step by step: first run</h2>
+<h3>Step 0: install Docker (once)</h3>
+<ul>
+  <li>Mac / Windows: install <b>Docker Desktop</b> and open it. Wait for "Engine running".</li>
+  <li>Linux server: install Docker Engine and the compose plugin (<code>docker compose version</code> must work).</li>
+  <li>Give Docker at least <b>6–8 GB memory</b> (Docker Desktop → Settings → Resources); the client build is memory-hungry.</li>
+</ul>
+<pre>docker --version            <span class="c"># Docker version 29.x</span>
+docker compose version
+docker info                 <span class="c"># fails with "Cannot connect to the Docker daemon" if Docker Desktop isn't running</span></pre>
+
+<h3>Step 1: settings</h3>
+<pre>cd amrnet
+cp .env.example .env        <span class="c"># only if you don't already have one</span>
+<span class="c"># edit .env: MONGODB_URI, AMRNET_JWT_SECRET (openssl rand -base64 48), API keys</span></pre>
+
+<h3>Step 2: make sure MongoDB is reachable</h3>
+<p>Option A (default): start your tunnel / local mongod on port 27018 as you do today.<br>
+Option B: add <code>DOCKER_MONGODB_URI=mongodb://mongo:27017/</code> to <code>.env</code> and use <code>--profile localdb</code> in every compose command below.</p>
+
+<h3>Step 3: build and start</h3>
+<pre>docker compose up --build -d
+<span class="c"># or, with the local database container:</span>
+docker compose --profile localdb up --build -d</pre>
+<p>The first build takes several minutes, mostly installing the client's dependencies and running webpack. Later builds reuse the cache and take seconds to a couple of minutes.</p>
+
+<h3>Step 4: check it</h3>
+<pre>docker compose ps                    <span class="c"># STATUS should become "Up … (healthy)"</span>
+docker compose logs -f app           <span class="c"># look for: Server started on http://localhost:8080 (production mode)</span>
+                                     <span class="c">#           ✅ DB config: MongoDB connection established</span>
+curl -I http://localhost:8080/       <span class="c"># HTTP/1.1 200 OK</span></pre>
+<div class="box ok"><b class="tag">You did it</b>
+  Open <b>http://localhost:8080</b> for the dashboard and <b>http://localhost:8080/api-docs</b> for the Swagger API docs.
+</div>
+
+<h3>Step 5: stop</h3>
+<pre>docker compose down          <span class="c"># stops and removes containers; the image and mongo-data volume stay</span></pre>
+
+<h3>Without compose (plain docker)</h3>
+<pre>docker build -t amrnet:latest .
+docker run -d --name amrnet --init -p 8080:8080 --env-file .env \
+  -e MONGODB_URI="mongodb://host.docker.internal:27018/?directConnection=true" \
+  -e TRUST_PROXY_HOPS=0 amrnet:latest
+docker logs -f amrnet
+docker stop amrnet &amp;&amp; docker rm amrnet</pre>
+</section>
+
+<!-- ===================================================== 11 -->
+<section>
+<h2>11. Daily commands cheat sheet</h2>
+<table>
+  <tr><th style="width:45%">Command</th><th>What it does</th></tr>
+  <tr><td><code>docker compose up -d</code></td><td>Start (no rebuild).</td></tr>
+  <tr><td><code>docker compose up --build -d</code></td><td>Rebuild changed layers, then recreate the container.</td></tr>
+  <tr><td><code>docker compose down</code></td><td>Stop and remove containers (keeps images and volumes).</td></tr>
+  <tr><td><code>docker compose restart app</code></td><td>Restart the process (picks up nothing new from the image).</td></tr>
+  <tr><td><code>docker compose ps</code></td><td>What's running, ports, health.</td></tr>
+  <tr><td><code>docker compose logs -f --tail=100 app</code></td><td>Follow the last 100 log lines.</td></tr>
+  <tr><td><code>docker compose exec app sh</code></td><td>Open a shell inside the running container.</td></tr>
+  <tr><td><code>docker compose exec app node scripts/seed-curator.js list</code></td><td>Run a project script inside the container.</td></tr>
+  <tr><td><code>docker compose exec app node scripts/create-indexes.js</code></td><td>Create MongoDB indexes (the <code>db:indexes</code> task).</td></tr>
+  <tr><td><code>docker compose config</code></td><td>Show the final compose file with variables filled in. Great for debugging (it prints secrets, so don't paste it anywhere).</td></tr>
+  <tr><td><code>docker images</code> / <code>docker image ls amrnet</code></td><td>List images and sizes.</td></tr>
+  <tr><td><code>docker history amrnet:latest</code></td><td>See each layer and its size.</td></tr>
+  <tr><td><code>docker inspect amrnet-app</code></td><td>Everything about a container (env, mounts, IP, health log).</td></tr>
+  <tr><td><code>docker stats</code></td><td>Live CPU / memory per container.</td></tr>
+  <tr><td><code>docker system df</code></td><td>How much disk Docker is using.</td></tr>
+  <tr><td><code>docker image prune</code> / <code>docker builder prune</code></td><td>Delete dangling images / old build cache.</td></tr>
+  <tr><td><code>docker compose down -v</code></td><td><b>Careful:</b> also deletes the <code>mongo-data</code> volume (your local DB).</td></tr>
+</table>
+</section>
+
+<!-- ===================================================== 12 -->
+<section class="pb">
+<h2>12. Updating: what to do after each kind of change</h2>
+<div class="box kid"><b class="tag">Like you're 10</b>
+  The image is a sealed cake mix. If you change the recipe (code), you have to make a <b>new mix</b> (rebuild). If you only change the sticky note on the oven ("bake at 180°"), that's a setting: just restart the oven.
+</div>
+<table>
+  <tr><th style="width:36%">You changed…</th><th style="width:30%">Do this</th><th>Why</th></tr>
+  <tr><td>Server code (<code>server.js</code>, <code>routes/</code>, <code>config/</code>, <code>engine/</code> …)</td><td><code>docker compose up --build -d</code></td><td>Code is copied into the image. Fast: only the runtime COPY layers rebuild.</td></tr>
+  <tr><td>Client code (<code>client/src</code>), <code>shared/</code></td><td><code>docker compose up --build -d</code></td><td>Re-runs the React build (a few minutes); dependency layers stay cached.</td></tr>
+  <tr><td>Added or upgraded a package (<code>package.json</code>)</td><td><code>docker compose up --build -d</code></td><td>The install layer is invalidated and re-runs. Update the lockfile locally first.</td></tr>
+  <tr><td><code>.env</code> value (Mongo URI, secrets, API keys)</td><td><code>docker compose up -d</code> (recreates the container)</td><td>Env is read at container start. <code>restart</code> does <b>not</b> re-read <code>env_file</code>; <code>up -d</code> notices the change and recreates.</td></tr>
+  <tr><td>A <code>REACT_APP_*</code> variable</td><td><code>docker compose build --no-cache app</code> (or just <code>--build</code>)</td><td>Baked into the JS bundle at build time.</td></tr>
+  <tr><td>Node version</td><td>Change <code>.nvmrc</code>, <code>engines</code> and <code>ARG NODE_VERSION</code> together, then <code>docker compose build --pull</code></td><td>Keep the three in step; <code>--pull</code> fetches the newest base image.</td></tr>
+  <tr><td>Security patches in the base image</td><td><code>docker compose build --pull --no-cache</code> regularly</td><td>The OS packages in <code>bookworm-slim</code> get fixes; old images don't.</td></tr>
+  <tr><td>The Dockerfile / compose file</td><td><code>docker compose up --build -d</code></td><td>-</td></tr>
+  <tr><td>Something weird, cache suspected</td><td><code>docker compose build --no-cache</code></td><td>Ignore all cached layers.</td></tr>
+</table>
+
+<h3>Faster inner loop for development</h3>
+<p>For day-to-day coding, <code>yarn start:dev</code> on your Mac (hot reload) is still the quickest. Use Docker to check "does it work the way production will run it?" before you push. If you later want hot reload inside Docker, add a <code>docker-compose.override.yml</code> that bind-mounts the source and runs <code>nodemon</code>. That's a good exercise once the basics are comfortable.</p>
+
+<h3>Releasing a new version (with tags)</h3>
+<pre>git pull
+docker build -t amrnet:1.1.5 -t amrnet:latest .      <span class="c"># version from package.json</span>
+docker compose up -d                                  <span class="c"># runs :latest</span>
+<span class="c"># rollback: retag the previous version and recreate</span>
+docker tag amrnet:1.1.4 amrnet:latest &amp;&amp; docker compose up -d --no-build</pre>
+
+<h3>Updating this guide</h3>
+<p>Edit <code>docs/docker/docker-guide.html</code>, then print it to PDF with Chrome:</p>
+<pre>"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --no-pdf-header-footer \
+  --print-to-pdf=docs/docker/docker-guide.pdf docs/docker/docker-guide.html</pre>
+</section>
+
+<!-- ===================================================== 13 -->
+<section class="pb">
+<h2>13. How it works at run time</h2>
+<div class="flow">
+  <div class="n"><b>1. Browser</b>GET http://localhost:8080/</div>
+  <div class="a">→</div>
+  <div class="n"><b>2. Docker port map</b>host :8080 → container :8080</div>
+  <div class="a">→</div>
+  <div class="n"><b>3. Express (node server.js)</b>compression → perf monitor → CORS → JSON parsing → routes</div>
+  <div class="a">→</div>
+  <div class="n"><b>4a. Static</b>client/build/index.html + JS/CSS<br><b>4b. API</b>/api/… → MongoDB</div>
+</div>
+<ol>
+  <li><b>Container start.</b> Docker creates the writable layer, sets up the network namespace, injects env vars, and starts <code>tini</code> (from <code>init: true</code>), which starts <code>node server.js</code> as user <code>node</code>.</li>
+  <li><b>Boot.</b> <code>dotenv.config()</code> finds no <code>.env</code> file in the image (good) and does nothing; the variables are already in <code>process.env</code>. <code>connectDB()</code> tries MongoDB up to 3 times with back-off. Express sets <code>trust proxy</code> from <code>TRUST_PROXY_HOPS</code>, registers middleware and routes, and listens on <code>0.0.0.0:8080</code>.</li>
+  <li><b>Page request.</b> <code>express.static</code> serves files from <code>client/build</code>. Any unknown path returns <code>index.html</code>, so the React router handles it (single-page app).</li>
+  <li><b>Data request.</b> The React app calls <code>/api/...</code> on the <i>same origin</i>, so no CORS problems. Routes query MongoDB through <code>config/db.js</code>, with timeouts on every query.</li>
+  <li><b>WHO GHO proxy.</b> <code>/api/gho/:indicator</code> calls <code>ghoapi.azureedge.net</code> over the internet, so the container needs outbound network access (Docker allows it by default).</li>
+  <li><b>Health.</b> Every 30 s Docker runs the healthcheck. Three failures in a row mark the container <code>unhealthy</code>.</li>
+  <li><b>Stop.</b> <code>docker compose down</code> sends SIGTERM; tini forwards it to Node, which exits. After 10 s Docker sends SIGKILL.</li>
+</ol>
+<div class="box kid"><b class="tag">Like you're 10</b>
+  Your browser knocks on door 8080 of your computer. Docker has a tube from that door into the box. Inside, the waiter (Express) either hands you the menu (the web page) or runs to the fridge (MongoDB) to get the data you asked for, then brings it back through the tube.
+</div>
+</section>
+
+<!-- ===================================================== 14 -->
+<section>
+<h2>14. Deploying to a server</h2>
+<h3>Option 1: build on the server</h3>
+<pre>ssh server
+git clone … &amp;&amp; cd amrnet &amp;&amp; cp .env.example .env    <span class="c"># fill in real values</span>
+<span class="c"># mongod on the same host? On Linux use the bridge IP or network_mode: host (section 9)</span>
+TRUST_PROXY_HOPS=1 docker compose up --build -d      <span class="c"># nginx in front → 1 hop</span></pre>
+
+<h3>Option 2: build once, push to a registry, pull everywhere (recommended)</h3>
+<pre><span class="c"># on your Mac (Apple Silicon) for an x86 EC2 host:</span>
+docker buildx build --platform linux/amd64 -t &lt;registry&gt;/amrnet:1.1.4 --push .
+<span class="c"># AWS ECR login example:</span>
+aws ecr get-login-password | docker login --username AWS --password-stdin &lt;acct&gt;.dkr.ecr.&lt;region&gt;.amazonaws.com
+<span class="c"># on the server:</span>
+docker pull &lt;registry&gt;/amrnet:1.1.4
+docker run -d --init --restart unless-stopped -p 127.0.0.1:8080:8080 --env-file .env \
+  -e TRUST_PROXY_HOPS=1 &lt;registry&gt;/amrnet:1.1.4</pre>
+<ul>
+  <li>Publish to <code>127.0.0.1:8080</code> when nginx is on the same host. The app is then reachable only via nginx (TLS), not directly from the internet.</li>
+  <li>nginx keeps doing what it does today: <code>proxy_pass http://127.0.0.1:8080;</code> with <code>proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;</code>.</li>
+  <li>Set <code>TRUST_PROXY_HOPS</code> to the real number of proxies (1 for nginx; 2 if a load balancer sits in front too). Too high lets clients spoof their IP; too low lumps everyone into one rate-limit bucket.</li>
+  <li>Architecture: images built on an M-series Mac are <code>arm64</code>. An x86 EC2 host gives <code>exec format error</code> unless you build <code>--platform linux/amd64</code> or use a Graviton (arm64) instance.</li>
+  <li>CI/CD idea: a GitHub Actions job that runs <code>docker/build-push-action</code> on tags and pushes to ECR/GHCR.</li>
+</ul>
+<div class="box eng"><b class="tag">Engineer notes: orchestration options</b>
+  One host: compose or plain <code>docker run</code> with a systemd unit is enough. Multiple hosts or zero-downtime: AWS ECS/Fargate (the project already uses ECS for the ETL), or Kubernetes. Both use the same image, map the healthcheck to liveness/readiness probes, and inject secrets from Secrets Manager or SSM rather than a <code>.env</code> file. Rolling deploys need the app to handle SIGTERM by draining in-flight requests (see section 18).
+</div>
+</section>
+
+<!-- ===================================================== 15 -->
+<section class="pb">
+<h2>15. The other Docker image (infra/aws-etl)</h2>
+<p>The repo already had one Dockerfile: <code>infra/aws-etl/Dockerfile</code>. It is <b>not</b> the website. It runs stages 1–4 of the ingestion engine (download, harmonise, catalogue) nightly on AWS ECS, writes an artifact (NDJSON + manifest) to S3, and stops. Stage 5 (publish to MongoDB) runs on the server behind the curator sign-in.</p>
+<table>
+  <tr><th></th><th>Web image (new, <code>./Dockerfile</code>)</th><th>ETL image (<code>infra/aws-etl/Dockerfile</code>)</th></tr>
+  <tr><td>Runs</td><td>Forever (a server)</td><td>Once per source per night, then exits (a batch job)</td></tr>
+  <tr><td>Dependencies</td><td>Full root prod <code>node_modules</code> + built client</td><td>None: the engine imports only Node built-ins. Adds the AWS CLI.</td></tr>
+  <tr><td>Entry</td><td><code>node server.js</code></td><td><code>entrypoint.sh &lt;source&gt;</code> → <code>scripts/etl-run.js</code> → <code>aws s3 sync</code></td></tr>
+  <tr><td>Build</td><td><code>docker build .</code></td><td><code>docker build -f infra/aws-etl/Dockerfile .</code> (context = repo root)</td></tr>
+</table>
+<div class="box warn"><b class="tag">Heads-up</b>
+  The new <code>.dockerignore</code> at the repo root also applies when building the ETL image from the root. It excludes <code>infra/</code>, and the ETL Dockerfile does <code>COPY infra/aws-etl/entrypoint.sh</code>. If you build the ETL image from the repo root, either remove <code>infra</code> from <code>.dockerignore</code> or add <code>infra/aws-etl/Dockerfile.dockerignore</code> (BuildKit uses a <code>&lt;Dockerfile&gt;.dockerignore</code> next to the Dockerfile in preference to the root one). Check how its pipeline builds it before relying on either.
+</div>
+</section>
+
+<!-- ===================================================== 16 -->
+<section>
+<h2>16. Troubleshooting</h2>
+<table>
+  <tr><th style="width:36%">Symptom</th><th>Cause → fix</th></tr>
+  <tr><td><code>Cannot connect to the Docker daemon</code></td><td>Docker Desktop isn't running → open it and wait for "Engine running".</td></tr>
+  <tr><td><code>ECONNREFUSED 127.0.0.1:27018</code> in logs</td><td>The app is using <code>localhost</code> → don't override <code>MONGODB_URI</code> to localhost; use <code>DOCKER_MONGODB_URI</code> (section 9). Check the tunnel/mongod is actually up on the host.</td></tr>
+  <tr><td><code>ENOTFOUND mongo</code></td><td>You pointed at the <code>mongo</code> service but didn't start it → add <code>--profile localdb</code>.</td></tr>
+  <tr><td><code>port is already allocated</code> / <code>address already in use</code></td><td>Something (e.g. <code>yarn start:dev</code>) already uses 8080 → stop it, or <code>HOST_PORT=9000 docker compose up -d</code>. For the mongo container: <code>MONGO_HOST_PORT=27020</code>.</td></tr>
+  <tr><td>Build killed / exit code 137 / "JavaScript heap out of memory"</td><td>Not enough memory for webpack → raise Docker Desktop memory to 8 GB.</td></tr>
+  <tr><td><code>ERESOLVE could not resolve</code> during npm install</td><td>Peer-dependency conflict → <code>NPM_CONFIG_LEGACY_PEER_DEPS=true</code> is already set; if you added a package, check its peer versions.</td></tr>
+  <tr><td><code>npm ci</code> fails "package.json and package-lock.json are not in sync"</td><td>Lockfile is stale → run <code>npm install</code> locally (root and/or <code>client/</code>) and rebuild.</td></tr>
+  <tr><td>Page loads but data is empty / 500s</td><td><code>docker compose logs app</code>: usually DB connectivity or empty collections on a fresh <code>localdb</code>.</td></tr>
+  <tr><td>Changes don't show up</td><td>You restarted instead of rebuilding → <code>docker compose up --build -d</code>. For <code>REACT_APP_*</code> also rebuild. Hard-refresh the browser.</td></tr>
+  <tr><td><code>.env</code> change ignored</td><td><code>restart</code> doesn't reload <code>env_file</code> → <code>docker compose up -d</code>.</td></tr>
+  <tr><td><code>exec format error</code> on server</td><td>arm64 image on x86 host → <code>buildx --platform linux/amd64</code>.</td></tr>
+  <tr><td>Container is <code>unhealthy</code></td><td><code>docker inspect --format '{{json .State.Health}}' amrnet-app</code> shows the last check outputs.</td></tr>
+  <tr><td>Disk full</td><td><code>docker system df</code>, then <code>docker builder prune</code> and <code>docker image prune</code>.</td></tr>
+  <tr><td>Admin endpoints answer 503</td><td><code>AMRNET_JWT_SECRET</code> missing or under 32 chars. That's by design (fail closed).</td></tr>
+  <tr><td>Data downloads report missing CSVs</td><td><code>assets/webscrap/clean/…</code> isn't in the repo → mount it: <code>-v $PWD/assets/webscrap:/app/assets/webscrap:ro</code>.</td></tr>
+</table>
+</section>
+
+<!-- ===================================================== 17 -->
+<section>
+<h2>17. Security and production checklist</h2>
+<ul>
+  <li>☐ <b>No secrets in the image.</b> <code>.env</code> is ignored. Check with <code>docker history --no-trunc amrnet:latest</code>. Never use <code>ARG</code>/<code>ENV</code> for secrets: they're visible in the image metadata.</li>
+  <li>☐ <b>Non-root.</b> <code>docker compose exec app whoami</code> → <code>node</code>.</li>
+  <li>☐ <b>Strong JWT secret</b>: <code>openssl rand -base64 48</code>, at least 32 chars.</li>
+  <li>☐ <b>Correct <code>TRUST_PROXY_HOPS</code></b> for the deployment (0 direct, 1 behind nginx).</li>
+  <li>☐ <b>Publish only what's needed</b>: <code>127.0.0.1:8080</code> behind nginx; MongoDB never on <code>0.0.0.0</code>.</li>
+  <li>☐ <b>Scan the image</b>: <code>docker scout cves amrnet:latest</code> (or Trivy). Rebuild with <code>--pull</code> monthly.</li>
+  <li>☐ <b>Pin versions</b>: base image is pinned to 22.8.0; for full immutability pin by digest (<code>node:22.8.0-bookworm-slim@sha256:…</code>).</li>
+  <li>☐ <b>Resource limits</b> in production: <code>mem_limit</code> / <code>cpus</code> in compose, or task size in ECS. The server accepts 400 MB JSON bodies (<code>express.json({limit:'400mb'})</code>), so memory limits matter.</li>
+  <li>☐ <b>Logs</b>: the app logs to stdout/stderr, which is right for containers. Configure the Docker logging driver or ship to CloudWatch; set log rotation (<code>max-size</code>) so disks don't fill.</li>
+  <li>☐ <b>Backups</b> of the MongoDB volume / host data, independent of containers.</li>
+  <li>☐ <b>Read-only option</b>: the app writes no files at run time in normal use, so <code>read_only: true</code> with a <code>tmpfs: /tmp</code> is a further hardening step to test.</li>
+</ul>
+</section>
+
+<!-- ===================================================== 18 -->
+<section>
+<h2>18. Known limitations and next improvements</h2>
+<table>
+  <tr><th style="width:34%">Observation</th><th>Impact and suggested fix</th></tr>
+  <tr><td>Lockfiles are gitignored</td><td>Builds from a clean clone or CI resolve dependency versions fresh each time and aren't reproducible. Commit <code>package-lock.json</code> and <code>client/package-lock.json</code>; the Dockerfile then uses <code>npm ci</code> automatically.</td></tr>
+  <tr><td>Root <code>package.json</code> lists front-end packages as runtime dependencies (next, react, webpack, jest, tailwind…)</td><td>The runtime image carries hundreds of MB the server never imports. Move client-only and build-only packages to <code>client/</code> or <code>devDependencies</code> to shrink the image and the attack surface.</td></tr>
+  <tr><td>No SIGTERM handler in <code>server.js</code></td><td>tini makes stop fast, but in-flight requests are cut off. Add <code>process.on('SIGTERM', () =&gt; server.close(() =&gt; process.exit(0)))</code> (and close the Mongo client) for graceful rolling deploys.</td></tr>
+  <tr><td>Healthcheck hits <code>/</code></td><td>Proves HTTP is up, not that MongoDB is. A dedicated <code>/healthz</code> (liveness) and <code>/readyz</code> (pings Mongo) is the standard next step.</td></tr>
+  <tr><td><code>assets/webscrap/clean</code> CSVs aren't in git</td><td>Routes that read them fail in a fresh image. Mount them as a volume, or move that data into MongoDB.</td></tr>
+  <tr><td><code>server.js</code> comment says "default to 3000" but the code defaults to 8080</td><td>Cosmetic; the container sets <code>PORT=8080</code> explicitly.</td></tr>
+  <tr><td>Root <code>.dockerignore</code> excludes <code>infra/</code></td><td>Affects ETL image builds from the root; see section 15.</td></tr>
+  <tr><td>No dev-mode container</td><td>Add <code>docker-compose.override.yml</code> with bind mounts and nodemon for hot reload.</td></tr>
+  <tr><td>CI doesn't build the image</td><td>Add a job that runs <code>docker build .</code> on PRs so a broken Dockerfile is caught early.</td></tr>
+</table>
+</section>
+
+<!-- ===================================================== 19 -->
+<section class="pb">
+<h2>19. Learning roadmap: topics and subtopics</h2>
+<p>Learn roughly in this order. Each level builds on the one before. ✔ marks what you need to own <i>this</i> project's Docker setup.</p>
+
+<h3>Level 1: foundations</h3>
+<table>
+  <tr><th style="width:28%">Topic</th><th>Subtopics</th></tr>
+  <tr><td>✔ Command line</td><td>cd/ls/cat, environment variables, <code>export</code>, pipes, exit codes, <code>curl</code></td></tr>
+  <tr><td>✔ How web apps work</td><td>Client vs server, HTTP methods and status codes, ports, localhost vs 0.0.0.0, DNS basics, single-page apps</td></tr>
+  <tr><td>✔ Node.js and npm</td><td><code>package.json</code>, dependencies vs devDependencies, lockfiles, <code>npm install</code> vs <code>npm ci</code>, npm scripts, ES modules (<code>"type":"module"</code>), <code>process.env</code>, peer dependencies</td></tr>
+  <tr><td>✔ This project</td><td>Express middleware order, <code>express.static</code>, how <code>client/build</code> is produced (CRA/craco/webpack), <code>.env</code> and dotenv, MongoDB connection strings</td></tr>
+</table>
+
+<h3>Level 2: Docker core</h3>
+<table>
+  <tr><th style="width:28%">Topic</th><th>Subtopics</th></tr>
+  <tr><td>✔ Images and containers</td><td>Lifecycle (create, start, stop, rm), <code>run</code> flags (<code>-d -p -e --env-file --name --rm --init</code>), <code>exec</code>, <code>logs</code>, <code>inspect</code></td></tr>
+  <tr><td>✔ Dockerfile instructions</td><td>FROM, WORKDIR, COPY vs ADD, RUN, ENV vs ARG, EXPOSE, USER, HEALTHCHECK, CMD vs ENTRYPOINT, exec vs shell form</td></tr>
+  <tr><td>✔ Layers and caching</td><td>Cache keys, instruction ordering, copying manifests before source, <code>--no-cache</code>, <code>--pull</code>, BuildKit</td></tr>
+  <tr><td>✔ Multi-stage builds</td><td><code>AS name</code>, <code>COPY --from</code>, <code>--target</code>, keeping build tools out of runtime</td></tr>
+  <tr><td>✔ Build context</td><td><code>.dockerignore</code> syntax, context size, why <code>node_modules</code> must be excluded</td></tr>
+  <tr><td>✔ Networking</td><td>Bridge networks, port publishing, service-name DNS, <code>host.docker.internal</code>, <code>host-gateway</code>, host networking</td></tr>
+  <tr><td>✔ Storage</td><td>Named volumes vs bind mounts vs tmpfs, data persistence, backups</td></tr>
+  <tr><td>✔ Docker Compose</td><td>services, build, image, ports, environment vs env_file, interpolation <code>${X:-default}</code>, profiles, depends_on + healthcheck conditions, override files</td></tr>
+</table>
+
+<h3>Level 3: production</h3>
+<table>
+  <tr><th style="width:28%">Topic</th><th>Subtopics</th></tr>
+  <tr><td>Registries and tagging</td><td>Docker Hub, ECR, GHCR; semver tags vs <code>latest</code>; digests; push/pull; login</td></tr>
+  <tr><td>Multi-architecture</td><td>arm64 vs amd64, <code>buildx</code>, <code>--platform</code>, QEMU emulation</td></tr>
+  <tr><td>Container security</td><td>Non-root users, secrets management, image scanning (Scout/Trivy), minimal bases (slim, distroless), read-only filesystems, capabilities</td></tr>
+  <tr><td>Process management</td><td>PID 1, signals (SIGTERM/SIGKILL), tini/<code>--init</code>, graceful shutdown, restart policies</td></tr>
+  <tr><td>Reverse proxies</td><td>nginx <code>proxy_pass</code>, TLS termination, <code>X-Forwarded-For</code>, Express <code>trust proxy</code>, rate limiting</td></tr>
+  <tr><td>Observability</td><td>stdout logging, log drivers, healthchecks vs readiness, metrics (<code>docker stats</code>, CloudWatch)</td></tr>
+  <tr><td>CI/CD</td><td>GitHub Actions building and pushing images, caching layers in CI, deploying on tag</td></tr>
+</table>
+
+<h3>Level 4: going further</h3>
+<table>
+  <tr><th style="width:28%">Topic</th><th>Subtopics</th></tr>
+  <tr><td>Orchestration</td><td>AWS ECS/Fargate (task definitions, services, ALB), Kubernetes basics (Pods, Deployments, Services, probes, Secrets, ConfigMaps)</td></tr>
+  <tr><td>Linux internals</td><td>Namespaces, cgroups, overlayfs, seccomp: what a container really is</td></tr>
+  <tr><td>Infrastructure as code</td><td>CloudFormation (as in <code>infra/aws-etl/infrastructure.yml</code>), Terraform</td></tr>
+</table>
+</section>
+
+<!-- ===================================================== 20 -->
+<section class="pb">
+<h2>20. Questions you may be asked, with answers</h2>
+<p class="small"><span class="lvl l1">BASIC</span> anyone on the team · <span class="lvl l2">MID</span> developer · <span class="lvl l3">SENIOR</span> design and trade-offs</p>
+
+<div class="qa"><div class="q"><span class="lvl l1">BASIC</span>What is Docker, in one sentence?</div>
+A tool that packages an application with everything it needs into an image, so it runs the same way as a container on any machine with Docker.</div>
+
+<div class="qa"><div class="q"><span class="lvl l1">BASIC</span>What's the difference between an image and a container?</div>
+An image is the read-only template (the recipe already cooked into a box); a container is a running instance of it. One image, many containers.</div>
+
+<div class="qa"><div class="q"><span class="lvl l1">BASIC</span>How do I run AMRnet in Docker?</div>
+<code>docker compose up --build -d</code>, then open http://localhost:8080. Logs: <code>docker compose logs -f app</code>. Stop: <code>docker compose down</code>.</div>
+
+<div class="qa"><div class="q"><span class="lvl l1">BASIC</span>I changed some code. Why don't I see it?</div>
+The code is copied into the image at build time. Rebuild with <code>docker compose up --build -d</code>. Restarting alone reuses the old image.</div>
+
+<div class="qa"><div class="q"><span class="lvl l1">BASIC</span>Where is the data? Is the database in the container?</div>
+No. MongoDB runs outside the app container: on your machine/tunnel by default, in the optional <code>mongo</code> container (data in the <code>mongo-data</code> volume), or on a remote server. Deleting the app container never deletes data.</div>
+
+<div class="qa"><div class="q"><span class="lvl l2">MID</span>Why does the app fail with ECONNREFUSED 127.0.0.1:27018 in Docker but not on my Mac?</div>
+Inside a container, localhost is the container. Compose replaces <code>MONGODB_URI</code> with <code>host.docker.internal:27018</code>, or use <code>DOCKER_MONGODB_URI</code>.</div>
+
+<div class="qa"><div class="q"><span class="lvl l2">MID</span>Why are there three stages?</div>
+To keep build tooling and the 1.2 GB client <code>node_modules</code> out of the runtime image. The runtime stage only gets prod server dependencies and the compiled static client.</div>
+
+<div class="qa"><div class="q"><span class="lvl l2">MID</span>Why copy <code>package.json</code> before the rest of the code?</div>
+Layer caching. The expensive install layer depends only on the manifests, so editing source files doesn't trigger a reinstall.</div>
+
+<div class="qa"><div class="q"><span class="lvl l2">MID</span>Why <code>npm ci</code> instead of <code>npm install</code>?</div>
+<code>npm ci</code> installs exactly the lockfile, fails on mismatch and never rewrites the lockfile, so builds are reproducible. We fall back to <code>npm install</code> only because lockfiles are gitignored here.</div>
+
+<div class="qa"><div class="q"><span class="lvl l2">MID</span>Why is <code>.env</code> not in the image? How do secrets get in?</div>
+Anything in an image can be read by anyone who has the image. Secrets are injected at run time via <code>env_file</code>/<code>--env-file</code>, or a secrets manager in the cloud.</div>
+
+<div class="qa"><div class="q"><span class="lvl l2">MID</span>What's the difference between <code>ARG</code> and <code>ENV</code>?</div>
+<code>ARG</code> exists only during the build (unless copied into <code>ENV</code>); <code>ENV</code> persists into the running container. We use <code>ARG</code> for <code>NODE_VERSION</code> and <code>REACT_APP_*</code>; both are still visible in image history, so neither is for secrets.</div>
+
+<div class="qa"><div class="q"><span class="lvl l2">MID</span>Why does changing <code>REACT_APP_SHOW_AMR_INSIGHTS</code> need a rebuild?</div>
+Create React App replaces <code>process.env.REACT_APP_*</code> with literal values in the JavaScript bundle at build time. The browser never sees the container's env.</div>
+
+<div class="qa"><div class="q"><span class="lvl l2">MID</span>Why not use <code>yarn start</code> as the CMD?</div>
+It goes through <code>if-env</code> (a devDependency not installed in the runtime image) and a package-manager process that may not forward signals. <code>node server.js</code> in exec form is direct.</div>
+
+<div class="qa"><div class="q"><span class="lvl l2">MID</span>What does <code>init: true</code> do?</div>
+Runs tini as PID 1. The kernel gives PID 1 no default signal handlers, so without it Node ignores SIGTERM and <code>docker stop</code> waits 10 s then kills. tini forwards signals and reaps zombie processes.</div>
+
+<div class="qa"><div class="q"><span class="lvl l3">SENIOR</span>Why Debian slim, not Alpine or distroless?</div>
+Alpine's musl libc can break native modules and prebuilt binaries (and its DNS resolver behaves differently); the size saving is small next to <code>node_modules</code>. Distroless is smaller and has no shell, a good hardening step later, but it complicates debugging and running <code>scripts/</code> with <code>exec</code>. Slim matches the existing ETL image, which keeps one base to patch.</div>
+
+<div class="qa"><div class="q"><span class="lvl l3">SENIOR</span>Why serve the client from Express instead of a separate nginx container?</div>
+The app already does it, so one container, one origin and no CORS. With nginx on the host doing TLS, a second container gives little. At higher scale, putting <code>client/build</code> on S3 + CloudFront would offload static traffic; that's an architecture change, not a containerisation one.</div>
+
+<div class="qa"><div class="q"><span class="lvl l3">SENIOR</span>Explain <code>TRUST_PROXY_HOPS</code> and why compose sets 0.</div>
+Express derives <code>req.ip</code> from <code>X-Forwarded-For</code>, counting N trusted hops from the right. nginx appends the real client address, so 1 hop is correct behind it. With no proxy, trusting 1 hop lets a client write any IP into XFF and pick its own express-rate-limit bucket. Set it to exactly the number of real proxies.</div>
+
+<div class="qa"><div class="q"><span class="lvl l3">SENIOR</span>The healthcheck is green but the dashboard has no data. Why?</div>
+The healthcheck tests HTTP on <code>/</code>, and the server listens even when Mongo is unreachable (<code>connectDB</code> logs and retries lazily). Liveness and readiness are different questions; add a <code>/readyz</code> that pings Mongo and gate traffic on it.</div>
+
+<div class="qa"><div class="q"><span class="lvl l3">SENIOR</span>How would you make builds reproducible?</div>
+Commit both lockfiles (<code>npm ci</code> kicks in automatically), pin the base by digest, build in CI rather than on laptops, tag images with the git SHA and semver, and record the digest you deploy. Optionally generate an SBOM (<code>docker buildx build --sbom=true</code>).</div>
+
+<div class="qa"><div class="q"><span class="lvl l3">SENIOR</span>How would you shrink the image?</div>
+(1) Move front-end-only and build-only packages out of root <code>dependencies</code> (next, react, webpack, jest, tailwind…): the server doesn't import them. (2) Commit lockfiles so <code>--omit=dev</code> is deterministic. (3) Consider distroless. (4) Inspect with <code>docker history</code> or <code>dive</code>.</div>
+
+<div class="qa"><div class="q"><span class="lvl l3">SENIOR</span>How do you deploy with zero downtime?</div>
+Run at least two replicas behind a load balancer (ECS service + ALB, or k8s Deployment), add readiness checks, handle SIGTERM by closing the server and draining connections, and use rolling updates with a stop timeout longer than the longest request. The ETL/publish split already keeps heavy work off the web tier.</div>
+
+<div class="qa"><div class="q"><span class="lvl l3">SENIOR</span>Why is MongoDB not in the same container, and why is the compose mongo optional?</div>
+One concern per container: independent lifecycle, scaling, upgrades and backups. Production data lives on the host or a managed service. The compose <code>mongo</code> is a throwaway dev convenience behind a profile so nobody accidentally points at an empty database.</div>
+
+<div class="qa"><div class="q"><span class="lvl l3">SENIOR</span>How does this relate to the ETL image?</div>
+Two images for two workloads: the long-running web server, and a short-lived batch job for ingestion stages 1–4 that writes to S3 with no npm dependencies. Stage 5 (publish) stays on the server behind curator auth. Different security profiles, schedules and scaling.</div>
+</section>
+
+<!-- ===================================================== 21 -->
+<section>
+<h2>21. Glossary</h2>
+<table>
+  <tr><th style="width:24%">Term</th><th>Meaning</th></tr>
+  <tr><td>AMR</td><td>Antimicrobial resistance: bacteria no longer killed by antibiotics. AMRnet visualises it.</td></tr>
+  <tr><td>BuildKit</td><td>Docker's modern build engine: parallel stages, better caching, <code>buildx</code>.</td></tr>
+  <tr><td>CRA / craco</td><td>Create React App and its config override tool. Produces <code>client/build</code>.</td></tr>
+  <tr><td>Digest</td><td>The sha256 fingerprint of an image; never changes, unlike a tag.</td></tr>
+  <tr><td>Exec form</td><td><code>CMD ["node","server.js"]</code>: runs without a shell, so signals go straight to the process.</td></tr>
+  <tr><td>Express</td><td>Node web framework used by <code>server.js</code>.</td></tr>
+  <tr><td>host.docker.internal</td><td>Hostname that, inside a container, means "the machine running Docker."</td></tr>
+  <tr><td>Idempotent</td><td>Doing it twice gives the same result as once; <code>docker compose up -d</code> is.</td></tr>
+  <tr><td>nginx</td><td>Web server / reverse proxy in front of the app on EC2; terminates HTTPS.</td></tr>
+  <tr><td>Orchestrator</td><td>System that runs and heals containers across machines (ECS, Kubernetes).</td></tr>
+  <tr><td>Profile (compose)</td><td>A label that makes a service start only when asked for.</td></tr>
+  <tr><td>SIGTERM / SIGKILL</td><td>"Please stop" (can be handled) vs "stop now" (can't).</td></tr>
+  <tr><td>SPA</td><td>Single-page application; the server returns <code>index.html</code> for any page path and React routes it.</td></tr>
+  <tr><td>tini</td><td>Tiny init process used by <code>--init</code>.</td></tr>
+  <tr><td>12-factor app</td><td>Design principles for cloud apps; e.g. config in env vars, logs to stdout, disposable processes.</td></tr>
+</table>
+
+<div class="box ok" style="margin-top:16pt"><b class="tag">One-page memory card</b>
+  <b>Build:</b> <code>docker compose build</code> · <b>Run:</b> <code>docker compose up -d</code> · <b>Both:</b> <code>docker compose up --build -d</code><br>
+  <b>Logs:</b> <code>docker compose logs -f app</code> · <b>Shell:</b> <code>docker compose exec app sh</code> · <b>Stop:</b> <code>docker compose down</code><br>
+  <b>Code changed</b> → rebuild · <b>.env changed</b> → <code>up -d</code> · <b>REACT_APP_* changed</b> → rebuild<br>
+  <b>Mongo on host</b> → default · <b>Mongo in Docker</b> → <code>DOCKER_MONGODB_URI=mongodb://mongo:27017/</code> + <code>--profile localdb</code><br>
+  <b>Behind nginx</b> → <code>TRUST_PROXY_HOPS=1</code> · <b>x86 server from a Mac</b> → <code>buildx --platform linux/amd64</code>
+</div>
+</section>
+
+</body>
+</html>

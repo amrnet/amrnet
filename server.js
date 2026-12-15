@@ -209,7 +209,7 @@ app.use('/', function (req, res, next) {
 });
 
 // Set the port from environment variable or default to 3000
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 8080;
 
 // Start the API server and log a message when it's ready
 const server = app.listen(PORT, () => {

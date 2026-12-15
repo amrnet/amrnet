@@ -1,0 +1,63 @@
+# AMRnet with Docker Compose.
+#
+#   docker compose up --build -d          build and start the app
+#   docker compose logs -f app            follow its logs
+#   docker compose down                   stop and remove the containers
+#
+# By default the app talks to a MongoDB running on YOUR machine on port 27018
+# (the SSH tunnel or the dev mongod), reached from inside the container as
+# host.docker.internal. To use a throwaway MongoDB in a container instead:
+#
+#   DOCKER_MONGODB_URI=mongodb://mongo:27017/ docker compose --profile localdb up -d
+#
+# or put DOCKER_MONGODB_URI=mongodb://mongo:27017/ in .env.
+
+services:
+  app:
+    build:
+      context: .
+      args:
+        REACT_APP_SHOW_AMR_INSIGHTS: ${REACT_APP_SHOW_AMR_INSIGHTS:-}
+    image: amrnet:latest
+    container_name: amrnet-app
+    init: true # forwards Ctrl-C / docker stop to node, reaps zombies
+    restart: unless-stopped
+    ports:
+      - '${HOST_PORT:-8080}:8080'
+    # Secrets and settings from your .env (never copied into the image)...
+    env_file: .env
+    # ...with the values that must differ inside a container overriding it.
+    environment:
+      PORT: 8080
+      NODE_ENV: ${NODE_ENV:-production}
+      # 'localhost' inside a container is the container itself, so a
+      # localhost URI from .env would find no database. Point it at the host.
+      MONGODB_URI: ${DOCKER_MONGODB_URI:-mongodb://host.docker.internal:27018/?directConnection=true}
+      # No nginx in front when run like this, so trust no X-Forwarded-For.
+      # Set to 1 when nginx (or one load balancer) proxies to this container.
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
+    extra_hosts:
+      # Makes host.docker.internal work on Linux too (built in on Mac/Windows).
+      - 'host.docker.internal:host-gateway'
+
+  # Optional local MongoDB, only started with --profile localdb.
+  mongo:
+    image: mongo:7
+    container_name: amrnet-mongo
+    profiles: ['localdb']
+    restart: unless-stopped
+    ports:
+      # For tools on your machine (mongosh, Compass) only; the app uses the
+      # internal network (mongo:27017). 27019 so it does not collide with a
+      # local mongod on 27017 or the tunnel on 27018.
+      - '127.0.0.1:${MONGO_HOST_PORT:-27019}:27017'
+    volumes:
+      - mongo-data:/data/db # survives `docker compose down`
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', 'db.runCommand({ ping: 1 }).ok']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mongo-data:

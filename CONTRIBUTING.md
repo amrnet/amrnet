@@ -19,7 +19,7 @@ worldwide.
 
 - **Node.js** 18+ with npm
 - **Python** 3.8+ (for data processing)
-- **MongoDB** 6.0+ (local or Atlas)
+- **MongoDB** 6.0+ (local, or hosted on AWS EC2)
 - **Git** for version control
 
 ### Initial Setup

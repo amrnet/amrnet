@@ -119,7 +119,7 @@ no rate limit.
 
 ## Running locally
 
-Prereqs: Node 22+, MongoDB 7+ (local or Atlas), Git.
+Prereqs: Node 22+, MongoDB 7+ (local, or hosted on AWS EC2), Git.
 
 ```bash
 git clone https://github.com/amrnet/amrnet.git

@@ -1,0 +1,46 @@
+# What `docker build` must NOT send to the Docker daemon.
+# Smaller context = faster builds, and secrets never end up in an image layer.
+
+# Secrets: passed at run time with --env-file, never baked in
+.env
+.env.*
+!.env.example
+
+# Installed inside the image, never copied from the host
+# (host binaries may be built for macOS, the image is Linux)
+node_modules
+client/node_modules
+client/build
+
+# Version control, editors, OS junk
+.git
+.github
+.husky
+.vscode
+.idea
+.claude
+**/.DS_Store
+*.log
+
+# Python tooling and docs sites: not used by the web server
+.venv
+venv
+uv.lock
+pyproject.toml
+requirements.txt
+django-tailwind
+src
+docs
+.readthedocs.yaml
+
+# Large local data (1 GB+). Mount it with a volume if a container needs it.
+data
+
+# Other deployments and the ETL image have their own build contexts
+infra
+deploy
+
+# Docker files themselves
+Dockerfile
+docker-compose*.yml
+.dockerignore
