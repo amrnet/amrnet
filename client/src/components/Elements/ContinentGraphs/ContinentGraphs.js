@@ -1,4 +1,5 @@
-import { CameraAlt, Edit, ExpandLess, ExpandMore } from '@mui/icons-material';
+import { CameraAlt, ExpandLess, ExpandMore } from '@mui/icons-material';
+import { PlottingOptionsButton } from '../PlottingOptionsButton/PlottingOptionsButton';
 import { ShareButton } from '../Shared/ShareButton';
 import {
   Alert,
@@ -306,17 +307,7 @@ export const ContinentGraphs = () => {
               )}
             </div>
             {collapses['continent'] && (
-              <Tooltip title="Edit plotting options" placement="top">
-                <IconButton
-                  ref={editButtonRef}
-                  size="small"
-                  color={showFilter ? 'primary' : 'default'}
-                  onClick={e => { e.stopPropagation(); handleClickFilter(e); }}
-                  sx={{ borderRadius: '50%' }}
-                >
-                  <Edit fontSize="small" />
-                </IconButton>
-              </Tooltip>
+              <PlottingOptionsButton ref={editButtonRef} active={showFilter} onClick={handleClickFilter} />
             )}
           </div>
           <div className={classes.actionsWrapper}>

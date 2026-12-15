@@ -20,7 +20,8 @@ import { cloneElement, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isTouchDevice } from '../../../util/isTouchDevice';
 // import { getContinentPGraphCard } from '../../../util/graphCards';
-import { CameraAlt, Edit, ExpandLess, ExpandMore } from '@mui/icons-material';
+import { CameraAlt, ExpandLess, ExpandMore } from '@mui/icons-material';
+import { PlottingOptionsButton } from '../PlottingOptionsButton/PlottingOptionsButton';
 import { imgOnLoadPromise } from '../../../util/imgOnLoadPromise';
 import download from 'downloadjs';
 import domtoimage from 'dom-to-image-more';
@@ -224,17 +225,7 @@ export const ContinentPathotypeGraphs = () => {
               )}
             </div>
             {collapses['continentP'] && (
-              <Tooltip title="Edit plotting options" placement="top">
-                <IconButton
-                  ref={editButtonRef}
-                  size="small"
-                  color={showFilter ? 'primary' : 'default'}
-                  onClick={e => { e.stopPropagation(); handleClickFilter(e); }}
-                  sx={{ borderRadius: '50%' }}
-                >
-                  <Edit fontSize="small" />
-                </IconButton>
-              </Tooltip>
+              <PlottingOptionsButton ref={editButtonRef} active={showFilter} onClick={handleClickFilter} />
             )}
           </div>
           <div className={classes.actionsWrapper}>
