@@ -30,8 +30,32 @@ Abbreviations
    - **IPD**: invasive pneumococcal disease.
    - **PCV7 / PCV10 / PCV13 / PCV15 / PCV20**: pneumococcal conjugate vaccines and their serotype compositions.
    - **PNSP**: penicillin non-susceptible pneumococcus (MIC ≥ 0.12 mg/L by CLSI meningitis breakpoints).
-   - **MDR**: resistant to three or more antimicrobial classes.
+   - **MDR**: resistant to three or more of the seven antimicrobial classes scored here. Three or more classes is the definition in common use for pneumococcus (see `Kim et al. 2016 <https://doi.org/10.1128/CMR.00058-15>`_); the Magiorakos consensus used for the other dashboards covers *S. aureus*, *Enterococcus*, *Enterobacteriaceae*, *Pseudomonas aeruginosa* and *Acinetobacter*, but explicitly not *S. pneumoniae*. The seven classes, and the variables counted into each, are listed under :ref:`Combined resistance definitions <combined-resistance-definitions>`.
    - **GPSC**: Global Pneumococcal Sequence Cluster.
+
+Resistance calls
+~~~~~~~~~~~~~~~~
+
+.. container:: justify-text
+
+   Pathogenwatch calls *S. pneumoniae* for ten agents — chloramphenicol,
+   clindamycin, erythromycin, fluoroquinolones, kanamycin, linezolid,
+   tetracycline, trimethoprim, sulfamethoxazole and co-trimoxazole — and
+   reports each as ``Resistant``, ``Intermediate`` or ``None``. **AMRnet counts**
+   ``Intermediate`` **as not resistant**, which is what it has always published.
+
+   ``Intermediate`` is a curated effect in the Pathogenwatch library, assigned
+   where the evidence places carriers between susceptible and resistant rather
+   than at either end. In a December 2026 download, 1,310 of 8,000 genomes
+   carried at least one, most of them co-trimoxazole. No standard directs that
+   an intermediate call be reported as resistant, and some of the assignments
+   behind it are provisional, so AMRnet does not count them. The mapping is
+   applied in the ingestion engine; see :doc:`ingestion-engine`.
+
+   The β-lactams are different. ``Penicillin``, ``Amoxicillin``,
+   ``Cefotaxime``, ``Ceftriaxone``, ``Cefuroxime`` and ``Meropenem`` come from
+   the PBP analysis as predicted MICs rather than as a resistant-or-not call,
+   and the dashboard does not yet interpret them.
 
 Data source
 ~~~~~~~~~~~

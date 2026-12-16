@@ -21,7 +21,24 @@ Data access
     required.
 
 
-2. Download via the public S3 bucket
+2. Graphical User Interface (Swagger / OpenAPI)
+-----------------------------------------------
+
+.. container:: justify-text
+
+   Full interactive documentation lives at
+   `https://api.amrnet.org/api-docs <https://api.amrnet.org/api-docs>`_.
+   Every endpoint has a **Try it out** button that issues a live request.
+   Paste your key into the "Authorize" dialog. The built-in server
+   selector already targets the production host.
+
+.. figure:: assets/gui_api.png
+   :width: 100%
+   :align: center
+   :alt: Graphical User Interface (Swagger / OpenAPI)
+
+
+3. Download via the public S3 bucket
 ------------------------------------
 
 .. container:: justify-text
@@ -71,7 +88,7 @@ Data access
         s3cmd --no-check-certificate get s3://amrnet/amrnet-latest/amrnetdb-Salmonella_Typhi.csv.gz
 
 
-3. Programmatic access: AMRnet REST API
+4. Programmatic access: AMRnet REST API
 ---------------------------------------
 
 .. container:: justify-text
@@ -92,23 +109,25 @@ Data access
     * HTTP header — ``X-API-Key: YOUR_KEY`` (recommended)
     * Query parameter — ``?api_key=YOUR_KEY``
 
-3.2 Interactive docs (Swagger / OpenAPI)
-****************************************
+.. 3.2 Interactive docs (Swagger / OpenAPI)
+.. ****************************************
 
-.. container:: justify-text
+.. .. container:: justify-text
 
-    Full interactive documentation lives at
-    `https://api.amrnet.org/api-docs <https://api.amrnet.org/api-docs>`_.
-    Every endpoint has a **Try it out** button that issues a live request —
-    paste your key into the "Authorize" dialog and the built-in server
-    selector already targets the production host.
+..     Full interactive documentation lives at
+..     `https://api.amrnet.org/api-docs <https://api.amrnet.org/api-docs>`_.
+..     Every endpoint has a **Try it out** button that issues a live request —
+..     paste your key into the "Authorize" dialog and the built-in server
+..     selector already targets the production host.
 
-    The OpenAPI 3.0 spec is available at
-    `https://api.amrnet.org/api-docs.json <https://api.amrnet.org/api-docs.json>`_
-    if you want to generate a client library with ``openapi-generator``.
+..     The OpenAPI 3.0 spec is available at
+..     `https://api.amrnet.org/api-docs.json <https://api.amrnet.org/api-docs.json>`_
+..     if you want to generate a client library with ``openapi-generator``.
 
-3.3 Endpoints
+3.2 Endpoints
 *************
+
+The AMRnet REST API provides the following endpoints:
 
 .. list-table::
    :header-rows: 1
@@ -127,18 +146,18 @@ Data access
    * - ``GET /api/v1/organisms/{id}/download``
      - Full dataset download (``?format=csv`` or ``?format=json``)
 
-    .. only:: not dev
+Supported organism IDs:
 
-       Supported ``{id}`` values: ``styphi``, ``senterica``, ``sentericaints``,
-       ``ecoli``, ``decoli``, ``shige``, ``kpneumo``, ``ngono``.
+* ``styphi`` — Salmonella Typhi
+* ``senterica`` — Salmonella enterica
+* ``sentericaints`` — Invasive non-typhoidal Salmonella
+* ``ecoli`` — Escherichia coli
+* ``decoli`` — Diarrheagenic E. coli
+* ``shige`` — Shigella + EIEC
+* ``kpneumo`` — Klebsiella pneumoniae
+* ``ngono`` — Neisseria gonorrhoeae
 
-    .. only:: dev
-
-       Supported ``{id}`` values: ``styphi``, ``senterica``, ``sentericaints``,
-       ``ecoli``, ``decoli``, ``shige``, ``kpneumo``, ``ngono``, ``saureus``,
-       ``strepneumo``.
-
-3.4 Quick start — ``curl``
+3.3 Quick start — ``curl``
 **************************
 
 .. code-block:: bash
@@ -160,7 +179,7 @@ Data access
       "https://api.amrnet.org/api/v1/organisms/styphi/download?format=csv" \
       -o styphi.csv
 
-3.5 Quick start — Python
+3.4 Quick start — Python
 ************************
 
 .. code-block:: python
@@ -183,7 +202,7 @@ Data access
 
     df = pd.DataFrame(r["data"])
 
-3.6 Quick start — R
+3.5 Quick start — R
 *******************
 
 .. code-block:: r
@@ -201,7 +220,7 @@ Data access
     )
     df <- fromJSON(content(r, "text"))$data
 
-3.7 Rate limits
+3.6 Rate limits
 ***************
 
 .. container:: justify-text

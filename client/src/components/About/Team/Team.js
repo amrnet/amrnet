@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Card, CardContent, CardMedia, Divider, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { Navigation, Pagination } from 'swiper/modules';
@@ -57,7 +58,19 @@ export const Team = () => {
                       {card.name}
                     </Typography>
                     <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.7rem' }}>
-                      {card.post}
+                      {/* Break after "/" so e.g. "Lead Software Engineer/Computational Biologist" shows on two lines */}
+                      {String(card.post)
+                        .split('/')
+                        .map((part, i, parts) => (
+                          <Fragment key={i}>
+                            {part}
+                            {i < parts.length - 1 && (
+                              <>
+                                <br />
+                              </>
+                            )}
+                          </Fragment>
+                        ))}
                     </Typography>
                   </CardContent>
                 </Card>

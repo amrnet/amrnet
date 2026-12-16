@@ -48,20 +48,32 @@ import {
 } from '../../../../data/glass_data';
 import { atbToAmrnetMapping, getAmrnetDrugsForATBClass } from '../../../../util/atbDrugMapping';
 import { PlottingOptionsHeader } from '../../Shared/PlottingOptionsHeader';
+import { PlottingOptionsPanel } from '../../Shared/PlottingOptionsPanel';
 import { useStyles } from './GenomicVsPhenotypicGraphMUI';
 
 // Public-facing source landing pages used by the Data Sources panel.
 const SOURCE_URLS = {
   glass: 'https://www.who.int/data/gho/data/themes/topics/global-antimicrobial-resistance-and-use-surveillance-system-glass-database',
+  whoTerms: 'https://www.who.int/about/policies/publishing/data-policy/terms-and-conditions',
   ecdc: 'https://www.ecdc.europa.eu/en/antimicrobial-resistance/surveillance-and-disease-data/data-ecdc',
   amrnet: 'https://amrnet.readthedocs.io',
 };
 
+// Data-governance hold: the bundled "literature" phenotypic AMR datasets are
+// disabled in the dashboard until an agreed identification/aggregation protocol
+// exists (how each value was found, breakpoint harmonisation, per-value
+// provenance, and how a user can verify a number). Blindly combining phenotypic
+// AMR from heterogeneous literature is not yet methodologically signed off.
+// Flip to `true` to re-enable once that protocol is in place. The JSON files and
+// all rendering code are kept intact so this is a one-line reversal.
+const LITERATURE_ENABLED = false;
+
 // Organisms that have bundled literature surveillance data
-const LITERATURE_ORGANISMS = new Set([
-  'styphi', 'ecoli', 'kpneumo', 'saureus',
-  'senterica', 'sentericaints', 'decoli', 'shige', 'ngono', 'strepneumo',
-]);
+const LITERATURE_ORGANISMS = new Set(
+  LITERATURE_ENABLED
+    ? ['styphi', 'ecoli', 'kpneumo', 'saureus', 'senterica', 'sentericaints', 'decoli', 'shige', 'ngono', 'strepneumo']
+    : [],
+);
 
 // Lookup map: organism → raw JSON (null = handled separately for styphi)
 // senterica and sentericaints share the same Salmonella CIP dataset
@@ -79,6 +91,7 @@ const LITERATURE_RAW = {
 
 // Default phenoSource per organism
 function defaultPhenoSource(organism) {
+  if (!LITERATURE_ENABLED) return 'glass';
   if (organism === 'styphi') return 'typhi_literature';
   if (LITERATURE_ORGANISMS.has(organism)) return 'literature';
   return 'glass';
@@ -91,6 +104,31 @@ const TYPHI_ISO3_TO_AMRNET = {
   PHL: 'Philippines', KEN: 'Kenya', TZA: 'Tanzania', ZWE: 'Zimbabwe',
   MWI: 'Malawi', ZMB: 'Zambia', ZAF: 'South Africa', GHA: 'Ghana',
   NGA: 'Nigeria', UGA: 'Uganda',
+};
+
+// GHO indicator code -> the key fetchGLASSData stores its series under.
+// Carried on the indicator so the data selection below can be driven by the
+// chosen indicator rather than by the organism, which is how selecting
+// N. gonorrhoeae azithromycin or ceftriaxone used to plot ciprofloxacin.
+// What each GHO indicator actually measures, in words. The organism-level
+// indicators carry only a code, and 'vs WHO AMR_INFECT_ECOLI' tells a reader
+// nothing about which drug is on the x axis — the first thing Kat asked.
+const GHO_DRUG_LABEL = {
+  AMR_INFECT_ECOLI: '3rd-generation cephalosporins (bloodstream)',
+  AMR_INFECT_MRSA: 'methicillin / MRSA (bloodstream)',
+  GASPRSCIP: 'ciprofloxacin',
+  GASPRSAZM: 'azithromycin',
+  GASPRSCRO: 'ceftriaxone',
+  GASPRSCFM: 'cefixime',
+};
+
+const GHO_RESISTANCE_KEY = {
+  AMR_INFECT_ECOLI: 'ecoli_3gc',
+  AMR_INFECT_MRSA: 'mrsa',
+  GASPRSCIP: 'ng_ciprofloxacin',
+  GASPRSAZM: 'ng_azithromycin',
+  GASPRSCRO: 'ng_ceftriaxone',
+  GASPRSCFM: 'ng_cefixime',
 };
 
 const CONCORDANCE_COLORS = {
@@ -212,7 +250,7 @@ const CustomTooltip = ({ active, payload }) => {
   );
 };
 
-export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter }) => {
+export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter, filterButtonRef }) => {
   const classes = useStyles();
   const { t } = useTranslation();
   const [glassData, setGlassData] = useState(null);
@@ -226,6 +264,7 @@ export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter }) => {
   const actualTimeInitial = useAppSelector(state => state.dashboard.actualTimeInitial);
   const actualTimeFinal = useAppSelector(state => state.dashboard.actualTimeFinal);
   const canGetData = useAppSelector(state => state.dashboard.canGetData);
+  const loadingPDF = useAppSelector(state => state.dashboard.loadingPDF);
 
   // Default ON: only consider phenotypic rows whose year falls inside the
   // dashboard's current genomic year range. Without this it's possible to
@@ -246,27 +285,67 @@ export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter }) => {
   // the explicit Drug selector below — previously the drug was hardcoded
   // per organism and there was no visible indicator of what was being
   // plotted.
-  const availableDrugs = useMemo(() => {
+  const { availableDrugs, withdrawnClasses } = useMemo(() => {
     const list = [];
+    const withdrawn = [];
 
-    // GLASS-backed entries: one per ATB class with an indicator + an AMRnet
-    // drug mapping. For most organisms this yields multiple options
-    // (kpneumo: Carbapenems, Fluoroquinolones, Cephalosporins, …).
+    const addEntry = (id, cls, indicator, amrnetDrugs) => {
+      // getGLASSIndicatorForATBClass describes only the WHO side of the pair —
+      // it carries no `drug` field. The comparison below reads
+      // drugsCountriesData[glassIndicator.drug], so without naming the AMRnet
+      // side here that lookup was undefined and the entry drew an empty plot.
+      // Take the first mapped drug the dashboard has actually aggregated, so a
+      // drug the current organism and filters do not produce is not offered.
+      const amrnetDrug = amrnetDrugs.find(drug => Array.isArray(drugsCountriesData?.[drug]));
+      if (!amrnetDrug) return;
+      if (list.some(entry => entry.amrnetDrug === amrnetDrug && entry.indicator.ghoKey === indicator.ghoKey)) return;
+
+      const whoDrug = indicator.antibiotic || GHO_DRUG_LABEL[indicator.code] || indicator.code || cls;
+      list.push({
+        id,
+        label: `${amrnetDrug} (genomic) vs WHO ${whoDrug}${cls ? ` — ${cls}` : ''}`,
+        source: 'glass',
+        atbClass: cls,
+        amrnetDrug,
+        indicator: {
+          ...indicator,
+          drug: amrnetDrug,
+          label: `WHO ${whoDrug}${indicator.specimen ? ` (${indicator.specimen.toLowerCase()})` : ''}`,
+        },
+      });
+    };
+
+    // One entry per ATB class that has BOTH a WHO indicator we actually hold
+    // and an AMRnet drug mapping.
+    //
+    // Only `source: 'gho'` indicators qualify. The `source: 'csv'` ones point
+    // at the compiled GLASS CSV, which was withdrawn on data-governance
+    // grounds — fetchGLASSData now always sets `phenotypic: []`, so those
+    // entries can never return a row. They used to fill this selector for
+    // kpneumo, styphi, Salmonella, Shigella and S. pneumoniae, every one of
+    // them drawing an empty chart. They are now named below the plot instead
+    // of offered, which matches what the Data availability tab says: WHO
+    // publishes a redistributable phenotypic series for three pathogens only.
     const atbClasses = Object.keys(atbToAmrnetMapping[organism] || {});
     atbClasses.forEach(cls => {
       const indicator = getGLASSIndicatorForATBClass(organism, cls);
       const amrnetDrugs = getAmrnetDrugsForATBClass(organism, cls);
-      if (indicator && amrnetDrugs.length > 0) {
-        list.push({
-          id: `glass:${cls}`,
-          label: `${amrnetDrugs[0]} — WHO GLASS (${cls})`,
-          source: 'glass',
-          atbClass: cls,
-          amrnetDrug: amrnetDrugs[0],
-          indicator,
-        });
+      if (!indicator || amrnetDrugs.length === 0) return;
+      if (indicator.source !== 'gho' || !indicator.ghoKey) {
+        withdrawn.push(cls);
+        return;
       }
+      addEntry(`glass:${cls}`, cls, indicator, amrnetDrugs);
     });
+
+    // The organism-level indicator. For E. coli this is the only WHO series we
+    // hold (AMR_INFECT_ECOLI, bloodstream 3GC resistance) and no ATB class maps
+    // onto it, so without this the organism with the most genomes had nothing
+    // to compare against at all.
+    const primary = getGLASSIndicatorForOrganism(organism);
+    if (primary?.source === 'gho' && primary.drug) {
+      addEntry('glass:primary', null, { ...primary, ghoKey: GHO_RESISTANCE_KEY[primary.code] }, [primary.drug]);
+    }
 
     // Literature-backed entry (currently 1 per organism — the bundled JSON).
     // Surfaced as a separate row so the user can compare GLASS pheno vs
@@ -285,8 +364,8 @@ export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter }) => {
       }
     }
 
-    return list;
-  }, [organism]);
+    return { availableDrugs: list, withdrawnClasses: withdrawn };
+  }, [organism, drugsCountriesData]);
 
   // Default selection: literature for organisms that have it (matches
   // previous defaultPhenoSource behaviour), otherwise the first GLASS row.
@@ -378,13 +457,15 @@ export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter }) => {
       }));
       phenoSourceLabel = 'Literature';
     } else if (glassIndicator.source === 'csv') {
+      // Withdrawn source — always empty, kept so an old saved selection
+      // degrades to "no data" rather than throwing.
       phenoData = getGLASSPhenotypicByOrganismDrug(glassData, glassIndicator.pathogen, glassIndicator.antibiotic, glassIndicator.specimen);
-    } else if (organism === 'ngono') {
-      phenoData = Array.isArray(glassData.resistance?.ng_ciprofloxacin) ? glassData.resistance.ng_ciprofloxacin : [];
-    } else if (organism === 'saureus') {
-      phenoData = glassData.resistance?.mrsa || [];
     } else {
-      phenoData = glassData.resistance?.ecoli_3gc || [];
+      // Driven by the selected indicator, not by the organism: picking
+      // N. gonorrhoeae azithromycin used to silently plot ciprofloxacin.
+      const key = glassIndicator.ghoKey || GHO_RESISTANCE_KEY[glassIndicator.code];
+      const series = key ? glassData.resistance?.[key] : null;
+      phenoData = Array.isArray(series) ? series : [];
     }
 
     if (phenoData.length === 0) return empty;
@@ -650,6 +731,27 @@ export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter }) => {
 
   return (
     <CardContent className={classes.genomicVsPhenotypicGraph}>
+      {/* The concordance metric itself is still under discussion, so the
+          figure says so rather than letting a reader take the numbers as
+          settled. The specific open questions are named because "provisional"
+          on its own tells a reviewer nothing. */}
+      <Alert severity="info" icon={false} sx={{ fontSize: '12px', mb: 1, py: 0.5 }}>
+        <strong>Under review, not for citation.</strong> The y axis is the share of AMRnet genomes carrying a resistance
+        determinant for the named drug; the x axis is the phenotypic percent resistant WHO reports for its own
+        indicator, which may use a different specimen type and breakpoint. Concordance here means the phenotypic value
+        falls inside the genomic 95% Wilson interval — one of several possible definitions, and not yet agreed. The
+        bundled literature series is withheld until its per-value provenance and breakpoint harmonisation are
+        documented; other aggregated sources (GRAM among them) are under licence review.
+        {withdrawnClasses.length > 0 && (
+          <>
+            {' '}
+            WHO publishes a redistributable phenotypic series for three pathogens only (E. coli, S. aureus,
+            N. gonorrhoeae), so these classes have nothing to compare against and are not offered:{' '}
+            {withdrawnClasses.join(', ')}.
+          </>
+        )}
+      </Alert>
+
       <Box className={classes.controlsRow}>
         <Typography variant="body2" fontWeight={600}>
           {t('amrInsights.gvp.title')}
@@ -689,7 +791,12 @@ export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter }) => {
 
         {loading && phenoSource === 'glass' && <CircularProgress size={16} />}
         {!loading && availableDrugs.length === 0 && (
-          <Chip label="No phenotypic data available for this organism" size="small" variant="outlined" color="warning" />
+          <Chip
+            label="No WHO phenotypic series for this organism"
+            size="small"
+            variant="outlined"
+            color="warning"
+          />
         )}
 
         {/* Time-alignment guard: default ON. When ON, only phenotypic
@@ -771,10 +878,11 @@ export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter }) => {
 
       <Box className={classes.graphWrapper}>
         <Box className={classes.graph}>
-          {!glassIndicator ? (
+          {!glassIndicator || availableDrugs.length === 0 ? (
             <Box className={classes.noSelection}>
               <Typography variant="body2" color="textSecondary">
-                No GLASS phenotypic data available for this organism.
+                WHO publishes no phenotypic resistance indicator we can redistribute for this organism, so there is
+                nothing to compare our genomes against. See the Data availability tab.
               </Typography>
             </Box>
           ) : scatterData.length === 0 ? (
@@ -899,8 +1007,7 @@ export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter }) => {
           Error Metrics) so they always show alongside the chart. The dense
           reference text lives here, toggled by the showFilter prop the
           parent AMRInsights wires in. */}
-      {showFilter && (
-        <Box className={classes.floatingFilter}>
+      <PlottingOptionsPanel show={showFilter && !loadingPDF} className={classes.floatingFilter} anchorRef={filterButtonRef}>
           <Card elevation={3}>
             <CardContent>
               <PlottingOptionsHeader onClose={() => setShowFilter(false)} className={classes.titleWrapper} />
@@ -961,6 +1068,10 @@ export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter }) => {
                       <a href={SOURCE_URLS.glass} target="_blank" rel="noopener noreferrer">
                         WHO GLASS
                       </a> — {glassIndicator?.label || 'Global Antimicrobial Resistance and Use Surveillance System'}.
+                      {' '}Obtained directly from WHO (GHO OData API) and used under the{' '}
+                      <a href={SOURCE_URLS.whoTerms} target="_blank" rel="noopener noreferrer">
+                        WHO data terms and conditions
+                      </a>.
                     </>
                   ) : (
                     <>
@@ -988,8 +1099,7 @@ export const GenomicVsPhenotypicGraph = ({ showFilter, setShowFilter }) => {
               </Box>
             </CardContent>
           </Card>
-        </Box>
-      )}
+        </PlottingOptionsPanel>
     </CardContent>
   );
 };

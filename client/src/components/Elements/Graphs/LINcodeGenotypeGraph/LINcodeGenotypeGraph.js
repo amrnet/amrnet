@@ -49,7 +49,12 @@ export const LINcodeGenotypeGraph = () => {
   const rawData = useAppSelector(state => state.graph.rawOrganismData);
   const canGetData = useAppSelector(state => state.dashboard.canGetData);
 
-  const [linField, setLinField] = useState('LINcode_7');
+  // LINcode_9 is where the lineage reference table actually lives: 46 of its
+  // 94 prefixes are 9 segments long, against 20 at level 7 and none at level 3.
+  // Opening on 9 names six of the top ten rows; opening on 7 named one of ten,
+  // and on 3 or 5, none at all — the broad clusters have no named lineage yet
+  // (see docs/shige-lincode-gaps.csv).
+  const [linField, setLinField] = useState('LINcode_9');
   const [xField, setXField] = useState('GENOTYPE');
   const [topNRows, setTopNRows] = useState(10);
   const [topNCols, setTopNCols] = useState(10);
@@ -103,7 +108,10 @@ export const LINcodeGenotypeGraph = () => {
 
   const CELL_W = 52;
   const CELL_H = 28;
-  const LABEL_W = 160;
+  // Wide enough for the longest label the lookup produces — the genotype plus
+  // the clade name in brackets, e.g. "Ss 3.7.30.1 (Middle East III)" at 11px
+  // monospace. Anything longer still ellipsises, with the full text on hover.
+  const LABEL_W = 210;
 
   return (
     <CardContent>
@@ -171,7 +179,10 @@ export const LINcodeGenotypeGraph = () => {
 
           {/* Rows */}
           {matrix.map((row, ri) => (
-            <Box key={rowLabels[ri]} sx={{ display: 'flex', alignItems: 'center', mb: '2px' }}>
+            // Keyed by position, not by label: a handful of lineages still share a
+            // label (the source table has no genotype for them), and duplicate keys
+            // make React drop rows.
+            <Box key={ri} sx={{ display: 'flex', alignItems: 'center', mb: '2px' }}>
               <Tooltip title={rowLabels[ri]} arrow placement="right">
                 <Box
                   sx={{

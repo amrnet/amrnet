@@ -268,12 +268,12 @@ class SmartDataProcessor {
         allSerotype.add(record.Serotype);
       }
 
-      if (['sentericaints'].includes(organism) && record.seqsero2) {
-        allPathovar.add(record.seqsero2);
+      if (['sentericaints'].includes(organism) && record.Serotype) {
+        allPathovar.add(record.Serotype);
       }
 
-      if (['senterica'].includes(organism) && record.seqsero2) {
-        allPathovar.add(record.seqsero2);
+      if (['senterica'].includes(organism) && record.Serotype) {
+        allPathovar.add(record.Serotype);
       }
     });
   }
@@ -419,12 +419,12 @@ class SmartDataProcessor {
         allSerotype.add(record.Serotype);
       }
 
-      if (['sentericaints'].includes(organism) && record.seqsero2) {
-        allPathovar.add(record.seqsero2);
+      if (['sentericaints'].includes(organism) && record.Serotype) {
+        allPathovar.add(record.Serotype);
       }
 
-      if (['senterica'].includes(organism) && record.seqsero2) {
-        allPathovar.add(record.seqsero2);
+      if (['senterica'].includes(organism) && record.Serotype) {
+        allPathovar.add(record.Serotype);
       }
     });
   }

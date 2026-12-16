@@ -1,0 +1,233 @@
+# AMRnet on Nectar
+
+Provisioning for the ARDC Nectar Research Cloud environment, project `amrnet`
+(allocation: 5 instances, 28 vCPU, 80 GB RAM, 200 GB volume, 10,500 SU/year).
+
+Production on AWS EC2 is untouched by anything in this directory. The Nectar
+environment is built alongside it and only takes traffic at cutover.
+
+## Why Ubuntu 22.04
+
+MongoDB publishes 7.0 packages for jammy but not for noble. Production runs
+7.0, so the Nectar nodes stay on 22.04 rather than forcing an unplanned
+upgrade to 8.0 in the middle of a migration. Every script refuses to run on
+anything else.
+
+## Nodes
+
+| Node           | Flavour    | vCPU / RAM | Private IP   | Floating IP       | Role                           |
+|----------------|------------|-----------:|--------------|-------------------|--------------------------------|
+| `amrnet-db-1`  | r3.large   |    8 / 32  | `10.0.0.214` | none *            | MongoDB 7.0 on an 80 GB volume |
+| `amrnet-app-1` | m3.large   |    8 / 16  | `10.0.0.192` | 130.194.250.251   | Node + nginx                   |
+| `amrnet-app-2` | m3.large   |    8 / 16  | `10.0.0.3`   | 130.194.250.222   | Node + nginx                   |
+| `amrnet-ops-1` | r3.medium  |    4 / 16  | `10.0.0.40`  | 130.194.250.249   | Download engine, backups       |
+
+\* private, reached through `amrnet-ops-1` — see Network below.
+
+All four run Ubuntu 22.04 (Jammy) in `monash-01`, key pair `amrnet`. Together
+they use 28 of the allocation's 28 vCPUs, so a fifth node needs a quota
+increase or one of these resized.
+
+`~/.ssh/config` has an entry per node, so `ssh amrnet-app-1` works directly.
+`amrnet-db-1` has no public address: its entry carries `ProxyJump amrnet-ops-1`,
+so `ssh amrnet-db-1` still works, over the private subnet.
+
+## Network
+
+- `amrnet-net` / `amrnet-subnet` — `10.0.0.0/24`, DHCP, DNS 1.1.1.1
+- `amrnet-router` — gateway on the `monash` external network, interface on
+  `10.0.0.1`. Outbound traffic leaves through it; inbound needs a floating IP.
+
+Security groups:
+
+| Group          | Ingress                        |
+|----------------|--------------------------------|
+| `amrnet-web`   | TCP 80, 443 from `0.0.0.0/0`   |
+| `amrnet-ssh`   | TCP 22 from `0.0.0.0/0`        |
+| `amrnet-mongo` | TCP 27017 from `10.0.0.0/24`   |
+
+Port 22 is open to the internet by choice. Password authentication is off and
+`harden.sh` installs fail2ban; see that script for the policy.
+
+The database node has **no floating IP**. It carried one (130.194.251.168)
+while it was being built; that address was released back to the pool once the
+app and ops nodes were up, and Nectar gives no guarantee of handing the same
+one back. Reach the node through `amrnet-ops-1`:
+
+```
+ssh amrnet-db-1                      # ProxyJump amrnet-ops-1, see ~/.ssh/config
+ssh -J amrnet-ops-1 ubuntu@10.0.0.214 # the same thing, spelled out
+```
+
+It holds no web security group and 27017 is reachable from the private subnet
+alone. Since `enable-mongo-auth.sh` ran, the subnet is no longer trusted by
+itself either: a client needs a credential as well. `amrnet-ops-1` is the way in; if it is
+ever rebuilt, give the replacement a floating IP before tearing the old one
+down, or there is no route to the database at all.
+
+## Running the scripts
+
+Copy this directory to the node and run the scripts there. They are
+idempotent — rerunning one re-applies configuration without destroying data.
+
+```
+scp infra/nectar/common.sh infra/nectar/harden.sh infra/nectar/provision-*.sh <node>:~/
+ssh <node> 'chmod +x ~/*.sh && ~/harden.sh'
+```
+
+`common.sh` is sourced by the others, so it has to travel with them.
+
+Then, per role:
+
+```
+./provision-db.sh                 # on amrnet-db-1, default device /dev/vdb
+./provision-app.sh 10.0.0.214     # on each app node, pointed at the db
+./provision-ops.sh 10.0.0.214     # on the ops node
+```
+
+## Authentication
+
+The database requires authentication. `enable-mongo-auth.sh` sets it up, on
+`amrnet-db-1`:
+
+```
+./enable-mongo-auth.sh
+```
+
+It creates two users, switches `authorization: enabled` on in `/etc/mongod.conf`
+and restarts mongod:
+
+| User | Roles |
+|------|-------|
+| `amrnet_admin` | `root` on `admin` |
+| `amrnet_app`   | `readWrite` on the 12 application databases |
+
+It generates the passwords itself and writes them to `~/.mongo-credentials`
+(0600) on the database node. **They are never printed**, so they cannot end up
+in a terminal log or a transcript. Move them into a password manager and delete
+the file.
+
+`provision-db.sh` deliberately leaves authentication off — the users have to
+exist before it can be switched on — and prints a warning if it is still off
+when it finishes.
+
+To put the credential on a node without it passing through a command line:
+
+```
+ssh amrnet-db-1 'sed -n "s/^app_uri:[[:space:]]*//p" ~/.mongo-credentials' \
+  | ssh amrnet-app-1 './set-mongo-uri.sh'
+ssh amrnet-app-1 'cd /opt/amrnet && pm2 restart amrnet --update-env'
+```
+
+`set-mongo-uri.sh` reads the URI from stdin, rewrites `MONGODB_URI` (and
+`MONGO_URI`, which some scripts read instead) in whichever `.env` the node has,
+and backs the old one up.
+
+`amrnet_app` has `readWrite` and nothing more, so it cannot run `serverStatus`,
+`listDatabases`, or anything else administrative. Use `amrnet_admin` for those —
+including the index work below.
+
+## Deploying the app
+
+`deploy-app.sh` runs on an app node. It checks a branch out into `/opt/amrnet`,
+installs, builds the client and starts it under pm2 (with `pm2 startup`, so it
+comes back after a reboot).
+
+```
+ssh <app-node> '~/deploy-app.sh main'
+```
+
+For a branch that is not on origin yet, ship the working tree instead and
+build what is there:
+
+```
+git archive --format=tar HEAD | ssh <app-node> 'tar -x -C /opt/amrnet'
+ssh <app-node> 'SKIP_FETCH=1 ~/deploy-app.sh'
+```
+
+`git archive` carries only tracked files, so `.env`, `node_modules` and
+`client/build` on the node are left alone. Do not reach for rsync: the copy
+shipped with macOS overflows on this exclude list.
+
+## Data
+
+
+AMRnet keeps one database per organism rather than one database with many
+collections:
+
+| Database        | Collection              |
+|-----------------|-------------------------|
+| `senterica`     | `amrnetdb_senterica`    |
+| `decoli`        | `amrnetdb_decoli`       |
+| `ecoli`         | `amrnetdb_ecoli`        |
+| `shige`         | `amrnetdb_shige`        |
+| `kpneumo`       | `amrnetdb_kpneumo`      |
+| `sentericaints` | `amrnetdb_ints`         |
+| `saureus`       | `amrnetdb_saureus`      |
+| `strepneumo`    | `amrnetdb_spneumo`      |
+| `ngono`         | `amrnetdb_ngono`        |
+| `styphi`        | `amrnetdb_styphi`       |
+| `amrnet_admin`  | `api_keys`              |
+| `unr`           | `unr`                   |
+
+So a dump covers the whole server, and the restore skips `admin`, `config`
+and `local` — those describe the machine the dump came from, not this one.
+
+Taking the archive from production and streaming it straight across, without
+writing it to either machine's disk:
+
+```
+ssh prod 'mongodump --uri="$MONGODB_URI" --archive --gzip' | ssh amrnet-db-1 'cat > /var/tmp/amrnet-$(date +%F).archive.gz'
+```
+
+Then, on the database node:
+
+```
+./restore-mongo.sh /var/tmp/amrnet-YYYY-MM-DD.archive.gz
+```
+
+`restore-mongo.sh` only reads the archive you give it. Producing that archive
+from production is a separate, deliberate step.
+
+## Indexes
+
+`mongorestore` brings production's indexes with the data, but production is
+behind what the current code expects — only `kpneumo` carries the full set.
+Run the repo's own script rather than creating them by hand.
+
+Several of production's indexes hold a key the script wants but carry an older
+name (`COUNTRY_ONLY_1`, `DATE_1`, `dashboard view_1_DATE_1`), and MongoDB
+refuses `createIndex` on a key that already has an index under a different
+name. `yarn db:indexes` reconciles that itself: it drops an index only when
+the key matches one it is about to recreate, so the index comes straight back
+under the expected name with the same key and query plans do not change. It is
+safe to run twice, and a collection that fails no longer aborts the rest — the
+failures are listed at the end and set a non-zero exit code.
+
+You are pointing the script down an SSH tunnel, and `config/db.js` forces
+IPv4, so a tunnel that binds only `::1` will silently reach a local mongod
+instead of the node you meant. Pass `--expect-host`: the script then reads
+`serverStatus` first and refuses to touch anything unless the server really is
+that host. Without the flag there is no check.
+
+Run it with the **admin** credential. The indexing itself only needs
+`readWrite` on the target databases, but `serverStatus` needs `clusterMonitor`,
+so `--expect-host` fails for `amrnet_app` — and it fails closed, creating
+nothing. Take `admin_pass` from `~/.mongo-credentials` on the database node.
+
+```
+ssh -f -N -L 127.0.0.1:27117:127.0.0.1:27017 amrnet-db-1
+ADMIN_URI="mongodb://amrnet_admin:<admin_pass>@127.0.0.1:27117/?authSource=admin&directConnection=true"
+
+MONGODB_URI="$ADMIN_URI" yarn db:indexes --expect-host amrnet-db-1
+```
+
+`serverStatus` reports `host:port` here, and a bare expected hostname matches
+either shape, so `--expect-host amrnet-db-1` is enough. A run through a tunnel
+that landed somewhere else stops with
+`Refusing to run: connected to '<host>', expected 'amrnet-db-1'`.
+
+Earlier revisions needed a separate `align-index-names.js` pass here, because
+the script aborted on the first legacy name instead of reconciling it. That
+script is gone; `scripts/create-indexes.js` does the work, and the index set
+lives in `scripts/indexes.js`.

@@ -1,15 +1,8 @@
 import { InfoOutlined } from '@mui/icons-material';
-import {
-  Box,
-  CardContent,
-  MenuItem,
-  Select,
-  Tooltip,
-  Typography,
-} from '@mui/material';
+import { Box, CardContent, MenuItem, Select, Tooltip, Typography } from '@mui/material';
 import { useMemo, useState } from 'react';
 import { useAppSelector } from '../../../../stores/hooks';
-import { drugAcronyms, drugsECOLI, drugsKP, drugsNG, drugsSA, drugsSP, drugsST } from '../../../../util/drugs';
+import { drugsForOrganism, drugsKP, drugsNG, drugsSA, drugsSP, drugsST } from '../../../../util/drugs';
 import { useStyles } from './TemporalHeatmapGraphMUI';
 import { useTranslation } from 'react-i18next';
 
@@ -34,17 +27,24 @@ function getTextColor(value) {
 
 function getDrugsForOrganism(organism) {
   switch (organism) {
-    case 'styphi': return drugsST.filter(d => !['MDR', 'XDR', 'Pansusceptible'].includes(d));
-    case 'kpneumo': return drugsKP.filter(d => !['Pansusceptible'].includes(d));
-    case 'ngono': return drugsNG;
+    case 'styphi':
+      return drugsST.filter(d => !['MDR', 'XDR', 'Pansusceptible'].includes(d));
+    case 'kpneumo':
+      return drugsKP.filter(d => !['Pansusceptible'].includes(d));
+    case 'ngono':
+      return drugsNG;
     case 'senterica':
     case 'sentericaints':
     case 'ecoli':
     case 'decoli':
-    case 'shige': return drugsECOLI.filter(d => !['Pansusceptible'].includes(d));
-    case 'saureus': return drugsSA;
-    case 'strepneumo': return drugsSP;
-    default: return [];
+    case 'shige':
+      return drugsForOrganism(organism).filter(d => !['Pansusceptible'].includes(d));
+    case 'saureus':
+      return drugsSA;
+    case 'strepneumo':
+      return drugsSP;
+    default:
+      return [];
   }
 }
 
@@ -151,7 +151,9 @@ export const TemporalHeatmapGraph = ({ showFilter, setShowFilter }) => {
       <Box sx={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <Box className={classes.selectWrapper}>
           <Box className={classes.labelWrapper}>
-            <Typography variant="body2" fontWeight={600}>{t('common.selectDrug')}</Typography>
+            <Typography variant="body2" fontWeight={600}>
+              {t('common.selectDrug')}
+            </Typography>
             <Tooltip title="Shows resistance prevalence across countries for the selected drug. Colors represent each country's overall resistance rate.">
               <InfoOutlined fontSize="small" sx={{ cursor: 'pointer', color: 'rgba(0,0,0,0.5)' }} />
             </Tooltip>
@@ -163,14 +165,18 @@ export const TemporalHeatmapGraph = ({ showFilter, setShowFilter }) => {
             sx={{ minWidth: 200, fontSize: '14px' }}
           >
             {drugs.map(drug => (
-              <MenuItem key={drug} value={drug}>{drug}</MenuItem>
+              <MenuItem key={drug} value={drug}>
+                {drug}
+              </MenuItem>
             ))}
           </Select>
         </Box>
 
         <Box className={classes.selectWrapper}>
           <Box className={classes.labelWrapper}>
-            <Typography variant="body2" fontWeight={600}>Sort countries by</Typography>
+            <Typography variant="body2" fontWeight={600}>
+              Sort countries by
+            </Typography>
           </Box>
           <Select
             value={sortBy}
@@ -204,7 +210,11 @@ export const TemporalHeatmapGraph = ({ showFilter, setShowFilter }) => {
       {/* Global trends row */}
       {years.length > 0 && (
         <Box sx={{ padding: '8px 0 0', display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
-          <Typography variant="caption" fontWeight={600} sx={{ width: 160, minWidth: 160, textAlign: 'right', paddingRight: '8px', flexShrink: 0 }}>
+          <Typography
+            variant="caption"
+            fontWeight={600}
+            sx={{ width: 160, minWidth: 160, textAlign: 'right', paddingRight: '8px', flexShrink: 0 }}
+          >
             Global trend
           </Typography>
           <Box sx={{ display: 'flex', flex: 1, overflow: 'hidden', gap: '1px' }}>
@@ -231,7 +241,10 @@ export const TemporalHeatmapGraph = ({ showFilter, setShowFilter }) => {
                   >
                     {/* Only show label if cells are wide enough */}
                     {years.length <= 30 && (
-                      <Typography variant="caption" sx={{ fontSize: '7px', color: yrData ? getTextColor(yrData.rate) : '#999', lineHeight: 1 }}>
+                      <Typography
+                        variant="caption"
+                        sx={{ fontSize: '7px', color: yrData ? getTextColor(yrData.rate) : '#999', lineHeight: 1 }}
+                      >
                         {yrData ? Math.round(yrData.rate) : ''}
                       </Typography>
                     )}
@@ -279,7 +292,9 @@ export const TemporalHeatmapGraph = ({ showFilter, setShowFilter }) => {
               {/* Header row with years */}
               <Box className={classes.headerRow}>
                 <Box className={classes.countryLabel}>
-                  <Typography variant="caption" fontWeight={600}>Country</Typography>
+                  <Typography variant="caption" fontWeight={600}>
+                    Country
+                  </Typography>
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', flex: 1 }}>
                   <Typography variant="caption" fontWeight={600} sx={{ minWidth: '60px' }}>
@@ -305,11 +320,15 @@ export const TemporalHeatmapGraph = ({ showFilter, setShowFilter }) => {
                     key={country}
                     title={
                       <Box>
-                        <Typography variant="caption" fontWeight={600}>{country}</Typography>
+                        <Typography variant="caption" fontWeight={600}>
+                          {country}
+                        </Typography>
                         <br />
                         <Typography variant="caption">Resistance: {data.rate}%</Typography>
                         <br />
-                        <Typography variant="caption">Resistant: {data.resistantCount} / {data.count}</Typography>
+                        <Typography variant="caption">
+                          Resistant: {data.resistantCount} / {data.count}
+                        </Typography>
                       </Box>
                     }
                     arrow
@@ -323,7 +342,15 @@ export const TemporalHeatmapGraph = ({ showFilter, setShowFilter }) => {
                       </Box>
                       <Box sx={{ display: 'flex', alignItems: 'center', flex: 1, gap: '8px' }}>
                         {/* Resistance bar */}
-                        <Box sx={{ flex: 1, position: 'relative', height: '22px', backgroundColor: '#f0f0f0', borderRadius: '2px' }}>
+                        <Box
+                          sx={{
+                            flex: 1,
+                            position: 'relative',
+                            height: '22px',
+                            backgroundColor: '#f0f0f0',
+                            borderRadius: '2px',
+                          }}
+                        >
                           <Box
                             sx={{
                               position: 'absolute',

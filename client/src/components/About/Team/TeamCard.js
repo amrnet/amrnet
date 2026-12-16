@@ -49,7 +49,7 @@ export const useTeamCards = () => {
       redirect: 'https://www.lshtm.ac.uk/aboutus/people/maranga.mary',
     },
     {
-      name: 'Dr Ebenezer Foster-Nyarko',
+      name: 'Dr E. Foster-Nyarko',
       post: t('Enterics Expert'),
       img: EB,
       redirect: 'https://www.lshtm.ac.uk/aboutus/people/foster-nyarko.ebenn',
@@ -102,7 +102,7 @@ export const teamCards = [
     redirect: 'https://www.lshtm.ac.uk/aboutus/people/maranga.mary',
   },
   {
-    name: 'Dr Ebenezer Foster-Nyarko',
+    name: 'Dr E. Foster-Nyarko',
     post: 'Enterics Expert',
     img: EB,
     redirect: 'https://www.lshtm.ac.uk/aboutus/people/foster-nyarko.ebenn',

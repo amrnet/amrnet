@@ -1,19 +1,7 @@
 import { InfoOutlined, FileDownload } from '@mui/icons-material';
-import {
-  Box,
-  Card,
-  CardContent,
-  Chip,
-  CircularProgress,
-  FormControlLabel,
-  IconButton,
-  MenuItem,
-  Select,
-  Switch,
-  Tooltip,
-  Typography,
-} from '@mui/material';
+import { Alert, Box, Card, CardContent, Chip, CircularProgress, FormControlLabel, IconButton, MenuItem, Select, Switch, Tooltip, Typography } from '@mui/material';
 import { PlottingOptionsHeader } from '../../Shared/PlottingOptionsHeader';
+import { PlottingOptionsPanel } from '../../Shared/PlottingOptionsPanel';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CartesianGrid,
@@ -31,12 +19,13 @@ import {
 import { useAppSelector } from '../../../../stores/hooks';
 import { fetchGLASSData } from '../../../../data/glass_data';
 import { getATBClassesForOrganism, getAmrnetDrugsForATBClass } from '../../../../util/atbDrugMapping';
-import { getResistantDrugs } from '../../../../util/resistance';
+import { getResistantDrugs, getSupportedResistanceKeys } from '../../../../util/resistance';
 import { getCountryDisplayName } from '../../../Dashboard/filters';
 import { useStyles } from './ATBCorrelationGraphMUI';
 
 // WHO GLASS public-facing landing pages — used for the Data Sources panel.
 const GLASS_AMU_URL = 'https://www.who.int/data/gho/data/themes/topics/global-antimicrobial-resistance-and-use-surveillance-system-glass-database';
+const WHO_TERMS_URL = 'https://www.who.int/about/policies/publishing/data-policy/terms-and-conditions';
 const AMRNET_DOCS_URL = 'https://amrnet.readthedocs.io';
 
 // Dynamic color palette for regions (AMRnet uses UN sub-regions from UNR data)
@@ -89,7 +78,7 @@ const CustomTooltip = ({ active, payload }) => {
     <Box sx={{ backgroundColor: '#fff', padding: '8px 12px', border: '1px solid rgba(0,0,0,0.2)', borderRadius: '4px' }}>
       <Typography variant="body2" fontWeight={600}>{data.country}</Typography>
       <Typography variant="caption" display="block">
-        AM consumption (WHO GLASS): {data.x?.toFixed(2)} DDD/1000/day ({data.consumptionYear})
+        AM consumption (WHO GLASS): {data.x?.toFixed(2)} DDD/1000/day, mean of {data.yearLabel}
       </Typography>
       <Typography variant="caption" display="block">
         Genomic %R (AMRnet): {data.y?.toFixed(1)}% — {data.resistant}/{data.genomes} genomes
@@ -104,7 +93,7 @@ const CustomTooltip = ({ active, payload }) => {
   );
 };
 
-export const ATBCorrelationGraph = ({ showFilter, setShowFilter }) => {
+export const ATBCorrelationGraph = ({ showFilter, setShowFilter, filterButtonRef }) => {
   const classes = useStyles();
   const [selectedATBClass, setSelectedATBClass] = useState('Fluoroquinolones');
   const [showTrendLine, setShowTrendLine] = useState(true);
@@ -118,6 +107,7 @@ export const ATBCorrelationGraph = ({ showFilter, setShowFilter }) => {
   const canGetData = useAppSelector(state => state.dashboard.canGetData);
   const actualTimeInitial = useAppSelector(state => state.dashboard.actualTimeInitial);
   const actualTimeFinal = useAppSelector(state => state.dashboard.actualTimeFinal);
+  const loadingPDF = useAppSelector(state => state.dashboard.loadingPDF);
 
   // Build country→region lookup from AMRnet's own region mapping
   const countryToRegion = useMemo(() => buildCountryToRegion(economicRegions), [economicRegions]);
@@ -131,15 +121,27 @@ export const ATBCorrelationGraph = ({ showFilter, setShowFilter }) => {
     return colors;
   }, [countryToRegion]);
 
-  const atbClasses = useMemo(() => {
-    // Show every ATB class that has an AMRnet drug mapping for this organism.
-    // Previously this filter only kept classes with a matching GLASS pheno
-    // indicator; the Y-axis now uses AMRnet genomic data so the filter no
-    // longer needs to gate on GLASS pheno coverage.
-    return getATBClassesForOrganism(organism).filter(
-      cls => getAmrnetDrugsForATBClass(organism, cls).length > 0,
-    );
-  }, [organism]);
+  // Which drug keys the shared resistance engine can actually emit here.
+  // includeNested is on because a per-class rate is exactly the case where the
+  // derived Ciprofloxacin NS/R calls are wanted — for E. coli the WHO
+  // fluoroquinolone class maps onto 'Ciprofloxacin NS' and nothing else. A
+  // class left mapped only onto keys the engine refuses cannot score a
+  // resistant genome, so it would plot a confident 0% for every country rather
+  // than admit it cannot be computed; those are listed separately, not offered.
+  const supportedKeys = useMemo(() => getSupportedResistanceKeys(organism, { includeNested: true }), [organism]);
+
+  const { atbClasses, unavailableClasses } = useMemo(() => {
+    const available = [];
+    const unavailable = [];
+    getATBClassesForOrganism(organism).forEach(cls => {
+      const drugs = getAmrnetDrugsForATBClass(organism, cls);
+      if (drugs.length === 0) return;
+      const usable = drugs.filter(drug => supportedKeys.has(drug));
+      if (usable.length > 0) available.push(cls);
+      else unavailable.push({ cls, drugs });
+    });
+    return { atbClasses: available, unavailableClasses: unavailable };
+  }, [organism, supportedKeys]);
 
   // Reset selected class when organism changes
   useEffect(() => {
@@ -176,7 +178,11 @@ export const ATBCorrelationGraph = ({ showFilter, setShowFilter }) => {
       return { scatterData: [], regression: { slope: 0, intercept: 0, r2: 0 } };
     }
 
-    const amrnetDrugs = getAmrnetDrugsForATBClass(organism, selectedATBClass);
+    // Only the keys getResistantDrugs can emit; the rest would contribute a
+    // silent zero rather than a count.
+    const amrnetDrugs = getAmrnetDrugsForATBClass(organism, selectedATBClass).filter(drug =>
+      supportedKeys.has(drug),
+    );
     if (amrnetDrugs.length === 0) {
       return { scatterData: [], regression: { slope: 0, intercept: 0, r2: 0 } };
     }
@@ -188,13 +194,17 @@ export const ATBCorrelationGraph = ({ showFilter, setShowFilter }) => {
     const normalize = s => s?.toLowerCase().replace(/[^a-z]/g, '') || '';
 
     // ── X-axis: WHO GLASS consumption (latest year per country) ──
+    // Keep the whole series per country. Taking only the latest year and
+    // pooling genomes across the dashboard's entire range compared a single
+    // recent year of prescribing against up to two decades of genomes, which
+    // is the time mismatch this plot was criticised for. The two series are
+    // instead narrowed to the years they share, below.
     const consumptionByKey = {};
     if (glassData?.consumption) {
       glassData.consumption.forEach(r => {
         const key = normalize(r.country);
-        if (!consumptionByKey[key] || r.year > consumptionByKey[key].year) {
-          consumptionByKey[key] = { value: r.value, year: r.year, displayName: r.country };
-        }
+        if (!consumptionByKey[key]) consumptionByKey[key] = { byYear: new Map(), displayName: r.country };
+        consumptionByKey[key].byYear.set(Number(r.year), Number(r.value));
       });
     }
 
@@ -213,39 +223,67 @@ export const ATBCorrelationGraph = ({ showFilter, setShowFilter }) => {
         const country = getCountryDisplayName(genome.COUNTRY_ONLY);
         if (!country) return;
         const key = normalize(country);
-        if (!amrnetByKey[key]) amrnetByKey[key] = { total: 0, resistant: 0, displayName: country };
-        amrnetByKey[key].total++;
-        const resistantSet = getResistantDrugs(genome, organism);
+        if (!amrnetByKey[key]) amrnetByKey[key] = { byYear: new Map(), displayName: country };
+        const year = Number(date);
+        if (!Number.isFinite(year)) return;
+        const bucket = amrnetByKey[key].byYear.get(year) ?? { total: 0, resistant: 0 };
+        bucket.total++;
+        const resistantSet = getResistantDrugs(genome, organism, { includeNested: true });
         for (const drug of classDrugSet) {
           if (resistantSet.has(drug)) {
-            amrnetByKey[key].resistant++;
+            bucket.resistant++;
             break;
           }
         }
+        amrnetByKey[key].byYear.set(year, bucket);
       });
     }
 
     // ── Build scatter points: countries with both AMRnet genomes (N>=20) and GLASS consumption ──
+    // Both axes are restricted to the years a country reports BOTH streams,
+    // so a point always describes one period rather than two. A country with
+    // no shared year is dropped instead of being plotted against a period it
+    // has no data for.
     const points = [];
     Object.entries(amrnetByKey).forEach(([key, agg]) => {
-      if (agg.total < 20) return; // same min-N gate used elsewhere in the dashboard
       const consumption = consumptionByKey[key];
       if (!consumption) return;
-      const x = Number(consumption.value);
-      const y = Number(((agg.resistant / agg.total) * 100).toFixed(1));
+
+      const sharedYears = [...agg.byYear.keys()].filter(year => consumption.byYear.has(year)).sort((a, b) => a - b);
+      if (sharedYears.length === 0) return;
+
+      let total = 0;
+      let resistant = 0;
+      sharedYears.forEach(year => {
+        const bucket = agg.byYear.get(year);
+        total += bucket.total;
+        resistant += bucket.resistant;
+      });
+      if (total < 20) return; // same min-N gate used elsewhere in the dashboard
+
+      // Mean consumption over exactly the years the genomes come from.
+      const consumptionValues = sharedYears.map(year => consumption.byYear.get(year));
+      const x = Number((consumptionValues.reduce((sum, v) => sum + v, 0) / consumptionValues.length).toFixed(2));
+      const y = Number(((resistant / total) * 100).toFixed(1));
       if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+
       const country = agg.displayName;
       const region = countryToRegion[country] || 'Unknown';
+      const yearLabel =
+        sharedYears.length === 1
+          ? `${sharedYears[0]}`
+          : `${sharedYears[0]}\u2013${sharedYears[sharedYears.length - 1]}`;
       points.push({
         country,
         x,
         y,
-        genomes: agg.total,
-        resistant: agg.resistant,
+        genomes: total,
+        resistant,
         classDrugs: amrnetDrugs,
         region,
         color: regionColors[region] || regionColors['Unknown'],
-        consumptionYear: consumption.year,
+        sharedYears,
+        yearLabel,
       });
     });
 
@@ -259,6 +297,7 @@ export const ATBCorrelationGraph = ({ showFilter, setShowFilter }) => {
     regionColors,
     actualTimeInitial,
     actualTimeFinal,
+    supportedKeys,
   ]);
 
   const downloadCSV = useCallback(() => {
@@ -270,9 +309,10 @@ export const ATBCorrelationGraph = ({ showFilter, setShowFilter }) => {
       'region',
       'atb_class',
       'amrnet_class_drugs',
-      'consumption_ddd_per_1000_day',
-      'consumption_year',
+      'years_compared',
+      'consumption_ddd_per_1000_day_mean',
       'consumption_source',
+      'consumption_licence',
       'genomic_resistance_pct',
       'n_genomes_resistant',
       'n_genomes_total',
@@ -280,9 +320,21 @@ export const ATBCorrelationGraph = ({ showFilter, setShowFilter }) => {
     ];
     const rows = scatterData.map(d => [
       d.country, d.region, selectedATBClass, amrnetDrugs.join(';'),
-      d.x, d.consumptionYear, 'WHO GLASS', d.y, d.resistant, d.genomes, 'AMRnet',
+      d.yearLabel, d.x,
+      'WHO Global Health Observatory, indicator GLASSAMC_TC',
+      'CC BY-NC-SA 3.0 IGO',
+      d.y, d.resistant, d.genomes, 'AMRnet',
     ]);
-    const csv = [headers, ...rows].map(r => r.map(escape).join(',')).join('\n');
+    // Attribution travels with the file: a CSV gets separated from the page it
+    // came from, and the consumption column is WHO's data, not ours.
+    const attribution = [
+      ['# Antibiotic consumption: WHO Global Health Observatory, indicator GLASSAMC_TC (total use of antibacterials, DDD per 1000 inhabitants per day).'],
+      ['# Source: https://ghoapi.azureedge.net/api/GLASSAMC_TC  Licence: CC BY-NC-SA 3.0 IGO (https://creativecommons.org/licenses/by-nc-sa/3.0/igo/).'],
+      ['# WHO does not endorse this derived work. Consumption is TOTAL use, not use of the named class.'],
+      ['# Genomic resistance: AMRnet (https://amrnet.org), derived from public genomes. Licence: see https://amrnet.readthedocs.io.'],
+      [`# Each row compares both series over the SAME years only (years_compared). Retrieved ${new Date().toISOString().slice(0, 10)}.`],
+    ];
+    const csv = [...attribution, headers, ...rows].map(r => r.map(escape).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -311,6 +363,23 @@ export const ATBCorrelationGraph = ({ showFilter, setShowFilter }) => {
 
   return (
     <CardContent className={classes.atbCorrelationGraph}>
+      {/* This plot is under review. Saying so on the figure is the only
+          honest thing to do while the metric definition and the choice of
+          comparator are still open questions. */}
+      <Alert severity="info" icon={false} sx={{ fontSize: '12px', mb: 1, py: 0.5 }}>
+        <strong>Under review, not for citation.</strong> WHO publishes{' '}
+        <strong>total</strong> antibiotic use, not use by class, so the x axis is all antibiotic consumption whichever
+        class is selected. The y axis is the share of genomes resistant to at least one AMRnet drug in that class. Both
+        series are restricted to the years each country reports both, shown on every point.
+        {unavailableClasses.length > 0 && (
+          <>
+            {' '}
+            Not offered, because AMRnet derives them rather than calling them per genome:{' '}
+            {unavailableClasses.map(entry => `${entry.cls} (${entry.drugs.join(', ')})`).join('; ')}.
+          </>
+        )}
+      </Alert>
+
       <Box className={classes.controlsRow}>
         <Box className={classes.selectWrapper}>
           <Box className={classes.labelWrapper}>
@@ -326,12 +395,14 @@ export const ATBCorrelationGraph = ({ showFilter, setShowFilter }) => {
             sx={{ minWidth: 220, fontSize: '14px' }}
           >
             {atbClasses.map(cls => {
-              const amrnetDrugs = getAmrnetDrugsForATBClass(organism, cls);
+              // Only the drugs actually counted, so the label cannot promise a
+              // drug the y axis quietly leaves out.
+              const amrnetDrugs = getAmrnetDrugsForATBClass(organism, cls).filter(drug => supportedKeys.has(drug));
               return (
                 <MenuItem key={cls} value={cls}>
                   {cls}
                   <Typography component="span" variant="caption" sx={{ ml: 0.5, color: 'text.secondary' }}>
-                    ({amrnetDrugs.join(', ')})
+                    (resistant to ≥1 of: {amrnetDrugs.join(', ')})
                   </Typography>
                 </MenuItem>
               );
@@ -373,7 +444,7 @@ export const ATBCorrelationGraph = ({ showFilter, setShowFilter }) => {
           {scatterData.length === 0 ? (
             <Box className={classes.noSelection}>
               <Typography variant="body2" color="textSecondary">
-                No countries have both WHO GLASS consumption and ≥20 AMRnet genomes for this antibiotic class. Try a different class or widen the dashboard's year range.
+                No countries have both WHO GLASS consumption and ≥20 AMRnet genomes for this antibiotic class. Try a different class or widen the dashboard&apos;s year range.
               </Typography>
             </Box>
           ) : (
@@ -439,8 +510,7 @@ export const ATBCorrelationGraph = ({ showFilter, setShowFilter }) => {
       {/* Floating reference panel — Data Sources content. The inline right
           panel keeps the live chart stats (R², Region Legend) so the dense
           attribution text doesn't compete with them for vertical space. */}
-      {showFilter && (
-        <Box className={classes.floatingFilter}>
+      <PlottingOptionsPanel show={showFilter && !loadingPDF} className={classes.floatingFilter} anchorRef={filterButtonRef}>
           <Card elevation={3}>
             <CardContent>
               <PlottingOptionsHeader onClose={() => setShowFilter(false)} className={classes.titleWrapper} />
@@ -452,7 +522,8 @@ export const ATBCorrelationGraph = ({ showFilter, setShowFilter }) => {
                   <a href={GLASS_AMU_URL} target="_blank" rel="noopener noreferrer">WHO GLASS-AMC via GHO OData API</a>{' '}
                   ({dataSource === 'glass'
                     ? `${glassData?.consumption?.length || 0} country-year records, 2016–2023`
-                    : 'static fallback, 16 countries, 2020'}). Total antibiotic consumption in DDD/1000 inhabitants/day. GLASS publishes TOTAL consumption, not per-class — so the X value is the same for every ATB class for a given country.
+                    : 'static fallback, 16 countries, 2020'}). Total antibiotic consumption in DDD/1000 inhabitants/day. GLASS publishes TOTAL consumption, not per-class — so the X value is the same for every ATB class for a given country. Obtained directly from WHO and used under the{' '}
+                  <a href={WHO_TERMS_URL} target="_blank" rel="noopener noreferrer">WHO data terms and conditions</a>.
                   <br /><br />
                   <strong>Genomic Resistance (Y):</strong>{' '}
                   <a href={AMRNET_DOCS_URL} target="_blank" rel="noopener noreferrer">AMRnet</a> genome-derived call. Per country: count of genomes resistant to <em>any</em> AMRnet drug in the selected ATB class
@@ -465,8 +536,7 @@ export const ATBCorrelationGraph = ({ showFilter, setShowFilter }) => {
               </Box>
             </CardContent>
           </Card>
-        </Box>
-      )}
+        </PlottingOptionsPanel>
     </CardContent>
   );
 };

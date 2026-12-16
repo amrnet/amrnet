@@ -74,29 +74,42 @@ const useStyles = makeStyles((_theme) => ({
     fontSize: '10px',
   },
   selectButton: {
-    width: '100%',
+    width: 'auto',
     height: '20px',
     fontSize: '10px !important',
     padding: '3px 5px !important',
     whiteSpace: 'nowrap',
-    position: 'absolute',
-    right: '18px',
+    // In normal flow (not absolute) so it sits beside the text and the select
+    // grows only when the content needs the room, instead of overlapping it.
+    position: 'static',
+    flexShrink: 0,
+    marginLeft: '8px',
+    marginRight: 0,
   },
   autoWidthSelect: {
     width: 'auto',
     display: 'inline-flex',
     position: 'relative',
     minWidth: '80px',
+    // Reserve room on the right for the dropdown arrow (absolutely positioned
+    // by MUI) so the in-flow button never sits under it.
+    paddingRight: '36px !important',
+    '& .MuiSelect-icon': {
+      right: '8px',
+    },
+    '& .MuiSelect-select': {
+      minWidth: 'max-content',
+    },
   },
   multipleSelectInput: {
     fontSize: '14px !important',
     fontWeight: '600 !important',
-    padding: '8px 50px 8px 8px !important',
+    padding: '8px 8px 8px 8px !important',
     textAlign: 'left',
 
     '@media (max-width: 400px)': {
       fontSize: '10px !important',
-      padding: '8px 40px 8px 8px !important',
+      padding: '8px 8px 8px 8px !important',
     },
   },
   menuPaper: {
