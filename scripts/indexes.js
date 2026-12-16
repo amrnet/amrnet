@@ -7,6 +7,55 @@
 // differently named index first and recreates it under the name the app expects,
 // which makes the run idempotent and safe to repeat.
 
+// The argument parsing and host check below live here, rather than in
+// create-indexes.js, only so the tests can reach them: importing
+// create-indexes.js pulls in config/db.js, which needs MONGODB_URI.
+
+/** What `--expect-host` was given, or null. Throws on anything unexpected. */
+export function parseArgs(argv) {
+  let expectHost = null;
+
+  for (let at = 0; at < argv.length; at += 1) {
+    const arg = argv[at];
+    const [flag, inlineValue] = arg.startsWith('--expect-host=') ? arg.split(/=(.*)/s) : [arg, undefined];
+
+    if (flag !== '--expect-host') {
+      throw new Error(`unknown argument: ${arg}\nusage: yarn db:indexes [--expect-host <hostname>]`);
+    }
+
+    expectHost = inlineValue === undefined ? argv[(at += 1)] : inlineValue;
+    if (!expectHost) throw new Error('--expect-host needs a hostname, e.g. --expect-host amrnet-db-1');
+  }
+
+  return { expectHost };
+}
+
+/**
+ * Whether the host `serverStatus` reports is the one that was asked for.
+ * The field is a bare hostname on a standalone and `hostname:port` elsewhere,
+ * so an expected bare hostname matches either shape.
+ */
+export const hostMatches = (actual, expected) =>
+  actual === expected || (!expected.includes(':') && String(actual).split(':')[0] === expected);
+
+/**
+ * The host the connected client is actually talking to.
+ * `serverStatus` needs more than `readWrite`, so this throws for an
+ * application user — refuse rather than run unverified.
+ */
+export async function readServerHost(client) {
+  try {
+    const status = await client.db('admin').command({ serverStatus: 1 });
+    if (!status?.host) throw new Error('serverStatus returned no host');
+    return status.host;
+  } catch (err) {
+    throw new Error(
+      `could not read serverStatus to check the host (${err.codeName ?? err.message}). ` +
+        'This needs a user with clusterMonitor, such as amrnet_admin; readWrite is not enough.',
+    );
+  }
+}
+
 /** Collections to optimize. */
 export const TARGETS = [
   { db: 'kpneumo', collection: 'amrnetdb_kpneumo' },

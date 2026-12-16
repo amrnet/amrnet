@@ -16,19 +16,48 @@
 // A collection that fails no longer aborts the rest of the run; failures are
 // summarised at the end and set a non-zero exit code.
 //
+// Pass --expect-host to refuse to touch anything unless the server is the one
+// you meant. Worth it when MONGODB_URI points down an SSH tunnel, where a
+// tunnel bound to the wrong address reaches a local mongod instead:
+//
+//   yarn db:indexes --expect-host amrnet-db-1
+//
+// The check reads serverStatus, which needs more than readWrite, and nothing
+// is created if the host cannot be read. Without the flag there is no check.
+//
 // The target collections and the set of indexes live in scripts/indexes.js.
 import { MongoClient } from 'mongodb';
 import { pathToFileURL } from 'url';
 import { getMongoConfig } from '../config/db.js';
-import { createIndexes } from './indexes.js';
+import { createIndexes, hostMatches, parseArgs, readServerHost } from './indexes.js';
 
-async function main() {
+async function main(argv = process.argv.slice(2)) {
+  let expectHost;
+  try {
+    ({ expectHost } = parseArgs(argv));
+  } catch (err) {
+    console.error(`❌ ${err.message}`);
+    process.exitCode = 1;
+    return;
+  }
+
   const { uri, options } = getMongoConfig();
   const client = new MongoClient(uri, options);
   let failures = [];
 
   try {
     await client.connect();
+
+    if (expectHost) {
+      const host = await readServerHost(client);
+      if (!hostMatches(host, expectHost)) {
+        console.error(`❌ Refusing to run: connected to '${host}', expected '${expectHost}'. Nothing was changed.`);
+        process.exitCode = 1;
+        return;
+      }
+      console.log(`Host is ${host}, as expected.`);
+    }
+
     failures = await createIndexes(client);
   } catch (err) {
     console.error('❌ Failed to create indexes:', err.message);

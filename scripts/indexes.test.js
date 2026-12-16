@@ -6,6 +6,9 @@ import {
   TARGETS,
   createIndexes,
   ensureIndexes,
+  hostMatches,
+  parseArgs,
+  readServerHost,
   renamedIndexes,
   sameKey,
 } from './indexes.js';
@@ -127,7 +130,10 @@ describe('ensureIndexes', () => {
 
     const result = await ensureIndexes(coll, DASHBOARD_INDEXES);
 
-    assert.deepEqual(result.created, DASHBOARD_INDEXES.map(spec => spec.name));
+    assert.deepEqual(
+      result.created,
+      DASHBOARD_INDEXES.map(spec => spec.name),
+    );
     assert.deepEqual(coll.dropped, []);
   });
 
@@ -178,9 +184,7 @@ describe('createIndexes', () => {
     Object.fromEntries(
       TARGETS.map(({ db, collection }) => [
         `${db}.${collection}`,
-        db === 'ngono'
-          ? dashboardWithLegacyNames()
-          : new FakeCollection([{ name: '_id_', key: { _id: 1 } }]),
+        db === 'ngono' ? dashboardWithLegacyNames() : new FakeCollection([{ name: '_id_', key: { _id: 1 } }]),
       ]),
     );
 
@@ -215,5 +219,76 @@ describe('createIndexes', () => {
 
     assert.deepEqual(LOOKUP_INDEXES, [{ name: 'name_1_lookup', key: { NAME: 1 } }]);
     assert.deepEqual(collections['sentericaints.amrnetdb_ints'].names, ['_id_', 'name_1_lookup']);
+  });
+});
+
+describe('parseArgs', () => {
+  it('defaults to no host check', () => {
+    assert.deepEqual(parseArgs([]), { expectHost: null });
+  });
+
+  it('reads --expect-host in both spellings', () => {
+    assert.deepEqual(parseArgs(['--expect-host', 'amrnet-db-1']), { expectHost: 'amrnet-db-1' });
+    assert.deepEqual(parseArgs(['--expect-host=amrnet-db-1']), { expectHost: 'amrnet-db-1' });
+  });
+
+  it('rejects a missing hostname rather than skipping the check', () => {
+    assert.throws(() => parseArgs(['--expect-host']), /needs a hostname/);
+    assert.throws(() => parseArgs(['--expect-host=']), /needs a hostname/);
+  });
+
+  it('rejects an argument it does not know, so a typo cannot disable the check', () => {
+    assert.throws(() => parseArgs(['--expect_host', 'amrnet-db-1']), /unknown argument: --expect_host/);
+    assert.throws(() => parseArgs(['--dry-run']), /unknown argument: --dry-run/);
+  });
+});
+
+describe('hostMatches', () => {
+  it('matches what serverStatus reports on a standalone', () => {
+    assert.equal(hostMatches('amrnet-db-1', 'amrnet-db-1'), true);
+  });
+
+  it('matches a bare expected hostname against host:port', () => {
+    assert.equal(hostMatches('amrnet-db-1:27017', 'amrnet-db-1'), true);
+  });
+
+  it('honours a port when one was asked for', () => {
+    assert.equal(hostMatches('amrnet-db-1:27017', 'amrnet-db-1:27017'), true);
+    assert.equal(hostMatches('amrnet-db-1', 'amrnet-db-1:27017'), false);
+    assert.equal(hostMatches('amrnet-db-1:27018', 'amrnet-db-1:27017'), false);
+  });
+
+  it('does not match a different host, including a prefix of it', () => {
+    // The tunnel reaching a local mongod instead is the case this guards.
+    assert.equal(hostMatches('MAC-G561JX7714', 'amrnet-db-1'), false);
+    assert.equal(hostMatches('amrnet-db-10', 'amrnet-db-1'), false);
+  });
+});
+
+describe('readServerHost', () => {
+  const clientRunning = command => ({ db: () => ({ command }) });
+
+  it('returns the host serverStatus reports', async () => {
+    const host = await readServerHost(clientRunning(async () => ({ host: 'amrnet-db-1', ok: 1 })));
+
+    assert.equal(host, 'amrnet-db-1');
+  });
+
+  it('refuses when the user may not read serverStatus', async () => {
+    const unauthorized = Object.assign(new Error('not authorized on admin'), { codeName: 'Unauthorized' });
+
+    await assert.rejects(
+      () =>
+        readServerHost(
+          clientRunning(async () => {
+            throw unauthorized;
+          }),
+        ),
+      /could not read serverStatus.*Unauthorized.*clusterMonitor/s,
+    );
+  });
+
+  it('refuses when serverStatus answers without a host', async () => {
+    await assert.rejects(() => readServerHost(clientRunning(async () => ({ ok: 1 }))), /could not read serverStatus/);
   });
 });

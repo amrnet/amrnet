@@ -204,21 +204,28 @@ under the expected name with the same key and query plans do not change. It is
 safe to run twice, and a collection that fails no longer aborts the rest — the
 failures are listed at the end and set a non-zero exit code.
 
-Run it with the **admin** credential. Take `admin_pass` from
-`~/.mongo-credentials` on the database node.
-
-Check the tunnel reaches the node you meant before running anything through
-it — `db.serverStatus().host` should say `amrnet-db-1`. `config/db.js` forces
+You are pointing the script down an SSH tunnel, and `config/db.js` forces
 IPv4, so a tunnel that binds only `::1` will silently reach a local mongod
-instead. Nothing in the script itself checks which host it is pointed at.
+instead of the node you meant. Pass `--expect-host`: the script then reads
+`serverStatus` first and refuses to touch anything unless the server really is
+that host. Without the flag there is no check.
+
+Run it with the **admin** credential. The indexing itself only needs
+`readWrite` on the target databases, but `serverStatus` needs `clusterMonitor`,
+so `--expect-host` fails for `amrnet_app` — and it fails closed, creating
+nothing. Take `admin_pass` from `~/.mongo-credentials` on the database node.
 
 ```
 ssh -f -N -L 127.0.0.1:27117:127.0.0.1:27017 amrnet-db-1
 ADMIN_URI="mongodb://amrnet_admin:<admin_pass>@127.0.0.1:27117/?authSource=admin&directConnection=true"
 
-mongosh "$ADMIN_URI" --eval 'db.serverStatus().host'
-MONGODB_URI="$ADMIN_URI" yarn db:indexes
+MONGODB_URI="$ADMIN_URI" yarn db:indexes --expect-host amrnet-db-1
 ```
+
+`serverStatus` reports `host:port` here, and a bare expected hostname matches
+either shape, so `--expect-host amrnet-db-1` is enough. A run through a tunnel
+that landed somewhere else stops with
+`Refusing to run: connected to '<host>', expected 'amrnet-db-1'`.
 
 Earlier revisions needed a separate `align-index-names.js` pass here, because
 the script aborted on the first legacy name instead of reconciling it. That
