@@ -195,38 +195,32 @@ from production is a separate, deliberate step.
 behind what the current code expects — only `kpneumo` carries the full set.
 Run the repo's own script rather than creating them by hand.
 
-`yarn db:indexes` will not run against a restored copy as it stands. Several
-of production's indexes hold a key the script wants but carry an older name
-(`COUNTRY_ONLY_1`, `DATE_1`, `dashboard view_1_DATE_1`), and MongoDB refuses
-`createIndex` on a key that already has an index under a different name. The
-script aborts on the first one. It would fail the same way against production
-itself.
+Several of production's indexes hold a key the script wants but carry an older
+name (`COUNTRY_ONLY_1`, `DATE_1`, `dashboard view_1_DATE_1`), and MongoDB
+refuses `createIndex` on a key that already has an index under a different
+name. `yarn db:indexes` reconciles that itself: it drops an index only when
+the key matches one it is about to recreate, so the index comes straight back
+under the expected name with the same key and query plans do not change. It is
+safe to run twice, and a collection that fails no longer aborts the rest — the
+failures are listed at the end and set a non-zero exit code.
 
-`align-index-names.js` clears that. It drops an index only when the key
-matches one the script will recreate exactly, so the index comes straight
-back under the expected name with the same key and query plans do not change.
+Run it with the **admin** credential. Take `admin_pass` from
+`~/.mongo-credentials` on the database node.
 
-These need the **admin** credential: the safety check calls `serverStatus`, and
-`amrnet_app` has only `readWrite`. Take `admin_pass` from `~/.mongo-credentials`
-on the database node.
+Check the tunnel reaches the node you meant before running anything through
+it — `db.serverStatus().host` should say `amrnet-db-1`. `config/db.js` forces
+IPv4, so a tunnel that binds only `::1` will silently reach a local mongod
+instead. Nothing in the script itself checks which host it is pointed at.
 
 ```
 ssh -f -N -L 127.0.0.1:27117:127.0.0.1:27017 amrnet-db-1
 ADMIN_URI="mongodb://amrnet_admin:<admin_pass>@127.0.0.1:27117/?authSource=admin&directConnection=true"
 
-# list without changing anything
-mongosh "$ADMIN_URI" --eval 'const APPLY = false' --file infra/nectar/align-index-names.js
-
-# then drop, then recreate under the expected names
-mongosh "$ADMIN_URI" --file infra/nectar/align-index-names.js
+mongosh "$ADMIN_URI" --eval 'db.serverStatus().host'
 MONGODB_URI="$ADMIN_URI" yarn db:indexes
 ```
 
-`align-index-names.js` refuses to run unless `db.serverStatus().host` is
-`amrnet-db-1`, and its target list mirrors `scripts/create-indexes.js` — keep
-the two in step.
-
-Check the tunnel reaches the node you meant before running anything through
-it — `db.serverStatus().host` should say `amrnet-db-1`. `config/db.js` forces
-IPv4, so a tunnel that binds only `::1` will silently reach a local mongod
-instead.
+Earlier revisions needed a separate `align-index-names.js` pass here, because
+the script aborted on the first legacy name instead of reconciling it. That
+script is gone; `scripts/create-indexes.js` does the work, and the index set
+lives in `scripts/indexes.js`.

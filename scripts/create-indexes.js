@@ -9,9 +9,9 @@
 // same key already exists under a different name, and production carries
 // several such names (COUNTRY_ONLY_1, DATE_1, "dashboard view_1_DATE_1"). Those
 // are dropped and recreated under the name the app expects, with the same key,
-// so query plans do not change. A separate cleanup pass is no longer needed —
-// `infra/nectar/align-index-names.js` (branch infra/nectar-migration) did this
-// as a one-off and can be retired.
+// so query plans do not change. A separate cleanup pass is not needed; the
+// one-off `infra/nectar/align-index-names.js` that used to do this has been
+// removed.
 //
 // A collection that fails no longer aborts the rest of the run; failures are
 // summarised at the end and set a non-zero exit code.
