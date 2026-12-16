@@ -51,4 +51,4 @@ mongosh --quiet --eval '
 '
 
 step "Next"
-info "run 'yarn db:indexes' against this node before it serves traffic"
+info "run 'yarn db:indexes --expect-host $(hostname)' against this node before it serves traffic"

@@ -60,7 +60,8 @@ ssh -J amrnet-ops-1 ubuntu@10.0.0.214 # the same thing, spelled out
 ```
 
 It holds no web security group and 27017 is reachable from the private subnet
-alone, so the database is not exposed. `amrnet-ops-1` is the way in; if it is
+alone. Since `enable-mongo-auth.sh` ran, the subnet is no longer trusted by
+itself either: a client needs a credential as well. `amrnet-ops-1` is the way in; if it is
 ever rebuilt, give the replacement a floating IP before tearing the old one
 down, or there is no route to the database at all.
 
@@ -83,6 +84,48 @@ Then, per role:
 ./provision-app.sh 10.0.0.214     # on each app node, pointed at the db
 ./provision-ops.sh 10.0.0.214     # on the ops node
 ```
+
+## Authentication
+
+The database requires authentication. `enable-mongo-auth.sh` sets it up, on
+`amrnet-db-1`:
+
+```
+./enable-mongo-auth.sh
+```
+
+It creates two users, switches `authorization: enabled` on in `/etc/mongod.conf`
+and restarts mongod:
+
+| User | Roles |
+|------|-------|
+| `amrnet_admin` | `root` on `admin` |
+| `amrnet_app`   | `readWrite` on the 12 application databases |
+
+It generates the passwords itself and writes them to `~/.mongo-credentials`
+(0600) on the database node. **They are never printed**, so they cannot end up
+in a terminal log or a transcript. Move them into a password manager and delete
+the file.
+
+`provision-db.sh` deliberately leaves authentication off — the users have to
+exist before it can be switched on — and prints a warning if it is still off
+when it finishes.
+
+To put the credential on a node without it passing through a command line:
+
+```
+ssh amrnet-db-1 'sed -n "s/^app_uri:[[:space:]]*//p" ~/.mongo-credentials' \
+  | ssh amrnet-app-1 './set-mongo-uri.sh'
+ssh amrnet-app-1 'cd /opt/amrnet && pm2 restart amrnet --update-env'
+```
+
+`set-mongo-uri.sh` reads the URI from stdin, rewrites `MONGODB_URI` (and
+`MONGO_URI`, which some scripts read instead) in whichever `.env` the node has,
+and backs the old one up.
+
+`amrnet_app` has `readWrite` and nothing more, so it cannot run `serverStatus`,
+`listDatabases`, or anything else administrative. Use `amrnet_admin` for those —
+including the index work below.
 
 ## Deploying the app
 
@@ -152,35 +195,39 @@ from production is a separate, deliberate step.
 behind what the current code expects — only `kpneumo` carries the full set.
 Run the repo's own script rather than creating them by hand.
 
-`yarn db:indexes` will not run against a restored copy as it stands. Several
-of production's indexes hold a key the script wants but carry an older name
-(`COUNTRY_ONLY_1`, `DATE_1`, `dashboard view_1_DATE_1`), and MongoDB refuses
-`createIndex` on a key that already has an index under a different name. The
-script aborts on the first one. It would fail the same way against production
-itself.
+Several of production's indexes hold a key the script wants but carry an older
+name (`COUNTRY_ONLY_1`, `DATE_1`, `dashboard view_1_DATE_1`), and MongoDB
+refuses `createIndex` on a key that already has an index under a different
+name. `yarn db:indexes` reconciles that itself: it drops an index only when
+the key matches one it is about to recreate, so the index comes straight back
+under the expected name with the same key and query plans do not change. It is
+safe to run twice, and a collection that fails no longer aborts the rest — the
+failures are listed at the end and set a non-zero exit code.
 
-`align-index-names.js` clears that. It drops an index only when the key
-matches one the script will recreate exactly, so the index comes straight
-back under the expected name with the same key and query plans do not change.
+You are pointing the script down an SSH tunnel, and `config/db.js` forces
+IPv4, so a tunnel that binds only `::1` will silently reach a local mongod
+instead of the node you meant. Pass `--expect-host`: the script then reads
+`serverStatus` first and refuses to touch anything unless the server really is
+that host. Without the flag there is no check.
+
+Run it with the **admin** credential. The indexing itself only needs
+`readWrite` on the target databases, but `serverStatus` needs `clusterMonitor`,
+so `--expect-host` fails for `amrnet_app` — and it fails closed, creating
+nothing. Take `admin_pass` from `~/.mongo-credentials` on the database node.
 
 ```
 ssh -f -N -L 127.0.0.1:27117:127.0.0.1:27017 amrnet-db-1
+ADMIN_URI="mongodb://amrnet_admin:<admin_pass>@127.0.0.1:27117/?authSource=admin&directConnection=true"
 
-# list without changing anything
-mongosh "mongodb://127.0.0.1:27117/?directConnection=true" \
-  --eval 'const APPLY = false' --file infra/nectar/align-index-names.js
-
-# then drop, then recreate under the expected names
-mongosh "mongodb://127.0.0.1:27117/?directConnection=true" \
-  --file infra/nectar/align-index-names.js
-MONGODB_URI="mongodb://127.0.0.1:27117/?directConnection=true" yarn db:indexes
+MONGODB_URI="$ADMIN_URI" yarn db:indexes --expect-host amrnet-db-1
 ```
 
-`align-index-names.js` refuses to run unless `db.serverStatus().host` is
-`amrnet-db-1`, and its target list mirrors `scripts/create-indexes.js` — keep
-the two in step.
+`serverStatus` reports `host:port` here, and a bare expected hostname matches
+either shape, so `--expect-host amrnet-db-1` is enough. A run through a tunnel
+that landed somewhere else stops with
+`Refusing to run: connected to '<host>', expected 'amrnet-db-1'`.
 
-Check the tunnel reaches the node you meant before running anything through
-it — `db.serverStatus().host` should say `amrnet-db-1`. `config/db.js` forces
-IPv4, so a tunnel that binds only `::1` will silently reach a local mongod
-instead.
+Earlier revisions needed a separate `align-index-names.js` pass here, because
+the script aborted on the first legacy name instead of reconciling it. That
+script is gone; `scripts/create-indexes.js` does the work, and the index set
+lives in `scripts/indexes.js`.

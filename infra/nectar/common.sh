@@ -28,7 +28,9 @@ apt_quiet() {
 PRIVATE_CIDR="10.0.0.0/24"
 
 private_ip() {
+  # No 'head -1' on the end of the pipeline: under 'set -o pipefail' head
+  # closing the pipe can hand the upstream command a SIGPIPE and fail the whole
+  # script. awk does the filtering and the picking in one process instead.
   ip -4 -o addr show scope global |
-    awk '{print $4}' | cut -d/ -f1 |
-    grep -E '^10\.0\.0\.' | head -1
+    awk -F'[ /]+' '$4 ~ /^10\.0\.0\./ { print $4; exit }'
 }

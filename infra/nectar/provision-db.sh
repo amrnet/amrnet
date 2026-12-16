@@ -100,3 +100,15 @@ info "mongod:    $(systemctl is-active mongod)"
 info "listening: $PRIVATE_IP:27017 and 127.0.0.1:27017"
 info "dbPath:    $MOUNT"
 mongosh --quiet --eval 'db.version()' 2>/dev/null | sed 's/^/    version:   /' || true
+
+# This script deliberately leaves authorization off: the users have to be
+# created before it can be switched on. Do not stop here.
+if ! grep -qE '^\s*authorization:\s*enabled' /etc/mongod.conf; then
+  cat <<'WARN'
+
+    !! AUTHENTICATION IS NOT ON YET.
+       Anything that can reach port 27017 -- the whole 10.0.0.0/24 subnet --
+       can read and write this database. Run ./enable-mongo-auth.sh next, then
+       put the app_uri it writes into the .env on every node.
+WARN
+fi
