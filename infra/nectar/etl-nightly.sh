@@ -54,8 +54,11 @@ fi
 # fetch-hiercc needs the strain list to know which cgMLST STs to ask for, and
 # it reads that from rows.jsonl. The ETL path does not write one -- it writes
 # raw.ndjson.gz into the artifact -- so the previous run's raw file is expanded
-# for it and removed again, 770 MB being too much to keep for one enumeration.
-# That means the clustering covers everything up to the last run rather than
+# into one here. It is kept rather than deleted: 770 MB on a 30 GB disk buys a
+# rows.jsonl that scripts/check-split.js can read, which is the two-minute way
+# to see what a split would produce without an hour of downloading.
+#
+# The clustering therefore covers everything up to the last run rather than
 # tonight's handful of new strains, which is what a resumable cache does
 # anyway: tonight's new STs are fetched tomorrow.
 refresh_side_data() {
@@ -76,8 +79,7 @@ refresh_side_data() {
   fi
   printf '  %s: HierCC\n' "$database"
   gunzip -c "$previous_raw" > "$dir/rows.jsonl"
-  node scripts/fetch-hiercc.js --only "$database" >/dev/null || { rm -f "$dir/rows.jsonl"; return 1; }
-  rm -f "$dir/rows.jsonl"
+  node scripts/fetch-hiercc.js --only "$database" >/dev/null || return 1
 }
 
 stamp=$(date -u +%Y-%m-%dT%H-%M-%SZ)
