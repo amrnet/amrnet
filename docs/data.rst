@@ -95,7 +95,7 @@ Data access
 
     The public REST API at **https://api.amrnet.org** exposes the same
     curated dataset that powers the dashboard. It replaces the earlier
-    MongoDB Atlas Data API described in previous versions of this document.
+    Data API described in previous versions of this document.
 
 3.1 Get an API key
 ******************

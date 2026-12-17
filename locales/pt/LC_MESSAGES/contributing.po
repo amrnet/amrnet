@@ -233,7 +233,7 @@ msgid "**Python** 3.8+ (for data processing)"
 msgstr ""
 
 #: ../../contributing.rst:129
-msgid "**MongoDB** 6.0+ (local or Atlas)"
+msgid "**MongoDB** 6.0+ (local or AWS)"
 msgstr ""
 
 #: ../../contributing.rst:130

@@ -184,7 +184,7 @@ msgid "Deployment Issues"
 msgstr ""
 
 #: ../../troubleshooting.rst:296
-msgid "Heroku Deployment Failures"
+msgid "AWS Deployment Failures"
 msgstr ""
 
 #: ../../troubleshooting.rst:300
@@ -206,7 +206,7 @@ msgid "**Environment Variables:**"
 msgstr ""
 
 #: ../../troubleshooting.rst:322
-msgid "**Optimize for Heroku:**"
+msgid "**Optimize for AWS:**"
 msgstr ""
 
 #: ../../troubleshooting.rst:329
@@ -214,8 +214,8 @@ msgid "**Build Script Issues:**"
 msgstr ""
 
 #: ../../troubleshooting.rst:341
-msgid "MongoDB Atlas Performance"
-msgstr ""
+msgid "AWS Database Performance"
+msgstr "Rendimiento de la base de datos en AWS"
 
 #: ../../troubleshooting.rst:345
 msgid ""
@@ -229,7 +229,7 @@ msgstr ""
 
 #: ../../troubleshooting.rst:359
 msgid ""
-"1. **Region Proximity:** - Ensure Heroku and Atlas are in same region - "
+"1. **Region Proximity:** - Ensure AWS are in same region - "
 "Use ``us-east-1`` for both services"
 msgstr ""
 

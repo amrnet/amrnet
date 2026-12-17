@@ -50,7 +50,7 @@ msgstr "Carte"
 #: ../../usage.rst:21
 #: 591303c55c474da6ac998fb9c94f77ff
 msgid "Use the **Plotting options** panel on the right to **select a variable to display per-country summary data** on the world map. Prevalence data are pooled weighted estimates of proportion for the selected resistance or genotype. A country must have N≥20 samples (using the current filters) for summary data to be displayed otherwise, it will be coloured grey to indicate insufficient data are available."
-msgstr "Utilisez le panneau **Plotting options** à droite pour **sélectionner une variable pour afficher les données de résumé par pays** sur la carte du monde. Les données de prévalence sont regroupées des estimations pondérées de proportion pour la résistance sélectionnée ou le génotype. Un pays doit avoir des échantillons N<unk> 20 (en utilisant les filtres actuels) pour que les données sommaires soient affichées autrement, il sera coloré en gris pour indiquer que les données disponibles sont insuffisantes."
+msgstr "Utilisez le panneau **Plotting options** à droite pour **sélectionner une variable pour afficher les données de résumé par pays** sur la carte du monde. Les données de prévalence sont regroupées des estimations pondérées de proportion pour la résistance sélectionnée ou le génotype. Un pays doit avoir des échantillons N≥ 20 (en utilisant les filtres actuels) pour que les données sommaires soient affichées autrement, il sera coloré en gris pour indiquer que les données disponibles sont insuffisantes."
 
 #: ../../usage.rst:23
 #: 158cbd1a5874419b9e163c73976b5c7c

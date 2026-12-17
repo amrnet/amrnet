@@ -5,463 +5,524 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: AMRnet \n"
+"Project-Id-Version: AMRnet\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2025-09-01 10:38+0100\n"
 "PO-Revision-Date: 2025-09-01 09:53\n"
 "Last-Translator: AMRnet Team <amrnetdashboard@gmail.com>\n"
 "Language-Team: Portuguese\n"
+"Language: pt_PT\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
-"X-Crowdin-Project: AMRnet\n"
-"X-Crowdin-Project-ID: 825302\n"
-"X-Crowdin-Language: pt-PT\n"
 "X-Crowdin-File: contributing.pot\n"
 "X-Crowdin-File-ID: 41\n"
-"Language: pt_PT\n"
+"X-Crowdin-Language: pt-PT\n"
+"X-Crowdin-Project: AMRnet\n"
+"X-Crowdin-Project-ID: 825302\n"
 
-#: ../../contributing.rst:4
-#: 1b1e1c9f14144a36adf97ec01cbb81e0
+#: ../../contributing.rst:4 1b1e1c9f14144a36adf97ec01cbb81e0
 msgid "Contributor Guide: Issues & PRs"
 msgstr "Guia de contribuidores: problemas e PRs"
 
-#: ../../contributing.rst:7
-#: ea0b7f5547f8447293f3ec51dbd3c74b
-msgid "Thank you for your interest in improving this project. This project is open-source under the `GPL-3.0 license <https://opensource.org/licenses/GPL-3.0>`__. and welcomes contributions in the form of bug reports, feature requests, and pull requests."
-msgstr "Obrigado por seu interesse em melhorar este projeto. Este projeto é de código aberto sob a `GPL-3. licença <https://opensource.org/licenses/GPL-3.0>`__. e saúda contribuições na forma de relatórios de bugs, solicitações de funcionalidades e pull requests."
+#: ../../contributing.rst:7 ea0b7f5547f8447293f3ec51dbd3c74b
+msgid ""
+"Thank you for your interest in improving this project. This project is open-"
+"source under the `GPL-3.0 license "
+"<https://opensource.org/licenses/GPL-3.0>`__. and welcomes contributions in "
+"the form of bug reports, feature requests, and pull requests."
+msgstr ""
+"Obrigado por seu interesse em melhorar este projeto. Este projeto é de "
+"código aberto sob a `GPL-3. licença "
+"<https://opensource.org/licenses/GPL-3.0>`__. e saúda contribuições na forma"
+" de relatórios de bugs, solicitações de funcionalidades e pull requests."
 
-#: ../../contributing.rst:12
-#: ../../contributing.rst:55
-#: bc6d68a125a94963804a9ba94ec9423a
-#: 539b23d258064fa59b2f0532b8ccdd78
+#: ../../contributing.rst:12 ../../contributing.rst:55
+#: bc6d68a125a94963804a9ba94ec9423a 539b23d258064fa59b2f0532b8ccdd78
 msgid "Here is a list of important resources for contributors:"
 msgstr "Aqui está uma lista de recursos importantes para os contribuidores:"
 
-#: ../../contributing.rst:14
-#: 08959d806a784f62b3eec2459e42ba17
+#: ../../contributing.rst:14 08959d806a784f62b3eec2459e42ba17
 msgid "`Source Code <https://github.com/amrnet>`__"
 msgstr "`Código fonte <https://github.com/amrnet>`__"
 
-#: ../../contributing.rst:15
-#: ../../contributing.rst:58
-#: a3a7f2250fc848c1aed9ec5f9dc4c983
-#: 76dff673742b4d019bfb4ce2c6b25115
+#: ../../contributing.rst:15 ../../contributing.rst:58
+#: a3a7f2250fc848c1aed9ec5f9dc4c983 76dff673742b4d019bfb4ce2c6b25115
 msgid "`Documentation <https://amrnet.readthedocs.io/>`__"
 msgstr "`Documentação <https://amrnet.readthedocs.io/>`__"
 
-#: ../../contributing.rst:16
-#: ../../contributing.rst:59
-#: dc832a7ed702400c970306cf79d00793
-#: 72ed2fa886b648209a89d54b3c260977
+#: ../../contributing.rst:16 ../../contributing.rst:59
+#: dc832a7ed702400c970306cf79d00793 72ed2fa886b648209a89d54b3c260977
 msgid "`Issue Tracker <https://github.com/amrnet/amrnet/issues>`__"
 msgstr "`Rastreador de Issues <https://github.com/amrnet/amrnet/issues>`__"
 
-#: ../../contributing.rst:17
-#: ../../contributing.rst:61
-#: fc81927514c347548849208ef78ae3ba
-#: 0b92bf0af4384b349a8023c44eb67520
+#: ../../contributing.rst:17 ../../contributing.rst:61
+#: fc81927514c347548849208ef78ae3ba 0b92bf0af4384b349a8023c44eb67520
 msgid ":doc:`Code of Conduct <codeofconduct>`"
 msgstr ":doc:`Código de Conduta <codeofconduct>`"
 
-#: ../../contributing.rst:20
-#: beeaf673fcd0411a8294cc006a2cb11c
+#: ../../contributing.rst:20 beeaf673fcd0411a8294cc006a2cb11c
 msgid "How to report a bug"
 msgstr "Como relatar um bug"
 
-#: ../../contributing.rst:23
-#: a83b5ee6d5b3451c9655f3f343a9f763
-msgid "Report bugs on the `Issue Tracker <https://github.com/amrnet/amrnet/issues>`__."
-msgstr "Relate erros no `Issue Tracker <https://github.com/amrnet/amrnet/issues>`__."
+#: ../../contributing.rst:23 a83b5ee6d5b3451c9655f3f343a9f763
+msgid ""
+"Report bugs on the `Issue Tracker "
+"<https://github.com/amrnet/amrnet/issues>`__."
+msgstr ""
+"Relate erros no `Issue Tracker <https://github.com/amrnet/amrnet/issues>`__."
 
-#: ../../contributing.rst:25
-#: 03ab92bc56f94199b11347d1e97c57e6
+#: ../../contributing.rst:25 03ab92bc56f94199b11347d1e97c57e6
 msgid "When filing an issue, make sure to answer these questions:"
 msgstr "Ao arquivar um problema, certifique-se de responder estas questões:"
 
-#: ../../contributing.rst:27
-#: 4e8c7e18aaf84edc932b6067b0372ad4
+#: ../../contributing.rst:27 4e8c7e18aaf84edc932b6067b0372ad4
 msgid "Which operating system and Python version are you using?"
 msgstr "Qual sistema operacional e versão do Python você está usando?"
 
-#: ../../contributing.rst:28
-#: 26ea3604274d426b9e64c5315ea1bd79
+#: ../../contributing.rst:28 26ea3604274d426b9e64c5315ea1bd79
 msgid "Which version of this project are you using?"
 msgstr "Qual versão deste projeto você está usando?"
 
-#: ../../contributing.rst:29
-#: d6134791fdfe4249a2f320d6844df040
+#: ../../contributing.rst:29 d6134791fdfe4249a2f320d6844df040
 msgid "What did you do?"
 msgstr "O que você fez?"
 
-#: ../../contributing.rst:30
-#: a80b7b9ed99a47768e5c1b5bdc229042
+#: ../../contributing.rst:30 a80b7b9ed99a47768e5c1b5bdc229042
 msgid "What did you expect to see?"
 msgstr "O que você esperava ver?"
 
-#: ../../contributing.rst:31
-#: d1eecbd2e0d7463ba792768eec496567
+#: ../../contributing.rst:31 d1eecbd2e0d7463ba792768eec496567
 msgid "What did you see instead?"
 msgstr "O que você viu em vez disso?"
 
-#: ../../contributing.rst:33
-#: 1878294fa3434ba98a6c5c076594875b
-msgid "The best way to get your bug fixed is to provide a test case, and/or steps to reproduce the issue."
-msgstr "A melhor maneira de corrigir seu bug é fornecer um caso de teste, e/ou etapas para reproduzir o problema."
+#: ../../contributing.rst:33 1878294fa3434ba98a6c5c076594875b
+msgid ""
+"The best way to get your bug fixed is to provide a test case, and/or steps "
+"to reproduce the issue."
+msgstr ""
+"A melhor maneira de corrigir seu bug é fornecer um caso de teste, e/ou "
+"etapas para reproduzir o problema."
 
-#: ../../contributing.rst:37
-#: 101f8a9586a44bb59ab5db301df2358d
+#: ../../contributing.rst:37 101f8a9586a44bb59ab5db301df2358d
 msgid "How to request a feature"
 msgstr "Como solicitar um recurso"
 
-#: ../../contributing.rst:40
-#: a508c4d6deb2444da6d2f32680fb2ac4
-msgid "Features that improve ``AMRnet`` can be suggested on the `Issue Tracker <https://github.com/amrnet/amrnet/issues>`__. It's a good idea to first submit the proposal as a feature request prior to submitting a pull request as this allows for the best coordination of efforts by preventing the duplication of work, and allows for feedback on your ideas."
-msgstr "Recursos que melhoram o ``AMRnet`` podem ser sugeridos no `Issue Tracker <https://github.com/amrnet/amrnet/issues>`__. É uma boa ideia primeiro enviar a proposta como um pedido de recurso antes de enviar um pull request, pois isso permite a melhor coordenação de esforços, evitando a duplicação de trabalho. e permite comentários sobre suas ideias."
+#: ../../contributing.rst:40 a508c4d6deb2444da6d2f32680fb2ac4
+msgid ""
+"Features that improve ``AMRnet`` can be suggested on the `Issue Tracker "
+"<https://github.com/amrnet/amrnet/issues>`__. It's a good idea to first "
+"submit the proposal as a feature request prior to submitting a pull request "
+"as this allows for the best coordination of efforts by preventing the "
+"duplication of work, and allows for feedback on your ideas."
+msgstr ""
+"Recursos que melhoram o ``AMRnet`` podem ser sugeridos no `Issue Tracker "
+"<https://github.com/amrnet/amrnet/issues>`__. É uma boa ideia primeiro "
+"enviar a proposta como um pedido de recurso antes de enviar um pull request,"
+" pois isso permite a melhor coordenação de esforços, evitando a duplicação "
+"de trabalho. e permite comentários sobre suas ideias."
 
-#: ../../contributing.rst:47
-#: 39b999db0fdf41c89423419c0a455a7f
+#: ../../contributing.rst:47 39b999db0fdf41c89423419c0a455a7f
 msgid "Contributor Guide: Research & Development"
 msgstr "Guia de Contribuição: Pesquisa e Desenvolvimento"
 
-#: ../../contributing.rst:50
-#: 68e26a8474f643f7a2f17183fa4addab
-msgid "Thank you for your interest in contributing to AMRnet! 🎉 We welcome contributions from researchers, developers, and public health professionals worldwide. This project is open-source under the `GPL-3.0 license <https://opensource.org/licenses/GPL-3.0>`__ and welcomes contributions in the form of bug reports, feature requests, and pull requests."
-msgstr "Obrigado pelo seu interesse em contribuir para AMRnet! 🎉 Saudamos as contribuições de pesquisadores, desenvolvedores e profissionais de saúde pública em todo o mundo. Este projeto tem código aberto sob a licença `GPL-3.0 <https://opensource.org/licenses/GPL-3.0>`__ e saúda as contribuições na forma de relatórios de bugs, solicitações de recursos e pull requests."
+#: ../../contributing.rst:50 68e26a8474f643f7a2f17183fa4addab
+msgid ""
+"Thank you for your interest in contributing to AMRnet! 🎉 We welcome "
+"contributions from researchers, developers, and public health professionals "
+"worldwide. This project is open-source under the `GPL-3.0 license "
+"<https://opensource.org/licenses/GPL-3.0>`__ and welcomes contributions in "
+"the form of bug reports, feature requests, and pull requests."
+msgstr ""
+"Obrigado pelo seu interesse em contribuir para AMRnet! 🎉 Saudamos as "
+"contribuições de pesquisadores, desenvolvedores e profissionais de saúde "
+"pública em todo o mundo. Este projeto tem código aberto sob a licença "
+"`GPL-3.0 <https://opensource.org/licenses/GPL-3.0>`__ e saúda as "
+"contribuições na forma de relatórios de bugs, solicitações de recursos e "
+"pull requests."
 
-#: ../../contributing.rst:57
-#: ce0df53d60fa4dc1991f69e6a96970b8
+#: ../../contributing.rst:57 ce0df53d60fa4dc1991f69e6a96970b8
 msgid "`Source Code <https://github.com/amrnet/amrnet>`__"
 msgstr "`Código fonte <https://github.com/amrnet/amrnet>`__"
 
-#: ../../contributing.rst:60
-#: ea79f1249fe04feeadb5ab123c211ba9
+#: ../../contributing.rst:60 ea79f1249fe04feeadb5ab123c211ba9
 msgid "`Discussions <https://github.com/amrnet/amrnet/discussions>`__"
 msgstr "`Discussões <https://github.com/amrnet/amrnet/discussions>`__"
 
-#: ../../contributing.rst:64
-#: 03fdc779205640969551cadd161eaa95
+#: ../../contributing.rst:64 03fdc779205640969551cadd161eaa95
 msgid "Quick Start"
 msgstr "Início rápido"
 
-#: ../../contributing.rst:67
-#: 11a88035054846cc8aa7862825c99231
-msgid "Ready to contribute? Here's how to set up AMRnet for local development:"
-msgstr "Pronto para contribuir? Veja como configurar AMRnet para o desenvolvimento local:"
+#: ../../contributing.rst:67 11a88035054846cc8aa7862825c99231
+msgid ""
+"Ready to contribute? Here's how to set up AMRnet for local development:"
+msgstr ""
+"Pronto para contribuir? Veja como configurar AMRnet para o desenvolvimento "
+"local:"
 
-#: ../../contributing.rst:69
-#: ce36a5890aa44b549b30f7249226640b
+#: ../../contributing.rst:69 ce36a5890aa44b549b30f7249226640b
 msgid "**Fork** the repository on GitHub"
 msgstr "**Bifurque** o repositório no GitHub"
 
-#: ../../contributing.rst:70
-#: 94520bc8ba664d38a3433785130d79e1
+#: ../../contributing.rst:70 94520bc8ba664d38a3433785130d79e1
 msgid "**Clone** your fork locally"
 msgstr "**Clonar** o seu fork localmente"
 
-#: ../../contributing.rst:71
-#: 00a8bca2c9be4613bbe32996cc9ffdef
+#: ../../contributing.rst:71 00a8bca2c9be4613bbe32996cc9ffdef
 msgid "**Create** a feature branch for your changes"
 msgstr "**Crie** uma branch de função para suas alterações"
 
-#: ../../contributing.rst:72
-#: 029f00b7047e40608cebe93727787ad6
+#: ../../contributing.rst:72 029f00b7047e40608cebe93727787ad6
 msgid "**Make** your changes and test them"
 msgstr "**Faça** suas alterações e teste-as"
 
-#: ../../contributing.rst:73
-#: 98800c7883094cfe8faf89b0b225d558
+#: ../../contributing.rst:73 98800c7883094cfe8faf89b0b225d558
 msgid "**Submit** a pull request"
 msgstr "**Enviar** um pull request"
 
-#: ../../contributing.rst:76
-#: 5599a97567134e75ab8e40d4a3785759
+#: ../../contributing.rst:76 5599a97567134e75ab8e40d4a3785759
 msgid "Types of Contributions"
 msgstr "Tipos de contribuições"
 
-#: ../../contributing.rst:79
-#: 7d7091ab437444aab6aec6b1eb9246a3
+#: ../../contributing.rst:79 7d7091ab437444aab6aec6b1eb9246a3
 msgid "Bug Reports"
 msgstr "Relatórios de erros"
 
-#: ../../contributing.rst:82
-#: 9b7899d0129543fa98953d3e32498aac
-msgid "Help us improve by reporting bugs using our `Issue Tracker <https://github.com/amrnet/amrnet/issues>`__."
-msgstr "Ajude-nos a melhorar relatando erros usando nosso `Issue Tracker <https://github.com/amrnet/amrnet/issues>`__."
+#: ../../contributing.rst:82 9b7899d0129543fa98953d3e32498aac
+msgid ""
+"Help us improve by reporting bugs using our `Issue Tracker "
+"<https://github.com/amrnet/amrnet/issues>`__."
+msgstr ""
+"Ajude-nos a melhorar relatando erros usando nosso `Issue Tracker "
+"<https://github.com/amrnet/amrnet/issues>`__."
 
-#: ../../contributing.rst:84
-#: cefab1748b18429082b765b0c740a42e
-msgid "**Before reporting a bug:** - Search existing issues to avoid duplicates - Test with the latest version - Check if the issue occurs in different browsers"
-msgstr "**Antes de relatar um bug:** - Procure issues existentes para evitar duplicados - Teste com a versão mais recente - Verifique se o problema ocorre em navegadores diferentes"
+#: ../../contributing.rst:84 cefab1748b18429082b765b0c740a42e
+msgid ""
+"**Before reporting a bug:** - Search existing issues to avoid duplicates - "
+"Test with the latest version - Check if the issue occurs in different "
+"browsers"
+msgstr ""
+"**Antes de relatar um bug:** - Procure issues existentes para evitar "
+"duplicados - Teste com a versão mais recente - Verifique se o problema "
+"ocorre em navegadores diferentes"
 
-#: ../../contributing.rst:89
-#: f72e457349ed4247a00dfcf0578c5e3e
-msgid "**When filing a bug report, please include:** - Which operating system and browser you're using - Which version of AMRnet you're using - Steps to reproduce the issue - What you expected to happen - What actually happened - Screenshots if applicable"
-msgstr "**Ao exibir um relatório de bug, por favor, inclua:** - Qual sistema operacional e navegador você está utilizando - Qual versão da AMRnet você está utilizando - Passos para reproduzir o problema - o que você esperava que acontecesse - O que realmente aconteceu - Screenshots se aplicável"
+#: ../../contributing.rst:89 f72e457349ed4247a00dfcf0578c5e3e
+msgid ""
+"**When filing a bug report, please include:** - Which operating system and "
+"browser you're using - Which version of AMRnet you're using - Steps to "
+"reproduce the issue - What you expected to happen - What actually happened -"
+" Screenshots if applicable"
+msgstr ""
+"**Ao exibir um relatório de bug, por favor, inclua:** - Qual sistema "
+"operacional e navegador você está utilizando - Qual versão da AMRnet você "
+"está utilizando - Passos para reproduzir o problema - o que você esperava "
+"que acontecesse - O que realmente aconteceu - Screenshots se aplicável"
 
-#: ../../contributing.rst:98
-#: 014d6b248e584211a00e21578bf594a2
+#: ../../contributing.rst:98 014d6b248e584211a00e21578bf594a2
 msgid "Feature Requests"
 msgstr "Solicitações de recursos"
 
-#: ../../contributing.rst:101
-#: 4dbd3f0ead504550a1e050cc516e54f4
-msgid "We welcome feature suggestions that improve AMRnet's functionality for AMR surveillance."
-msgstr "Congratulamo-nos com sugestões de recursos que melhoram a funcionalidade do AMRnet na supervisão AMR."
+#: ../../contributing.rst:101 4dbd3f0ead504550a1e050cc516e54f4
+msgid ""
+"We welcome feature suggestions that improve AMRnet's functionality for AMR "
+"surveillance."
+msgstr ""
+"Congratulamo-nos com sugestões de recursos que melhoram a funcionalidade do "
+"AMRnet na supervisão AMR."
 
-#: ../../contributing.rst:103
-#: 586330b6b95940ab851c5596305e1087
-msgid "**Good feature requests include:** - Clear description of the problem being solved - Specific use cases from public health or research perspectives - Consideration of different user types (researchers, policymakers, etc.)"
-msgstr "**Os bons pedidos de funcionalidades incluem:** - Descrição clara do problema que está sendo resolvido - casos específicos de uso da saúde pública ou perspectivas de pesquisa - consideração de diferentes tipos de usuário (pesquisadores, decisores políticos, etc.)"
+#: ../../contributing.rst:103 586330b6b95940ab851c5596305e1087
+msgid ""
+"**Good feature requests include:** - Clear description of the problem being "
+"solved - Specific use cases from public health or research perspectives - "
+"Consideration of different user types (researchers, policymakers, etc.)"
+msgstr ""
+"**Os bons pedidos de funcionalidades incluem:** - Descrição clara do "
+"problema que está sendo resolvido - casos específicos de uso da saúde "
+"pública ou perspectivas de pesquisa - consideração de diferentes tipos de "
+"usuário (pesquisadores, decisores políticos, etc.)"
 
-#: ../../contributing.rst:109
-#: fbc9fb4f21694a3a85178bc292194da1
+#: ../../contributing.rst:109 fbc9fb4f21694a3a85178bc292194da1
 msgid "Documentation Improvements"
 msgstr "Melhorias de Documentação"
 
-#: ../../contributing.rst:112
-#: c87db5eeb26744a19d56032a44ddaeda
-msgid "Documentation improvements are always welcome, including: - Fixing typos or clarifying instructions - Adding examples or use cases - Translating content to other languages - Creating tutorials or guides"
-msgstr "As melhorias de documentação são sempre bem-vindas, incluindo: - Corrigir erros de digitação ou esclarecer instruções - adicionar exemplos ou usar casos - Traduzindo conteúdo para outras línguas - Criando tutoriais ou guias"
+#: ../../contributing.rst:112 c87db5eeb26744a19d56032a44ddaeda
+msgid ""
+"Documentation improvements are always welcome, including: - Fixing typos or "
+"clarifying instructions - Adding examples or use cases - Translating content"
+" to other languages - Creating tutorials or guides"
+msgstr ""
+"As melhorias de documentação são sempre bem-vindas, incluindo: - Corrigir "
+"erros de digitação ou esclarecer instruções - adicionar exemplos ou usar "
+"casos - Traduzindo conteúdo para outras línguas - Criando tutoriais ou guias"
 
-#: ../../contributing.rst:119
-#: b6d5ee13652147b1845d640222ccdfc6
+#: ../../contributing.rst:119 b6d5ee13652147b1845d640222ccdfc6
 msgid "How to set up your development environment"
 msgstr "Como configurar seu ambiente de desenvolvimento"
 
-#: ../../contributing.rst:122
-#: ccf39685cc71409eb3b2386f9a55c781
+#: ../../contributing.rst:122 ccf39685cc71409eb3b2386f9a55c781
 msgid "Prerequisites"
 msgstr "Pré-requisitos"
 
-#: ../../contributing.rst:125
-#: d6c72dbfc53f41dcbe9e6bcb09836d6d
+#: ../../contributing.rst:125 d6c72dbfc53f41dcbe9e6bcb09836d6d
 msgid "Before you begin, ensure you have:"
 msgstr "Antes de começar, certifique-se de que:"
 
-#: ../../contributing.rst:127
-#: a3de02b9a30d46048dd166d636ef6b9a
+#: ../../contributing.rst:127 a3de02b9a30d46048dd166d636ef6b9a
 msgid "**Node.js** 18+ with npm"
 msgstr "**Node.js** mais de 18 com npm"
 
-#: ../../contributing.rst:128
-#: 58e4e7e75f9e40a284b2312402b40759
+#: ../../contributing.rst:128 58e4e7e75f9e40a284b2312402b40759
 msgid "**Python** 3.8+ (for data processing)"
 msgstr "**Python** 3.8+ (para processamento de dados)"
 
-#: ../../contributing.rst:129
-#: 2c8514ccf1c24ea58e30930d426373d9
-msgid "**MongoDB** 6.0+ (local or Atlas)"
-msgstr "**MongoDB** 6.0+ (local ou Atlas)"
+#: ../../contributing.rst:129 2c8514ccf1c24ea58e30930d426373d9
+msgid "**MongoDB** 6.0+ (local, or hosted on AWS EC2)"
+msgstr "**MongoDB** 6.0+ (local ou alojado en AWS EC2)"
 
-#: ../../contributing.rst:130
-#: 130076c7e32d4d00aaffc6ffc429d261
+#: ../../contributing.rst:130 130076c7e32d4d00aaffc6ffc429d261
 msgid "**Git** for version control"
 msgstr "**Git** para controle de versão"
 
-#: ../../contributing.rst:133
-#: 176e36386c5d492896a19682979b39d7
+#: ../../contributing.rst:133 176e36386c5d492896a19682979b39d7
 msgid "Initial Setup"
 msgstr "Configuração inicial"
 
-#: ../../contributing.rst:153
-#: a0f3d605de904ae2ab5e79f9894c61ea
-msgid "The application will be available at ``http://localhost:3000`` with the API at ``http://localhost:8080``."
-msgstr "O aplicativo estará disponível em ``http://localhost:3000`` com a API em ``http://localhost:8080``."
+#: ../../contributing.rst:153 a0f3d605de904ae2ab5e79f9894c61ea
+msgid ""
+"The application will be available at ``http://localhost:3000`` with the API "
+"at ``http://localhost:8080``."
+msgstr ""
+"O aplicativo estará disponível em ``http://localhost:3000`` com a API em "
+"``http://localhost:8080``."
 
-#: ../../contributing.rst:156
-#: 3b8b70d1f51e47899666050a53524c59
+#: ../../contributing.rst:156 3b8b70d1f51e47899666050a53524c59
 msgid "Code Quality Standards"
 msgstr "Padrões de qualidade código"
 
-#: ../../contributing.rst:159
-#: b70b7d91bfcf4f2ba2dce678e81d5df1
+#: ../../contributing.rst:159 b70b7d91bfcf4f2ba2dce678e81d5df1
 msgid "Linting and Formatting"
 msgstr "Vinculando e formatando"
 
-#: ../../contributing.rst:162
-#: 68f5d8e448ec4eb7aeaf70dddc040664
+#: ../../contributing.rst:162 68f5d8e448ec4eb7aeaf70dddc040664
 msgid "AMRnet uses ESLint and Prettier to maintain code quality:"
 msgstr "AMRnet usa ESLint e Prettier para manter a qualidade do código:"
 
-#: ../../contributing.rst:176
-#: c5ebab03536242099f142943f4dbd321
+#: ../../contributing.rst:176 c5ebab03536242099f142943f4dbd321
 msgid "Testing"
 msgstr "Testando"
 
-#: ../../contributing.rst:179
-#: af5b584eb218485e9319e7a34b527f70
+#: ../../contributing.rst:179 af5b584eb218485e9319e7a34b527f70
 msgid "Always include tests with your contributions:"
 msgstr "Sempre inclua testes com suas contribuições:"
 
-#: ../../contributing.rst:193
-#: 7112b05baf8e45fa965d5f3fa219199b
+#: ../../contributing.rst:193 7112b05baf8e45fa965d5f3fa219199b
 msgid "Git Hooks"
 msgstr "Git Hooks"
 
-#: ../../contributing.rst:196
-#: eecc601fd636413786151f4a1aa8c2f7
-msgid "Pre-commit hooks automatically run linting and formatting: - Configured via ``.editorconfig`` and ``.prettierrc.json`` - Ensures consistent code style across all contributions"
-msgstr "Os hooks de pré-commit executam automaticamente a linha e formatação: - Configurado via ``.editorconfig`` e ``.prettierrc.json`` - Garante um estilo consistente de código entre todas as contribuições"
+#: ../../contributing.rst:196 eecc601fd636413786151f4a1aa8c2f7
+msgid ""
+"Pre-commit hooks automatically run linting and formatting: - Configured via "
+"``.editorconfig`` and ``.prettierrc.json`` - Ensures consistent code style "
+"across all contributions"
+msgstr ""
+"Os hooks de pré-commit executam automaticamente a linha e formatação: - "
+"Configurado via ``.editorconfig`` e ``.prettierrc.json`` - Garante um estilo"
+" consistente de código entre todas as contribuições"
 
-#: ../../contributing.rst:201
-#: 53c4e37bc64647d5bec5994e995db6c9
+#: ../../contributing.rst:201 53c4e37bc64647d5bec5994e995db6c9
 msgid "Development Workflow"
 msgstr "Workflow de desenvolvimento"
 
-#: ../../contributing.rst:204
-#: 4d0e307f1c544b5ab3e8118bcf1bff2e
+#: ../../contributing.rst:204 4d0e307f1c544b5ab3e8118bcf1bff2e
 msgid "Branch Naming"
 msgstr "Nomeação da filial"
 
-#: ../../contributing.rst:207
-#: 7b0a00eca4fc4886b91c47bb8053aedf
-msgid "Use descriptive branch names: - ``feature/add-organism-filtering`` - ``bugfix/map-rendering-issue`` - ``docs/update-installation-guide``"
-msgstr "Use nomes de ramificações descritivas: - ``feature/add-organism-filtering`` - ``bugfix/map-rendering-issue`` - ``docs/update-installation-guide``"
+#: ../../contributing.rst:207 7b0a00eca4fc4886b91c47bb8053aedf
+msgid ""
+"Use descriptive branch names: - ``feature/add-organism-filtering`` - "
+"``bugfix/map-rendering-issue`` - ``docs/update-installation-guide``"
+msgstr ""
+"Use nomes de ramificações descritivas: - ``feature/add-organism-filtering`` "
+"- ``bugfix/map-rendering-issue`` - ``docs/update-installation-guide``"
 
-#: ../../contributing.rst:213
-#: 9227dd02be74450e84e70614812b7e88
+#: ../../contributing.rst:213 9227dd02be74450e84e70614812b7e88
 msgid "Commit Messages"
 msgstr "Submeter Mensagens"
 
-#: ../../contributing.rst:216
-#: 9fef73ccdb234deea710519a969e4f6b
-msgid "Follow conventional commit format: - ``feat: add new organism filtering capability`` - ``fix: resolve map rendering issue on mobile`` - ``docs: update installation instructions``"
-msgstr "Seguir o formato convencional do commit : - ``feat: adicionar novo recurso de filtragem do organismo - ``fix: resolver problema na renderização do mapa no celular`` - ``docs: atualizar instruções de instalação``"
+#: ../../contributing.rst:216 9fef73ccdb234deea710519a969e4f6b
+msgid ""
+"Follow conventional commit format: - ``feat: add new organism filtering "
+"capability`` - ``fix: resolve map rendering issue on mobile`` - ``docs: "
+"update installation instructions``"
+msgstr ""
+"Seguir o formato convencional do commit : - ``feat: adicionar novo recurso "
+"de filtragem do organismo - ``fix: resolver problema na renderização do mapa"
+" no celular`` - ``docs: atualizar instruções de instalação``"
 
-#: ../../contributing.rst:222
-#: 5407ff2b074941e0b2a3a3fb10bb7296
+#: ../../contributing.rst:222 5407ff2b074941e0b2a3a3fb10bb7296
 msgid "Code Review Process"
 msgstr "Processo de Revisão do Código"
 
-#: ../../contributing.rst:225
-#: db6a41bbf99f4ea3af796776469938e7
-msgid "All contributions go through code review: 1. Create a pull request with clear description 2. Automated tests must pass 3. Code review by maintainers 4. Address feedback and update as needed 5. Merge once approved"
-msgstr "Todas as contribuições passam pela revisão de código: 1. Crie um pull request com uma descrição clara 2. Testes automatizados devem passar 3. Revisão do código pelos mantenedores 4. Feedback do endereço e atualização conforme necessário 5. Mesclar depois de aprovado"
+#: ../../contributing.rst:225 db6a41bbf99f4ea3af796776469938e7
+msgid ""
+"All contributions go through code review: 1. Create a pull request with "
+"clear description 2. Automated tests must pass 3. Code review by maintainers"
+" 4. Address feedback and update as needed 5. Merge once approved"
+msgstr ""
+"Todas as contribuições passam pela revisão de código: 1. Crie um pull "
+"request com uma descrição clara 2. Testes automatizados devem passar 3. "
+"Revisão do código pelos mantenedores 4. Feedback do endereço e atualização "
+"conforme necessário 5. Mesclar depois de aprovado"
 
-#: ../../contributing.rst:233
-#: ac9aef00200b43c78fd4aba53ecddc96
+#: ../../contributing.rst:233 ac9aef00200b43c78fd4aba53ecddc96
 msgid "Specific Contribution Areas"
 msgstr "Áreas de Contribuição Específicas"
 
-#: ../../contributing.rst:236
-#: ed3a9a2020184ee8bfabc19a3631b42d
+#: ../../contributing.rst:236 ed3a9a2020184ee8bfabc19a3631b42d
 msgid "Frontend Development"
 msgstr "Desenvolvimento de Frontend"
 
-#: ../../contributing.rst:239
-#: f3fc1012daf748638baeac44795b4b65
+#: ../../contributing.rst:239 f3fc1012daf748638baeac44795b4b65
 msgid "**Technologies:** React 18, Material-UI, Redux, Recharts"
 msgstr "**Tecnologias:** React 18, Material-UI, Redux, Recharts"
 
-#: ../../contributing.rst:241
-#: 33ac44f42f654f1ca84b9fa7bb15ce24
-msgid "**Key areas for contribution:** - New visualization components - Mobile responsiveness improvements - Accessibility enhancements - Performance optimizations"
-msgstr "**Áreas-chave para contribuição:** - Novos componentes de visualização - Melhorias de resposta móvel - Melhorias de acessibilidade - Otimizações de desempenho"
+#: ../../contributing.rst:241 33ac44f42f654f1ca84b9fa7bb15ce24
+msgid ""
+"**Key areas for contribution:** - New visualization components - Mobile "
+"responsiveness improvements - Accessibility enhancements - Performance "
+"optimizations"
+msgstr ""
+"**Áreas-chave para contribuição:** - Novos componentes de visualização - "
+"Melhorias de resposta móvel - Melhorias de acessibilidade - Otimizações de "
+"desempenho"
 
-#: ../../contributing.rst:248
-#: a5515ca908554738a920377c21402ccd
+#: ../../contributing.rst:248 a5515ca908554738a920377c21402ccd
 msgid "Backend Development"
 msgstr "Desenvolvimento de backend"
 
-#: ../../contributing.rst:251
-#: b6076804f0a54d9bbfe03a64da568e16
+#: ../../contributing.rst:251 b6076804f0a54d9bbfe03a64da568e16
 msgid "**Technologies:** Node.js, Express.js, MongoDB"
 msgstr "**Technologies:** Node.js, Express.js, MongoDB"
 
-#: ../../contributing.rst:253
-#: cebde0659fca49778732e5d84f82f57d
-msgid "**Key areas for contribution:** - API endpoint optimization - Database query improvements - Data validation and processing - Security enhancements"
-msgstr "**Áreas chave para contribuição:** - Otimização de ponto de extremidade de API - Melhorias de consulta de dados - Validação e processamento - Melhorias de segurança"
+#: ../../contributing.rst:253 cebde0659fca49778732e5d84f82f57d
+msgid ""
+"**Key areas for contribution:** - API endpoint optimization - Database query"
+" improvements - Data validation and processing - Security enhancements"
+msgstr ""
+"**Áreas chave para contribuição:** - Otimização de ponto de extremidade de "
+"API - Melhorias de consulta de dados - Validação e processamento - Melhorias"
+" de segurança"
 
-#: ../../contributing.rst:260
-#: 980375bc4ebe4fbab6e02da766212b9b
+#: ../../contributing.rst:260 980375bc4ebe4fbab6e02da766212b9b
 msgid "Data Processing"
 msgstr "Processamento de dados"
 
-#: ../../contributing.rst:263
-#: c2bdffc7e38943269a8858134474cd05
+#: ../../contributing.rst:263 c2bdffc7e38943269a8858134474cd05
 msgid "**Technologies:** Python, pandas, NumPy"
 msgstr "**Technologies:** Python, pandas, NumPy"
 
-#: ../../contributing.rst:265
-#: adbed9cc93b94bdca23566b86461141d
-msgid "**Key areas for contribution:** - New organism data parsers - Data quality validation - Statistical analysis functions - Export format support"
-msgstr "**Áreas-chave para contribuição:** - Novos analisadores de dados de organismo - Validação da qualidade dos dados - Funções de análise estatística - Suporte ao formato de exportação"
+#: ../../contributing.rst:265 adbed9cc93b94bdca23566b86461141d
+msgid ""
+"**Key areas for contribution:** - New organism data parsers - Data quality "
+"validation - Statistical analysis functions - Export format support"
+msgstr ""
+"**Áreas-chave para contribuição:** - Novos analisadores de dados de "
+"organismo - Validação da qualidade dos dados - Funções de análise "
+"estatística - Suporte ao formato de exportação"
 
-#: ../../contributing.rst:272
-#: db37b6b76e364dc2b5d859aebe04cf38
+#: ../../contributing.rst:272 db37b6b76e364dc2b5d859aebe04cf38
 msgid "Documentation"
 msgstr "Documentação"
 
-#: ../../contributing.rst:275
-#: 97a2743e1226418396fc01b799b80be0
-msgid "**Areas needing help:** - User guides and tutorials - API documentation - Developer onboarding - Multi-language translations"
-msgstr "**Áreas precisam de ajuda:** - Guias do usuário e tutoriais - Documentação da API - Integração de desenvolvedores - Traduções de várias línguas"
+#: ../../contributing.rst:275 97a2743e1226418396fc01b799b80be0
+msgid ""
+"**Areas needing help:** - User guides and tutorials - API documentation - "
+"Developer onboarding - Multi-language translations"
+msgstr ""
+"**Áreas precisam de ajuda:** - Guias do usuário e tutoriais - Documentação "
+"da API - Integração de desenvolvedores - Traduções de várias línguas"
 
-#: ../../contributing.rst:282
-#: 47a2e76da88546ffa8f10d0bcf72bd76
+#: ../../contributing.rst:282 47a2e76da88546ffa8f10d0bcf72bd76
 msgid "How to submit changes"
 msgstr "Como enviar as alterações"
 
-#: ../../contributing.rst:285
-#: 5e4bc22cf49341159497f926809ae38e
-msgid "Open a `pull request <https://github.com/amrnet/amrnet/pulls>`__ to submit changes to this project."
-msgstr "Abra o `pull request <https://github.com/amrnet/amrnet/pulls>`__ para enviar alterações a este projeto."
+#: ../../contributing.rst:285 5e4bc22cf49341159497f926809ae38e
+msgid ""
+"Open a `pull request <https://github.com/amrnet/amrnet/pulls>`__ to submit "
+"changes to this project."
+msgstr ""
+"Abra o `pull request <https://github.com/amrnet/amrnet/pulls>`__ para enviar"
+" alterações a este projeto."
 
-#: ../../contributing.rst:288
-#: a2ba086693e9458a9d01ad5cd861ec76
-msgid "**Your pull request should:** - Include a clear description of changes - Pass all automated tests - Include relevant tests for new functionality - Update documentation if needed - Follow the project's coding standards"
-msgstr "**Seu pull request deve: ** - Inclua uma descrição clara das alterações - Passe todos os testes automatizados - Inclua testes relevantes para a nova funcionalidade - Atualize a documentação, se necessário - Siga os padrões de codificação do projeto"
+#: ../../contributing.rst:288 a2ba086693e9458a9d01ad5cd861ec76
+msgid ""
+"**Your pull request should:** - Include a clear description of changes - "
+"Pass all automated tests - Include relevant tests for new functionality - "
+"Update documentation if needed - Follow the project's coding standards"
+msgstr ""
+"**Seu pull request deve:** - Incluir uma descrição clara das alterações - "
+"Passar em todos os testes automatizados - Incluir testes relevantes para as "
+"novas funcionalidades - Atualizar a documentação, se necessário - Seguir os "
+"padrões de codificação do projeto"
 
-#: ../../contributing.rst:295
-#: 9dd25019cf8d4d6792ba8cb025e8b2bf
-msgid "**Pull request template includes:** - Description of changes - Type of change (bugfix, feature, docs, etc.) - Testing checklist - Screenshots for UI changes"
-msgstr "**Modelo de pull request inclui:** - Descrição das alterações - tipo de mudança (bugfix, feature, docs, etc.) - Testing checklist - Screenshots para alterações da UI"
+#: ../../contributing.rst:295 9dd25019cf8d4d6792ba8cb025e8b2bf
+msgid ""
+"**Pull request template includes:** - Description of changes - Type of "
+"change (bugfix, feature, docs, etc.) - Testing checklist - Screenshots for "
+"UI changes"
+msgstr ""
+"**Modelo de pull request inclui:** - Descrição das alterações - tipo de "
+"mudança (bugfix, feature, docs, etc.) - Testing checklist - Screenshots para"
+" alterações da UI"
 
-#: ../../contributing.rst:302
-#: a5edebab0706467daa838031aa885098
+#: ../../contributing.rst:302 a5edebab0706467daa838031aa885098
 msgid "Community Guidelines"
 msgstr "Diretrizes da Comunidade"
 
-#: ../../contributing.rst:305
-#: d273a58d15a84d3a98c88e11954a87ea
+#: ../../contributing.rst:305 d273a58d15a84d3a98c88e11954a87ea
 msgid "Be respectful and inclusive"
 msgstr "Seja respeitoso e inclusivo"
 
-#: ../../contributing.rst:306
-#: ae7f47c779a8487b8c4f5a8f38445780
+#: ../../contributing.rst:306 ae7f47c779a8487b8c4f5a8f38445780
 msgid "Provide constructive feedback"
 msgstr "Fornecer feedback construtivo"
 
-#: ../../contributing.rst:307
-#: ccce33b2d534472a883c32c379403efd
+#: ../../contributing.rst:307 ccce33b2d534472a883c32c379403efd
 msgid "Focus on the scientific and public health mission"
 msgstr "Foco na missão de saúde científica e pública"
 
-#: ../../contributing.rst:308
-#: ddb66c3d488643ed9f0283722056a66e
+#: ../../contributing.rst:308 ddb66c3d488643ed9f0283722056a66e
 msgid "Help newcomers get started"
 msgstr "Ajude os novatos a começarem"
 
-#: ../../contributing.rst:309
-#: 52736c7436284753af8f3020f9a30720
+#: ../../contributing.rst:309 52736c7436284753af8f3020f9a30720
 msgid "Follow our :doc:`Code of Conduct <codeofconduct>`"
 msgstr "Siga nosso :doc:`Código de Conduta <codeofconduct>`"
 
-#: ../../contributing.rst:312
-#: ee5a35a7b39d4e3096189e1ca062cb88
+#: ../../contributing.rst:312 ee5a35a7b39d4e3096189e1ca062cb88
 msgid "Getting Help"
 msgstr "Obtendo ajuda"
 
-#: ../../contributing.rst:315
-#: 7b833ab327d44215b2287f9fc1d69be9
-msgid "**Need assistance?** - Check existing `Issues <https://github.com/amrnet/amrnet/issues>`__ - Join our `Discussions <https://github.com/amrnet/amrnet/discussions>`__ - Review the :doc:`Installation Guide <installation>` - Read the `Developer Guide <../tutorial/developer_guide.md>`__"
-msgstr "**Precisa de ajuda? * - Verifique os `Issues <https://github.com/amrnet/amrnet/issues>`__ - Junte-se a nosso `Discussions <https://github.com/amrnet/amrnet/discussions>`__ - Revise o `Installation Guide <installation>da :doc:` - Leia o `Developer Guide <. /tutorial/developer_guide.md>`__"
+#: ../../contributing.rst:315 7b833ab327d44215b2287f9fc1d69be9
+msgid ""
+"**Need assistance?** - Check existing `Issues "
+"<https://github.com/amrnet/amrnet/issues>`__ - Join our `Discussions "
+"<https://github.com/amrnet/amrnet/discussions>`__ - Review the "
+":doc:`Installation Guide <installation>` - Read the `Developer Guide "
+"<../tutorial/developer_guide.md>`__"
+msgstr ""
+"**Precisa de ajuda?** - Verifique os `Issues "
+"<https://github.com/amrnet/amrnet/issues>`__ existentes - Junte-se às nossas"
+" `Discussions <https://github.com/amrnet/amrnet/discussions>`__ - Consulte o"
+" :doc:`Guia de instalação <installation>` - Leia o `Guia do desenvolvedor "
+"<../tutorial/developer_guide.md>`__"
 
-#: ../../contributing.rst:321
-#: dcd551dc9fe445548d28448a9e342cb1
-msgid "**For urgent issues:** - Security vulnerabilities: See our Security Policy - Critical bugs: Use the Issue Tracker with \"urgent\" label"
-msgstr "**Para problemas urgentes:** - vulnerabilidades de segurança: Veja nossa Política de Segurança - bugs críticos: use o Rastreador de Problemas com o rótulo \"urgente\""
-
+#: ../../contributing.rst:321 dcd551dc9fe445548d28448a9e342cb1
+msgid ""
+"**For urgent issues:** - Security vulnerabilities: See our Security Policy -"
+" Critical bugs: Use the Issue Tracker with \"urgent\" label"
+msgstr ""
+"**Para problemas urgentes:** - vulnerabilidades de segurança: Veja nossa "
+"Política de Segurança - bugs críticos: use o Rastreador de Problemas com o "
+"rótulo \"urgente\""

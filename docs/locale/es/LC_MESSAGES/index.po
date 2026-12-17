@@ -1,158 +1,256 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) 2023, The AMRnet Team
 # This file is distributed under the same license as the AMRnet package.
-# FIRST AUTHOR <EMAIL@ADDRESS>, 2025.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
+#, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: AMRnet \n"
+"Project-Id-Version: AMRnet\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-09-01 10:38+0100\n"
-"PO-Revision-Date: 2025-09-01 09:53\n"
-"Last-Translator: AMRnet Team <amrnetdashboard@gmail.com>\n"
-"Language-Team: Spanish\n"
+"POT-Creation-Date: 2026-12-15 13:49+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
-"X-Crowdin-Project: AMRnet\n"
-"X-Crowdin-Project-ID: 825302\n"
-"X-Crowdin-Language: es-ES\n"
-"X-Crowdin-File: index.pot\n"
-"X-Crowdin-File-ID: 53\n"
-"Language: es_ES\n"
 
-#: ../../index.rst:53
-#:
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:55
 msgid "Dashboard overview"
 msgstr "Resumen del tablero"
 
-#: ../../index.rst:53
-#:
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:55
 msgid "Individual pathogen details"
 msgstr "Detalles del patógeno individual"
 
-#: ../../index.rst:53
-#:
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:55
 msgid "Source data & tools"
 msgstr "Herramientas y datos de origen"
 
-#: ../../index.rst:53
-#:
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:55
+msgid "Database"
+msgstr "Base de datos"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:55
 msgid "Dashboard users"
 msgstr "Usuarios del panel"
 
-#: ../../index.rst:61
-#:
-msgid "API Reference"
-msgstr "Referencia API"
-
-#: ../../index.rst:61
-#:
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:66
 msgid "Data access"
 msgstr "Acceso a datos"
 
-#: ../../index.rst:61
-#:
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:66
 msgid "API users"
 msgstr "Usuarios API"
 
-#: ../../index.rst:68
-#:
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:74
 msgid "Developer Guide"
 msgstr "Guía de Desarrollador"
 
-#: ../../index.rst:68
-#:
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:74
 msgid "Developers"
 msgstr "Desarrolladores"
 
-#: ../../index.rst:2
-#: 4aa5405816644399aea3af32e94a4361
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:82
+msgid "Ingestion engine (design)"
+msgstr "Motor de ingesta (diseño)"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:82
+msgid "Internal references (dev only)"
+msgstr "Referencias internas (solo desarrollo)"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:4
 msgid "AMRnet"
 msgstr "AMRnet"
 
-#: ../../index.rst:6
-#: d56486f55d394121b9b90d071f0ea434
-msgid "The `AMRnet dashboard <https://www.amrnet.org/>`_ aims to make high-quality, robust and reliable genome-derived AMR surveillance data accessible to a wide audience. Visualizations are geared towards showing national annual AMR prevalence estimates and trends, that can be broken down and explored in terms of underlying lineages/genotypes and resistance mechanisms. We do not generate sequence data, but we hope that by making publicly deposited data more accessible and useful, we can encourage and motivate more sequencing and data sharing."
-msgstr "El `panel de control AMRnet <https://www.amrnet.org/>`_ tiene como objetivo hacer que los datos de vigilancia de AMR derivados del genoma sean accesibles a un público amplio, robustos y fiables. Las visualizaciones están orientadas a mostrar estimaciones y tendencias de prevalencia de AMR anuales a nivel nacional, que pueden ser desglosados y explorados en términos de linajes/genotipos subyacentes y mecanismos de resistencia. No generamos datos de secuencia, pero esperamos que haciendo que los datos depositados públicamente sean más accesibles y útiles, podemos alentar y motivar más secuenciación y compartir datos."
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:8
+msgid ""
+"The `AMRnet dashboard <https://www.amrnet.org/>`_ aims to make high-quality,"
+" robust and reliable genome-derived AMR surveillance data accessible to a "
+"wide audience. Visualizations are geared towards showing national annual AMR"
+" prevalence estimates and trends, that can be broken down and explored in "
+"terms of underlying lineages/genotypes and resistance mechanisms. We do not "
+"generate sequence data, but we hope that by making publicly deposited data "
+"more accessible and useful, we can encourage and motivate more sequencing "
+"and data sharing."
+msgstr ""
+"El `panel de control AMRnet <https://www.amrnet.org/>`_ tiene como objetivo "
+"hacer que los datos de vigilancia de AMR derivados del genoma sean "
+"accesibles a un público amplio, robustos y fiables. Las visualizaciones "
+"están orientadas a mostrar estimaciones y tendencias de prevalencia de AMR "
+"anuales a nivel nacional, que pueden ser desglosados y explorados en "
+"términos de linajes/genotipos subyacentes y mecanismos de resistencia. No "
+"generamos datos de secuencia, pero esperamos que haciendo que los datos "
+"depositados públicamente sean más accesibles y útiles, podemos alentar y "
+"motivar más secuenciación y compartir datos."
 
-#: ../../index.rst:8
-#: 729c8d4b435645f198cee2cb5149997c
-msgid "We started with *Salmonella* Typhi, based on our `TyphiNET <https://www.typhi.net>`_ dashboard which uses data curated by the `Global Typhoid Genomics Consortium <http://typhoidgenomics.org>`_ (to improve data quality and identify which datasets are suitable for inclusion) and analysed in Pathogenwatch_ (to call AMR determinants and lineages from sequence data). Dashboards are now available for *Klebsiella pneumoniae*, *Neisseria gonorrhoeae*, non-typhoidal *Salmonella*, *E. coli* and *Shigella* using data sourced from the Pathogenwatch_ and `Enterobase <https://enterobase.warwick.ac.uk/>`_ platforms. In the future, we plan to add additional organisms, sourced from these and other platforms."
-msgstr "Comenzamos con *Salmonella* Tiphi, basado en nuestro `TyphiNET <https://www.typhi.net>`_ dashboard que utiliza datos curados por el `Global Typhoid Genomics Consortium <http://typhoidgenomics.org>`_ (para mejorar la calidad de los datos e identificar qué conjuntos de datos son adecuados para la inclusión) y analizado en Pathogenwatch_ (para llamar a los determinantes y linajes de la secuencia de datos). Los paneles están ahora disponibles para *Klebsiella pneumoniae*, *Neisseria gonorrhoeae*, non-typhoidal *Salmonella*, *E. coli* y *Shigella* usando los datos originados de las plataformas Pathogenwatch_ y `Enterobase <https://enterobase.warwick.ac.uk/>`_. En el futuro, tenemos previsto añadir organismos adicionales, provenientes de estas y otras plataformas."
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:10
+msgid ""
+"We started with *Salmonella* Typhi, based on our `TyphiNET "
+"<https://www.typhi.net>`_ dashboard which uses data curated by the `Global "
+"Typhoid Genomics Consortium <http://typhoidgenomics.org>`_ (to improve data "
+"quality and identify which datasets are suitable for inclusion) and analysed"
+" in Pathogenwatch_ (to call AMR determinants and lineages from sequence "
+"data). Dashboards are now available for *Klebsiella pneumoniae*, *Neisseria "
+"gonorrhoeae*, non-typhoidal *Salmonella*, *E. coli* and *Shigella* using "
+"data sourced from the Pathogenwatch_ and `Enterobase "
+"<https://enterobase.warwick.ac.uk/>`_ platforms. In the future, we plan to "
+"add additional organisms, sourced from these and other platforms."
+msgstr ""
+"Comenzamos con *Salmonella* Tiphi, basado en nuestro `TyphiNET "
+"<https://www.typhi.net>`_ dashboard que utiliza datos curados por el `Global"
+" Typhoid Genomics Consortium <http://typhoidgenomics.org>`_ (para mejorar la"
+" calidad de los datos e identificar qué conjuntos de datos son adecuados "
+"para la inclusión) y analizado en Pathogenwatch_ (para llamar a los "
+"determinantes y linajes de la secuencia de datos). Los paneles están ahora "
+"disponibles para *Klebsiella pneumoniae*, *Neisseria gonorrhoeae*, non-"
+"typhoidal *Salmonella*, *E. coli* y *Shigella* usando los datos originados "
+"de las plataformas Pathogenwatch_ y `Enterobase "
+"<https://enterobase.warwick.ac.uk/>`_. En el futuro, tenemos previsto añadir"
+" organismos adicionales, provenientes de estas y otras plataformas."
 
-#: ../../index.rst:10
-#: 122df0c6d43c440fb6ae2f3cdae42c9d
-msgid "A major barrier to using public data for surveillance is the need for careful data curation, to identify which datasets are relevant for inclusion in pooled estimates of AMR and genotype prevalence. This kind of curation can benefit a wide range of users and we plan to work with other organism communities to curate data, and to contribute to wider efforts around metadata standards. Please get in touch if you would like to work with us (`amrnetdashboard@gmail.com <amrnetdashboard@gmail.com>`_)."
-msgstr "Una barrera importante para el uso de datos públicos para la vigilancia es la necesidad de una cuidadosa curación de los datos, identificar qué conjuntos de datos son relevantes para su inclusión en estimaciones agrupadas de AMR y prevalencia genotípica. Este tipo de curación puede beneficiar a una amplia gama de usuarios y tenemos previsto trabajar con otras comunidades de organismos para curar datos, y contribuir a mayores esfuerzos en torno a los estándares de metadatas. Póngase en contacto con nosotros si desea trabajar con nosotros (`amrnetdashboard@gmail.com <amrnetdashboard@gmail.com>`_)."
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:12
+msgid ""
+"A major barrier to using public data for surveillance is the need for "
+"careful data curation, to identify which datasets are relevant for inclusion"
+" in pooled estimates of AMR and genotype prevalence. This kind of curation "
+"can benefit a wide range of users and we plan to work with other organism "
+"communities to curate data, and to contribute to wider efforts around "
+"metadata standards. Please get in touch if you would like to work with us "
+"(`amrnetdashboard@gmail.com <amrnetdashboard@gmail.com>`_)."
+msgstr ""
+"Una barrera importante para el uso de datos públicos para la vigilancia es "
+"la necesidad de una cuidadosa curación de los datos, identificar qué "
+"conjuntos de datos son relevantes para su inclusión en estimaciones "
+"agrupadas de AMR y prevalencia genotípica. Este tipo de curación puede "
+"beneficiar a una amplia gama de usuarios y tenemos previsto trabajar con "
+"otras comunidades de organismos para curar datos, y contribuir a mayores "
+"esfuerzos en torno a los estándares de metadatas. Póngase en contacto con "
+"nosotros si desea trabajar con nosotros (`amrnetdashboard@gmail.com "
+"<amrnetdashboard@gmail.com>`_)."
 
-#: ../../index.rst:13
-#: fd774187b3dd40fa9e61411068e0147c
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:15
 msgid "**Key links:**"
 msgstr "**Enlaces clave:**"
 
-#: ../../index.rst:15
-#: b42a8007337a4be3a1898fff9098d102
-msgid "The dashboard is accessible at `https://www.amrnet.org <https://www.amrnet.org/>`_."
-msgstr "El panel de control es accesible en `https://www.amrnet.org <https://www.amrnet.org/>`_."
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:17
+msgid ""
+"The dashboard is accessible at `https://www.amrnet.org "
+"<https://www.amrnet.org/>`_."
+msgstr ""
+"El panel de control es accesible en `https://www.amrnet.org "
+"<https://www.amrnet.org/>`_."
 
-#: ../../index.rst:17
-#: 440872ed896346628979bf665e0753bb
-msgid "Info about the project team (based at London School of Hygiene and Tropical Medicine), and our policy advisory group, is `here <https://www.lshtm.ac.uk/amrnet>`__."
-msgstr "Información sobre el equipo del proyecto (basado en la London School of Hygiene y Tropical Medicine), y nuestro grupo asesor de políticas, es `aquí <https://www.lshtm.ac.uk/amrnet>`__."
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:19
+msgid ""
+"Info about the project team (based at London School of Hygiene and Tropical "
+"Medicine), and our policy advisory group, is `here "
+"<https://www.lshtm.ac.uk/amrnet>`__."
+msgstr ""
+"Información sobre el equipo del proyecto (basado en la London School of "
+"Hygiene y Tropical Medicine), y nuestro grupo asesor de políticas, es `aquí "
+"<https://www.lshtm.ac.uk/amrnet>`__."
 
-#: ../../index.rst:22
-#: 4c08952842274a09919ae02913566e95
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:24
 msgid "Citation, Code and License"
 msgstr "Citación, código y licencia"
 
-#: ../../index.rst:25
-#: 2f9dfd48ad14415ea9202da006ebef42
-msgid "AMRnet is free and open source software, distributed under the terms of the :doc:`GPLv3 License <license>`."
-msgstr "AMRnet es software libre y de código abierto, distribuido bajo los términos de la licencia :doc:`GPLv3 <license>`."
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:28
+msgid ""
+"AMRnet is free and open source software, distributed under the terms of the "
+":doc:`GPLv3 License <license>`."
+msgstr ""
+"AMRnet es software libre y de código abierto, distribuido bajo los términos "
+"de la licencia :doc:`GPLv3 <license>`."
 
-#: ../../index.rst:27
-#: b0a05b2018094f75944139edc5becf96
-msgid "The dashboard code is open access and available in `GitHub <https://github.com/amrnet/amrnet>`_."
-msgstr "El código del panel es de acceso abierto y está disponible en `GitHub <https://github.com/amrnet/amrnet>`_."
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:30
+msgid ""
+"The dashboard code is open access and available in `GitHub "
+"<https://github.com/amrnet/amrnet>`_."
+msgstr ""
+"El código del panel es de acceso abierto y está disponible en `GitHub "
+"<https://github.com/amrnet/amrnet>`_."
 
-#: ../../index.rst:29
-#: e86cd8fcae3f4ea2ba910e3f655e8950
-msgid "Issues and feature requests can be posted `here <https://github.com/amrnet/amrnet/issues>`__."
-msgstr "Los problemas y las solicitudes de características pueden ser publicados `aquí <https://github.com/amrnet/amrnet/issues>`__."
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:32
+msgid ""
+"Issues and feature requests can be posted `here "
+"<https://github.com/amrnet/amrnet/issues>`__."
+msgstr ""
+"Los problemas y las solicitudes de características pueden ser publicados "
+"`aquí <https://github.com/amrnet/amrnet/issues>`__."
 
-#: ../../index.rst:31
-#: 03bb5aea4a404bea83055d31a7669e5e
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:34
 msgid "API access is described on the :doc:`/data` page."
 msgstr "El acceso a la API se describe en la página :doc:`/data`."
 
-#: ../../index.rst:33
-#: 82f49aaa1eb64b28bb53eb3f8b1ceb26
-msgid "If you want to install the AMRnet code to develop your own dashboard instances, see the :doc:`Installation Guide <installation>`."
-msgstr "Si desea instalar el código AMRnet para desarrollar sus propias instancias de dashboard, vea el :doc:`Installation Guide <installation>`."
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:36
+msgid ""
+"If you want to install the AMRnet code to develop your own dashboard "
+"instances, see the :doc:`Installation Guide <installation>`."
+msgstr ""
+"Si desea instalar el código AMRnet para desarrollar sus propias instancias "
+"de dashboard, vea el :doc:`Installation Guide <installation>`."
 
-#: ../../index.rst:35
-#: 09056d67fa444db58967a71b41015405
-msgid "If you use the AMRnet website or code, please cite **AMRnet** Cerdeira LT, Dyson ZA, Sharma V, et al. AMRnet: a data visualization platform to interactively explore pathogen variants and antimicrobial resistance. Nucleic Acids Res. Published online November 6, 2025. doi:[10.1093/nar/gkaf1101](https://doi.org/10.1093/nar/gkaf1101)"
-msgstr "Si utiliza el sitio web o código de AMRnet, por favor cite **AMRnet** Cerdeira LT, Dyson ZA, Sharma V, et al. AMRnet: a data visualization platform to interactively explore pathogen variants and antimicrobial resistance. Nucleic Acids Res. Published online November 6, 2025. doi:[10.1093/nar/gkaf1101](https://doi.org/10.1093/nar/gkaf1101)"
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:38
+msgid ""
+"If you use the AMRnet website or code, please cite **AMRnet** Cerdeira LT, "
+"Dyson ZA, Sharma V, et al. AMRnet: a data visualization platform to "
+"interactively explore pathogen variants and antimicrobial resistance. "
+"Nucleic Acids Res. Published online November 6, "
+"2025.doi:[`10.1093/nar/gkaf1101 <https://doi.org/10.1093/nar/gkaf1101>`_]. "
+"Depending on what data and visualizations you are using in AMRnet, you "
+"should also consider citing the upstream source databases and typing tools "
+"(noted in the pathogen-specific pages and :ref:`here <source>`), or "
+"individual source studies (via PubMed IDs or DOIs available in the TSV "
+"download at the bottom of each dashboard)."
+msgstr ""
+"Si utiliza el sitio web o el código de AMRnet, cite **AMRnet** Cerdeira LT, "
+"Dyson ZA, Sharma V, et al. AMRnet: a data visualization platform to "
+"interactively explore pathogen variants and antimicrobial resistance. "
+"Nucleic Acids Res. Publicado en línea el 6 de noviembre de 2025. "
+"doi:[`10.1093/nar/gkaf1101 <https://doi.org/10.1093/nar/gkaf1101>`_]. Según "
+"los datos y las visualizaciones que utilice en AMRnet, también debería "
+"considerar citar las bases de datos de origen y las herramientas de "
+"tipificación (indicadas en las páginas específicas de cada patógeno y "
+":ref:`aquí <source>`), o los estudios de origen individuales (mediante los "
+"PubMed ID o DOI disponibles en la descarga TSV al final de cada panel)."
 
-#: ../../index.rst:37
-#: 7d5e65df5da34ef1ac4a654c5b2d9c6e
-msgid "Depending on what data and visualizations you are using in AMRnet, you should also consider citing the upstream source databases and typing tools (noted in the pathogen-specific pages and :ref:`here <source>`), or individual source studies (via PubMed IDs or DOIs available in the TSV download at the bottom of each dashboard)."
-msgstr "Dependiendo de los datos y visualizaciones que esté usando en AMRnet, también debes considerar citar las bases de datos de fuentes originales y las herramientas de escritura (anotadas en las páginas específicas de patógeno y :ref:`aquí <source>`), o estudios de fuentes individuales (a través de PubMed IDs o DOI disponibles en la descarga del TSV en la parte inferior de cada panel)."
-
-#: ../../index.rst:40
-#: 63ae3e17bfe34e0883b41132c9284d75
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:43
 msgid "Disclaimer"
 msgstr "Descargo de responsabilidad"
 
-#: ../../index.rst:43
-#: f1df9e9cb5b449be8d0bab432b383489
-msgid "AMRnet is an open source research project, providing access to data and visualisations sourced from publicly accessible sequence databases and analysis platforms. The content on our service is provided for general information only. It is not intended to amount to advice on which you should rely. You must obtain professional or specialist advice before taking, or refraining from, any action on the basis of the content on our service. Although we make reasonable efforts to update the information on our service, we make no representations, warranties or guarantees, whether express or implied, that the content on our service is accurate, complete or up to date. We are not responsible for the results of reliance on any such information."
-msgstr "AMRnet es un proyecto de investigación de código abierto, que proporciona acceso a datos y visualizaciones provenientes de bases de datos de secuencia de acceso público y plataformas de análisis. El contenido de nuestro servicio se proporciona únicamente para información general. No se trata de un consejo en el que usted deba confiar. Usted debe obtener asesoramiento profesional o especializado antes de tomar o de contraer cualquier acción sobre la base del contenido de nuestro servicio. Aunque hacemos esfuerzos razonables para actualizar la información de nuestro servicio, no hacemos representaciones, Garantías o garantías, ya sean expresas o implícitas, de que el contenido de nuestro servicio sea exacto, completo o actualizado. No nos hacemos responsables de los resultados de la confianza en dicha información."
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:46
+msgid ""
+"AMRnet is an open source research project, providing access to data and "
+"visualisations sourced from publicly accessible sequence databases and "
+"analysis platforms. The content on our service is provided for general "
+"information only. It is not intended to amount to advice on which you should"
+" rely. You must obtain professional or specialist advice before taking, or "
+"refraining from, any action on the basis of the content on our service. "
+"Although we make reasonable efforts to update the information on our "
+"service, we make no representations, warranties or guarantees, whether "
+"express or implied, that the content on our service is accurate, complete or"
+" up to date. We are not responsible for the results of reliance on any such "
+"information."
+msgstr ""
+"AMRnet es un proyecto de investigación de código abierto, que proporciona "
+"acceso a datos y visualizaciones provenientes de bases de datos de secuencia"
+" de acceso público y plataformas de análisis. El contenido de nuestro "
+"servicio se proporciona únicamente para información general. No se trata de "
+"un consejo en el que usted deba confiar. Usted debe obtener asesoramiento "
+"profesional o especializado antes de tomar o de contraer cualquier acción "
+"sobre la base del contenido de nuestro servicio. Aunque hacemos esfuerzos "
+"razonables para actualizar la información de nuestro servicio, no hacemos "
+"representaciones, Garantías o garantías, ya sean expresas o implícitas, de "
+"que el contenido de nuestro servicio sea exacto, completo o actualizado. No "
+"nos hacemos responsables de los resultados de la confianza en dicha "
+"información."
 
-#: ../../index.rst:45
-#: 2fa31882b3264175926b1e3a6cf64886
-msgid "Refer to the :doc:`License <license>` for clarification of the conditions of use."
-msgstr "Consulte la :doc:`Licencia <license>` para aclarar las condiciones de uso."
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/index.rst:48
+msgid ""
+"Refer to the :doc:`License <license>` for clarification of the conditions of"
+" use."
+msgstr ""
+"Consulte la :doc:`Licencia <license>` para aclarar las condiciones de uso."

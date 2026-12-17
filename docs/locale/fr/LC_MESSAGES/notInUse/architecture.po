@@ -48,7 +48,7 @@ msgstr ""
 #: ../../notInUse/architecture.rst:12 5a47c8e0cea149f782d841e0651780d4
 msgid ""
 "**Data Lake & Processing** - Harmonization and quality control in MongoDB"
-" Atlas"
+" AWS"
 msgstr ""
 
 #: ../../notInUse/architecture.rst:13 e9cd80fad5e94c33a5b8e4d0b375253a
@@ -229,7 +229,7 @@ msgid "Database Layer"
 msgstr ""
 
 #: ../../notInUse/architecture.rst:110 e1803c618ba0477a8a247a1d9df1898e
-msgid "**MongoDB Atlas**"
+msgid "**AWS**"
 msgstr ""
 
 #: ../../notInUse/architecture.rst:111 4dc21365636e44a7af0fd7a1be4d06bc
@@ -265,7 +265,7 @@ msgid "Infrastructure Layer"
 msgstr ""
 
 #: ../../notInUse/architecture.rst:125 434b49397eaf45ccb9204f20236feb7e
-msgid "**Heroku Platform**"
+msgid "**AWS Platform**"
 msgstr ""
 
 #: ../../notInUse/architecture.rst:126 1bcfa4a76bf64341b42992e9b434964a

@@ -1,0 +1,242 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) 2023, The AMRnet Team
+# This file is distributed under the same license as the AMRnet package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: AMRnet\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-15 13:49+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:2
+msgid "*Streptococcus pneumoniae*"
+msgstr "*Streptococcus pneumoniae*"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:6
+msgid ""
+"*Streptococcus pneumoniae* (pneumococcus) is a leading cause of community-"
+"acquired pneumonia, meningitis, otitis media, and invasive pneumococcal "
+"disease (IPD), with the highest burden in young children and older adults. "
+"Pneumococcal conjugate vaccines (PCV7, PCV10, PCV13, PCV15, PCV20) have "
+"reshaped the global serotype landscape, driving declines in vaccine-type "
+"disease while enabling replacement by non-vaccine serotypes. Resistance to "
+"penicillin, macrolides, tetracyclines, and trimethoprim–sulfamethoxazole "
+"remains common, and multidrug-resistant lineages are monitored closely."
+msgstr ""
+"*Streptococcus pneumoniae* (pneumocoque) est l’une des principales causes de"
+" pneumonie communautaire, de méningite, d’otite moyenne et de maladie "
+"pneumococcique invasive (MPI), avec la charge la plus élevée chez les jeunes"
+" enfants et les personnes âgées. Les vaccins antipneumococciques conjugués "
+"(PCV7, PCV10, PCV13, PCV15, PCV20) ont remodelé le paysage mondial des "
+"sérotypes, entraînant une baisse des maladies dues aux sérotypes vaccinaux "
+"tout en permettant leur remplacement par des sérotypes non vaccinaux. La "
+"résistance à la pénicilline, aux macrolides, aux tétracyclines et au "
+"triméthoprime–sulfaméthoxazole reste fréquente, et les lignées "
+"multirésistantes sont étroitement surveillées."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:8
+msgid ""
+"The AMRnet *S. pneumoniae* view summarises genomic surveillance of serotype "
+"distribution, Global Pneumococcal Sequence Cluster (GPSC) lineages, and AMR "
+"determinants across geography and time."
+msgstr ""
+"La vue *S. pneumoniae* d’AMRnet résume la surveillance génomique de la "
+"distribution des sérotypes, des lignées Global Pneumococcal Sequence Cluster"
+" (GPSC) et des déterminants AMR selon la géographie et le temps."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:12
+msgid ""
+"The *S. pneumoniae* module is in preparation. This page will be expanded "
+"with variable definitions, vaccine-coverage annotations, and the full list "
+"of source studies once the first data release is available."
+msgstr ""
+"Le module *S. pneumoniae* est en préparation. Cette page sera complétée par "
+"les définitions des variables, les annotations de couverture vaccinale et la"
+" liste complète des études sources dès que la première publication de "
+"données sera disponible."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:15
+msgid "Variable definitions"
+msgstr "Définitions des variables"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:19
+msgid ""
+"**Serotype**: capsular polysaccharide type predicted *in silico* (e.g., by "
+"`seroBA <https://github.com/sanger-pathogens/seroBA>`_ or `PneumoCaT "
+"<https://github.com/phe-bioinformatics/PneumoCaT>`_), following the standard"
+" nomenclature of >100 known serotypes."
+msgstr ""
+"**Sérotype** : type de polysaccharide capsulaire prédit *in silico* (p. ex. "
+"par `seroBA <https://github.com/sanger-pathogens/seroBA>`_ ou `PneumoCaT "
+"<https://github.com/phe-bioinformatics/PneumoCaT>`_), selon la nomenclature "
+"standard de plus de 100 sérotypes connus."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:20
+msgid ""
+"**Genotypes (MLST)**: 7-locus sequence types from the *S. pneumoniae* MLST "
+"scheme hosted by `PubMLST <https://pubmlst.org/spneumoniae/>`_."
+msgstr ""
+"**Génotypes (MLST)** : types de séquence à 7 loci du schéma MLST de *S. "
+"pneumoniae* hébergé par `PubMLST <https://pubmlst.org/spneumoniae/>`_."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:21
+msgid ""
+"**GPSC (Global Pneumococcal Sequence Cluster)**: whole-genome-based lineage "
+"definitions from the `Global Pneumococcal Sequencing Project "
+"<https://www.pneumogen.net/gps/>`_, providing a stable global framework for "
+"lineage tracking."
+msgstr ""
+"**GPSC (Global Pneumococcal Sequence Cluster)** : définitions de lignées "
+"fondées sur le génome entier, issues du `Global Pneumococcal Sequencing "
+"Project <https://www.pneumogen.net/gps/>`_, offrant un cadre mondial stable "
+"pour le suivi des lignées."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:22
+msgid ""
+"**Vaccine coverage**: annotation of whether a serotype is included in PCV7, "
+"PCV10, PCV13, PCV15, or PCV20 formulations."
+msgstr ""
+"**Couverture vaccinale** : annotation indiquant si un sérotype est inclus "
+"dans les formulations PCV7, PCV10, PCV13, PCV15 ou PCV20."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:23
+msgid ""
+"**AMR determinants**: penicillin-binding protein (*pbp1a*, *pbp2b*, *pbp2x*)"
+" mosaic alleles and substitutions underlying β-lactam resistance; macrolide "
+"resistance (*ermB*, *mefA/E*); tetracycline resistance (*tetM*, *tetO*); "
+"fluoroquinolone resistance (*gyrA*, *parC* mutations); trimethoprim (*folA* "
+"I100L) and sulfamethoxazole (*folP* insertions) resistance; chloramphenicol "
+"(*cat*) resistance."
+msgstr ""
+"**Déterminants AMR** : allèles mosaïques et substitutions des protéines de "
+"liaison à la pénicilline (*pbp1a*, *pbp2b*, *pbp2x*) à l’origine de la "
+"résistance aux β-lactamines ; résistance aux macrolides (*ermB*, *mefA/E*) ;"
+" résistance aux tétracyclines (*tetM*, *tetO*) ; résistance aux "
+"fluoroquinolones (mutations de *gyrA*, *parC*) ; résistance au triméthoprime"
+" (*folA* I100L) et au sulfaméthoxazole (insertions de *folP*) ; résistance "
+"au chloramphénicol (*cat*)."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:26
+msgid "Abbreviations"
+msgstr "Abréviations"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:30
+msgid "**IPD**: invasive pneumococcal disease."
+msgstr "**MPI** : maladie pneumococcique invasive."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:31
+msgid ""
+"**PCV7 / PCV10 / PCV13 / PCV15 / PCV20**: pneumococcal conjugate vaccines "
+"and their serotype compositions."
+msgstr ""
+"**PCV7 / PCV10 / PCV13 / PCV15 / PCV20** : vaccins antipneumococciques "
+"conjugués et leur composition en sérotypes."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:32
+msgid ""
+"**PNSP**: penicillin non-susceptible pneumococcus (MIC ≥ 0.12 mg/L by CLSI "
+"meningitis breakpoints)."
+msgstr ""
+"**PNSP** : pneumocoque non sensible à la pénicilline (CMI ≥ 0,12 mg/L selon "
+"les seuils CLSI pour la méningite)."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:33
+msgid ""
+"**MDR**: resistant to three or more of the seven antimicrobial classes "
+"scored here. Three or more classes is the definition in common use for "
+"pneumococcus (see `Kim et al. 2016 "
+"<https://doi.org/10.1128/CMR.00058-15>`_); the Magiorakos consensus used for"
+" the other dashboards covers *S. aureus*, *Enterococcus*, "
+"*Enterobacteriaceae*, *Pseudomonas aeruginosa* and *Acinetobacter*, but "
+"explicitly not *S. pneumoniae*. The seven classes, and the variables counted"
+" into each, are listed under :ref:`Combined resistance definitions "
+"<combined-resistance-definitions>`."
+msgstr ""
+"**MDR** : résistant à trois classes antimicrobiennes ou plus parmi les sept "
+"évaluées ici. Trois classes ou plus est la définition couramment utilisée "
+"pour le pneumocoque (voir `Kim et al. 2016 "
+"<https://doi.org/10.1128/CMR.00058-15>`_) ; le consensus de Magiorakos "
+"utilisé pour les autres tableaux de bord couvre *S. aureus*, *Enterococcus*,"
+" *Enterobacteriaceae*, *Pseudomonas aeruginosa* et *Acinetobacter*, mais "
+"explicitement pas *S. pneumoniae*. Les sept classes, et les variables "
+"comptées dans chacune, sont listées sous :ref:`Définitions de la résistance "
+"combinée <combined-resistance-definitions>`."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:34
+msgid "**GPSC**: Global Pneumococcal Sequence Cluster."
+msgstr "**GPSC** : Global Pneumococcal Sequence Cluster."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:37
+msgid "Resistance calls"
+msgstr "Appels de résistance"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:41
+msgid ""
+"Pathogenwatch calls *S. pneumoniae* for ten agents — chloramphenicol, "
+"clindamycin, erythromycin, fluoroquinolones, kanamycin, linezolid, "
+"tetracycline, trimethoprim, sulfamethoxazole and co-trimoxazole — and "
+"reports each as ``Resistant``, ``Intermediate`` or ``None``. **AMRnet "
+"counts** ``Intermediate`` **as not resistant**, which is what it has always "
+"published."
+msgstr ""
+"Pathogenwatch analyse *S. pneumoniae* pour dix agents — chloramphénicol, "
+"clindamycine, érythromycine, fluoroquinolones, kanamycine, linézolide, "
+"tétracycline, triméthoprime, sulfaméthoxazole et cotrimoxazole — et rapporte"
+" chacun comme ``Resistant``, ``Intermediate`` ou ``None``. **AMRnet compte**"
+" ``Intermediate`` **comme non résistant**, ce qu’il a toujours publié."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:47
+msgid ""
+"``Intermediate`` is a curated effect in the Pathogenwatch library, assigned "
+"where the evidence places carriers between susceptible and resistant rather "
+"than at either end. In a December 2026 download, 1,310 of 8,000 genomes "
+"carried at least one, most of them co-trimoxazole. No standard directs that "
+"an intermediate call be reported as resistant, and some of the assignments "
+"behind it are provisional, so AMRnet does not count them. The mapping is "
+"applied in the ingestion engine; see :doc:`ingestion-engine`."
+msgstr ""
+"``Intermediate`` est un effet curé dans la bibliothèque Pathogenwatch, "
+"attribué lorsque les données placent les porteurs entre sensible et "
+"résistant plutôt qu’à l’une des extrémités. Dans un téléchargement de "
+"décembre 2026, 1 310 génomes sur 8 000 en portaient au moins un, la plupart "
+"pour le cotrimoxazole. Aucune norme ne demande qu’un résultat intermédiaire "
+"soit rapporté comme résistant, et certaines des attributions qui le sous-"
+"tendent sont provisoires ; AMRnet ne les compte donc pas. La correspondance "
+"est appliquée dans le moteur d’ingestion ; voir :doc:`ingestion-engine`."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:55
+msgid ""
+"The β-lactams are different. ``Penicillin``, ``Amoxicillin``, "
+"``Cefotaxime``, ``Ceftriaxone``, ``Cefuroxime`` and ``Meropenem`` come from "
+"the PBP analysis as predicted MICs rather than as a resistant-or-not call, "
+"and the dashboard does not yet interpret them."
+msgstr ""
+"Les β-lactamines sont différentes. ``Penicillin``, ``Amoxicillin``, "
+"``Cefotaxime``, ``Ceftriaxone``, ``Cefuroxime`` et ``Meropenem`` proviennent"
+" de l’analyse des PBP sous forme de CMI prédites plutôt que d’un appel "
+"résistant ou non, et le tableau de bord ne les interprète pas encore."
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:61
+msgid "Data source"
+msgstr "Source des données"
+
+#: ../../../../../../../Users/lshvs2/Desktop/2026/amrnet_new/amrnet/docs/strepneumo.rst:65
+msgid ""
+"Source studies and BioProject accessions will be listed here once the *S. "
+"pneumoniae* data release is published. The Global Pneumococcal Sequencing "
+"Project (`GPS <https://www.pneumogen.net/gps/>`_) is expected to be the "
+"primary upstream source."
+msgstr ""
+"Les études sources et les numéros d’accès BioProject seront listés ici dès "
+"la publication des données de *S. pneumoniae*. Le Global Pneumococcal "
+"Sequencing Project (`GPS <https://www.pneumogen.net/gps/>`_) devrait être la"
+" principale source en amont."
