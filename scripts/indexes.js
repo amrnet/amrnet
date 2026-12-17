@@ -81,6 +81,12 @@ export const DASHBOARD_INDEXES = [
   // `dashboard view: 'include'` equality + DATE range cover the
   // hot $match for /api/agg/:organism/yearly without forcing a
   // FETCH-back to filter out the 71% of rows marked 'exclude'.
+  //
+  // That only holds while the date filter is a plain range on DATE. It was
+  // untrue for a year: buildMatchStage wrapped the bound in `$convert` inside
+  // `$expr`, which no index can serve as a range, so this index existed and
+  // every dated query scanned the collection anyway. See dateRange() in
+  // routes/api/aggregations.js before changing that filter.
   { name: 'dash_date', key: { 'dashboard view': 1, DATE: 1 } },
   // Helpful single-field indexes used in aggregations/filters
   { name: 'country_only_1', key: { COUNTRY_ONLY: 1 } },
