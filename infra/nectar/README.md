@@ -275,6 +275,49 @@ anyone has no reason to. Turn it on at cutover:
 
     sudo systemctl enable --now amrnet-etl.timer
 
+### Do not publish the current artifacts as they stand
+
+Both pipelines run end to end on the ops node, and the artifacts they produce
+are real. They are also **short of what is live**, and publishing one would
+replace a good collection with a worse one:
+
+| Collection | In the artifact | Live on Nectar |
+|---|---:|---:|
+| `ecoli` | 302,416 | 339,817 |
+| `decoli` | **0** | 371,636 |
+| `shige` | 49,921 | 167,888 |
+| `styphi` | 10,475 | 14,100 |
+
+Two separate causes, and only one of them is a bug.
+
+**`decoli` cannot be built at all yet.** Its `belongs` predicate selects on
+pathotype (`STEC`, `EHEC`, `ETEC`, `EPEC`, `EIEC`), which comes from the
+`Pathovar` column — the one `engine/harmonise/columns.js` marks "Needed by the
+catalogue stage to split the download into collections". Enterobase's API
+returns 42 fields for a strains query and `Pathovar` is not one of them, nor is
+the LIN code. `engine/harmonise/lincode.js` says as much in its own docstring:
+"Enterobase's Pathovar is what tells EIEC from plain E. coli, and no documented
+endpoint serves it." So the stage produces `decoli: 0 included, 0 excluded` —
+nothing is even routed to it. The LIN code being absent also keeps EIEC out of
+`shige`, which is part of why that one is low too.
+
+Until a download stage harvests Pathovar, `decoli` has no path and the `ecoli`
+source should not be published.
+
+**The rest is a policy difference, not a fault.** Production *flags* genomes
+that fail curation and keeps them in the collection; the engine *drops* them.
+So a live count includes flagged-but-excluded records that an artifact never
+contains, and the two are not directly comparable. Subtract the flag before
+reading anything into the difference.
+
+The `styphi` artifact is lower than the live collection by more than the
+flagged records alone account for, which has not been chased down. Check it
+before publishing that source too.
+
+This is exactly what stage 5 being curator-gated is for: a curator is shown
+what a publish would do before pressing the button. Nothing here is published,
+and nothing should be until the above is settled.
+
 ### Credentials
 
 | Source | Credential |
