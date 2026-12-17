@@ -231,3 +231,63 @@ Earlier revisions needed a separate `align-index-names.js` pass here, because
 the script aborted on the first legacy name instead of reconciling it. That
 script is gone; `scripts/create-indexes.js` does the work, and the index set
 lives in `scripts/indexes.js`.
+
+## The CDN cache
+
+`www.amrnet.org` and `amrnet.org` are a CloudFront distribution
+(`E1YMV7O0R5PBZ`) in front of the application. CloudFront terminates TLS with
+an ACM certificate and talks to the origin over plain HTTP (`http-only`), so
+the origin needs no certificate of its own. **The cutover is therefore a change
+of origin, not a DNS change** -- nothing waits on a TTL, and it reverses by
+putting the old hostname back.
+
+Until December 2026 only `/static/*` was cached: everything else was on
+`Managed-CachingDisabled`, so every API call reached the origin on every
+request. That is now:
+
+| Path | Policy | TTL |
+|---|---|---|
+| `/api/optimized/*` | `amrnet-api-1h` | 1 h, max 24 h |
+| `/api/agg/*` | `amrnet-api-1h` | 1 h, max 24 h |
+| `/api/combine/*` | `amrnet-api-1h` | 1 h, max 24 h |
+| `/api/get*` | `amrnet-api-1h` | 1 h, max 24 h |
+| `/static/*` | `Managed-CachingOptimized` | 24 h |
+| everything else | `Managed-CachingDisabled` | not cached |
+
+Warm requests come back in about 0.25 s instead of 0.6-2.4 s.
+
+**Query strings are part of the cache key.** `?dateFrom=`, `?dateTo=`, `?page=`
+and `?limit=` all change the response, so a policy that ignored them would
+serve one date range's numbers for another. Headers and cookies are *not* in
+the key, which is only safe because these routes read neither -- check that
+again before adding a path to the list.
+
+These paths are deliberately left uncached, and adding them would be a bug:
+
+- `/api/admin/*` -- authenticated, and curation writes
+- `/api/v1/*` -- keyed on the caller's `x-api-key`; a shared cache would serve
+  one caller's response to another
+- `/api/mongo/*` -- `upload/admin` and `deleteChange` write; `checkForChanges`
+  has to be fresh to be worth anything
+- `/api-register` -- mints API keys
+- `/api/data/*` and `/api/file/*` -- POST routes sit alongside the GETs
+
+The application sends no `Cache-Control` of its own, so these TTLs are what
+decides. It does send `ETag`, so once an hour is up CloudFront revalidates and
+usually gets a cheap `304` rather than the whole body again.
+
+Responses are gzipped by nginx on the way out (the `compression` middleware in
+`server.js` does not fire behind it), which matters more than it sounds: the
+kpneumo map is 26.7 MB of JSON and 1.2 MB on the wire.
+
+### After a data refresh
+
+An hour of staleness is invisible most of the time -- the data only changes
+when the download engine runs -- but new counts should not wait an hour:
+
+    ./invalidate-cdn.sh          # clears the cached API paths
+    ./invalidate-cdn.sh --all    # everything, including the static bundle
+
+Put it at the end of whatever reloads the data. AWS allows 1,000 invalidation
+paths a month free and this uses four, so per-refresh is fine; in a loop it is
+not.
