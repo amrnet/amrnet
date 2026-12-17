@@ -46,7 +46,11 @@ step "Installing dependencies"
 # --ignore-scripts is load-bearing. package.json's "install" script is
 # 'cd client && npm install', which would drag the whole React client onto a
 # node that will never serve a page.
-npm ci --omit=dev --ignore-scripts 2>&1 | tail -3
+#
+# 'npm install' and not 'npm ci': package-lock.json is gitignored (.gitignore
+# line 276), so it never reaches a server and ci has nothing to read. The app
+# nodes install the same way, which is why deploy-app.sh works.
+npm install --omit=dev --ignore-scripts --legacy-peer-deps 2>&1 | tail -3
 node -e "require.resolve('mongodb'); require.resolve('dotenv')" 2>/dev/null ||
   die "mongodb or dotenv did not install -- check-upstream.js cannot run"
 info "mongodb and dotenv present"

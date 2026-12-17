@@ -232,6 +232,88 @@ the script aborted on the first legacy name instead of reconciling it. That
 script is gone; `scripts/create-indexes.js` does the work, and the index set
 lives in `scripts/indexes.js`.
 
+## Ingestion
+
+The ops node runs stages 1 to 4 of the ingestion engine. It is the only node
+that holds upstream credentials, and it writes no application data: stage 5
+publishes into MongoDB from an artifact, behind the curator sign-in, on the app
+side.
+
+On AWS this half is a scheduled container (`infra/aws-etl/`), with artifacts in
+S3 and a state machine driving it. Nectar is OpenStack — no container service,
+no S3 — so the ops node runs the same CLI directly and keeps artifacts on its
+own disk. Nothing about the engine differs; as the AWS README puts it, the
+container "adds nothing to what the CLI does".
+
+    ./provision-ingestion.sh [branch]      # install it, default branch development
+
+Two things that script gets right and a hand-rolled install would not:
+
+- `npm install` runs with `--ignore-scripts`. `package.json`'s `install` script
+  is `cd client && npm install`, which would pull the entire React client onto a
+  node that never serves a page. Only `check-upstream.js` has real dependencies
+  (`mongodb`, `dotenv`) — stages 1 to 4 import node builtins and `shared/` and
+  nothing else.
+- `npm install`, not `npm ci`. `package-lock.json` is gitignored, so it never
+  reaches a server and `ci` has nothing to read. The app nodes install the same
+  way.
+
+### What runs, and what does not
+
+| Unit | Schedule | State |
+|---|---|---|
+| `amrnet-check-upstream.timer` | monthly | **enabled** |
+| `amrnet-etl.timer` | nightly 02:30 UTC | **installed, off** |
+
+The upstream check is on because the curation page reads "never checked" until
+it has run once. It is cheap: a count per source, then a row in
+`amrnet_admin.upstream_checks`.
+
+The nightly artifact build is deliberately off. It pulls hundreds of thousands
+of records from upstream every night, and an environment that is not serving
+anyone has no reason to. Turn it on at cutover:
+
+    sudo systemctl enable --now amrnet-etl.timer
+
+### Credentials
+
+| Source | Credential |
+|---|---|
+| `senterica` | `ENTEROBASE_API_TOKEN` |
+| `ecoli` | `ENTEROBASE_ECOLI_API_TOKEN` |
+| `kpneumo`, `ngono`, `saureus`, `strepneumo`, `styphi` | `PATHOGENWATCH_API_KEY` |
+
+They live in `/opt/amrnet-ops/.env` and nowhere else in this environment. A
+missing one is never a silent unauthenticated request — the engine errors at
+the point of use, and the upstream check reports that organism as skipped,
+which leaves the curation page saying "never checked" rather than lying.
+
+`ecoli` and `senterica` are Enterobase *databases*, not collections: one
+download of `ecoli` feeds `ecoli`, `decoli` and `shige`, which the catalogue
+stage splits. Running it per collection would fetch the same rows three times
+with no guarantee the three agreed. Ask the code rather than this table:
+
+    node scripts/etl-run.js --list
+
+### Artifacts
+
+    /var/lib/amrnet/artifacts/<source>/<run>/manifest.json
+    /var/lib/amrnet/artifacts/<source>/<run>/raw.ndjson.gz
+    /var/lib/amrnet/artifacts/<source>/<run>/<collection>.ndjson.gz
+    /var/lib/amrnet/artifacts/<source>/latest -> <run>
+
+`latest` is a symlink, so it moves atomically. It is how the next run finds the
+previous manifest — `--previous` lets the engine stop early when upstream has
+not moved, which is the normal case between nightly runs — and how stage 5
+knows what to publish. `etl-nightly.sh` keeps the last five runs per source;
+gzipped NDJSON of a whole upstream database adds up.
+
+    ./etl-nightly.sh                 # every source whose credential is present
+    ./etl-nightly.sh styphi kpneumo  # named sources only
+
+A source without its credential is skipped by name rather than failing the run,
+so one missing token does not stop the others.
+
 ## The CDN cache
 
 `www.amrnet.org` and `amrnet.org` are a CloudFront distribution
