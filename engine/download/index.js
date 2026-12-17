@@ -13,6 +13,7 @@
  */
 
 import { ENTEROBASE_DATABASES, ORGANISM_SOURCE } from '../harmonise/columns.js';
+import { attachSideData } from './artifact.js';
 import { countStrains, fetchStrainData } from './enterobase.js';
 import { DROPS_FAILED_QC, projectFilter } from './config.js';
 import { countGenomes, fetchGenomes, passedQc } from './pathogenwatch.js';
@@ -112,7 +113,16 @@ export async function download(organism, options = {}) {
   if (source === 'enterobase') {
     const database = databaseFor(organism);
     const { rows, report } = await fetchStrainData(database, options);
-    return { rows, report: { ...report, organism, covers: ENTEROBASE_DATABASES[database] } };
+
+    // The strain record is not the whole download. HierCC, the Pathovar, the
+    // AMR calls and the O/H antigens each live apart and are joined on here.
+    // Skipping this is what made the 17 December ecoli artifact useless:
+    // decoli selects on the Pathovar, so with none attached it came out with
+    // no rows at all, shige held no EIEC and every resistance figure was
+    // empty. `attached` records what each join reached so the manifest says
+    // so rather than leaving it to be noticed in the counts.
+    const attached = await attachSideData(database, rows, options);
+    return { rows, report: { ...report, organism, covers: ENTEROBASE_DATABASES[database], attached } };
   }
 
   const { genomes, report } = await fetchGenomes(organism, options);

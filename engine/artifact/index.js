@@ -150,6 +150,7 @@ export function compareUpstream(upstream, previous) {
  * @param {string} [options.runId] Run id. Defaults to a UTC timestamp.
  * @param {boolean} [options.skipUnchanged] Stop before downloading when upstream looks unchanged.
  * @param {object} [options.stages] Stage overrides, for tests.
+ * @param {Function} [options.onProgress] Called with a message while stage 1 runs.
  * @returns {Promise<object>} The manifest, already written to disk.
  */
 export async function buildArtifact({
@@ -159,6 +160,7 @@ export async function buildArtifact({
   runId = runIdFor(),
   skipUnchanged = true,
   stages = {},
+  onProgress = () => {},
 } = {}) {
   if (!source) throw new Error('buildArtifact: a source is required');
   if (!outDir) throw new Error('buildArtifact: an outDir is required');
@@ -202,7 +204,7 @@ export async function buildArtifact({
     return manifest;
   }
 
-  const { rows: rawRows, report: downloadReport } = await run.pull(resolved.organism);
+  const { rows: rawRows, report: downloadReport } = await run.pull(resolved.organism, { onProgress });
   const { rows: cleaned, report: harmoniseReport } = await run.clean(rawRows, { organism: resolved.organism });
   const { collections, report: catalogueReport } = await run.split(cleaned, { database: resolved.source });
 

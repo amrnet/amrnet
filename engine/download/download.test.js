@@ -14,7 +14,7 @@ import { describe, it } from 'node:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { readDownload } from './artifact.js';
+import { attachSideData, readDownload } from './artifact.js';
 import { countStrains, fetchStrainData } from './enterobase.js';
 import { enterobaseToken, pathogenwatchKey, required } from './config.js';
 import { fetchJson } from './http.js';
@@ -752,5 +752,57 @@ describe('readDownload applies what download() never got the chance to', () => {
       rows.map(row => row.uuid),
       ['one', 'two'],
     );
+  });
+});
+
+describe('attachSideData, which the artifact builder used to skip entirely', () => {
+  // HierCC, the Pathovar, the AMR calls and the O/H antigens all live apart
+  // from the strain record, and the joins that attach them sat inside
+  // readDownload. scripts/etl-run.js builds its artifact from download()
+  // instead, so for it none of them ever ran: the ecoli artifact of
+  // 17 December 2026 carried no Pathovar, and decoli — which selects on the
+  // Pathovar — came out with zero rows out of 489,016 downloaded. These cover
+  // the shared join, so that path cannot go quiet again.
+
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'sidedata-'));
+
+  const side = (target, files) => {
+    const dir = path.join(scratch, target);
+    fs.mkdirSync(dir, { recursive: true });
+    for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), body);
+    return scratch;
+  };
+
+  const strain = barcode => ({ strain_barcode: barcode, sts: [{ scheme_name: 'cgMLST', st_id: 7 }] });
+
+  it('says nothing is attachable for a Pathogenwatch collection', async () => {
+    const attached = await attachSideData('kpneumo', [{ uuid: 'a' }], { dir: scratch });
+    assert.deepEqual(attached, { clustered: null, pathovar: null, amr: null, antigens: null });
+  });
+
+  it('reports no clustering, and nothing else, when hiercc.jsonl is absent', async () => {
+    const dir = side('ecoli', { 'pathovar.jsonl': '' });
+    const messages = [];
+    const attached = await attachSideData('ecoli', [strain('ESC_AA0001AA')], {
+      dir,
+      onProgress: message => messages.push(message),
+    });
+    assert.equal(attached.clustered, 0);
+    assert.equal(attached.pathovar, null);
+    assert.ok(messages.some(message => message.includes('no hiercc.jsonl')));
+  });
+
+  it('puts the Pathovar on the strain it belongs to', async () => {
+    const dir = side('ecoli', {
+      'hiercc.jsonl': `${JSON.stringify({ st: 7, levels: { HC400: '11429' }, linCode: '' })}\n`,
+      'pathovar.jsonl': `${JSON.stringify({ barcode: 'ESC_AA0001AA', pathovar: 'E. coli - STEC' })}\n`,
+    });
+    const rows = [strain('ESC_AA0001AA'), strain('ESC_AA0002AA')];
+    const attached = await attachSideData('ecoli', rows, { dir });
+
+    assert.equal(attached.clustered, 2);
+    assert.equal(attached.pathovar, 1);
+    assert.equal(rows[0].pathovar, 'E. coli - STEC');
+    assert.equal('pathovar' in rows[1], false);
   });
 });

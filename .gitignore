@@ -72,6 +72,11 @@ desktop.ini
 .env.production
 .env.production.local
 .env.devrev
+# Backups of the above. set-mongo-uri.sh and any hand-edit leave these behind,
+# and they carry whatever the real .env carried -- JWT secret, API tokens.
+.env.bak*
+.env.*.bak
+*.env.backup
 
 # Keep only the example file
 !.env.example
