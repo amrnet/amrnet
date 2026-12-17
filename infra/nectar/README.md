@@ -280,6 +280,37 @@ Responses are gzipped by nginx on the way out (the `compression` middleware in
 `server.js` does not fire behind it), which matters more than it sounds: the
 kpneumo map is 26.7 MB of JSON and 1.2 MB on the wire.
 
+### Switching the origin
+
+    ./switch-origin.sh --show                 # what is live now
+    ./switch-origin.sh origin-1.amrnet.org    # cut over to Nectar
+    ./switch-origin.sh --rollback             # back to EC2
+
+The script refuses to change anything unless the name resolves and already
+answers 200 on `/api/optimized/summary/styphi`, leaves the origin it switched
+away from defined on the distribution (so rolling back never needs a hostname
+retyped), and clears the cached API paths afterwards -- otherwise the first
+requests come from the edge and prove nothing about the new origin.
+
+**CloudFront will not accept an IP address as an origin name.** It rejects the
+update with "The parameter origin name cannot be an IP address", before
+applying anything. The Nectar floating IPs have no reverse DNS and Nectar
+assigns no hostname, so a record has to exist before the cutover:
+
+| Record | Type | Value |
+|---|---|---|
+| `origin-1.amrnet.org` | A | `130.194.250.251` |
+| `origin-2.amrnet.org` | A | `130.194.250.222` |
+
+`amrnet.org` is at GoDaddy (`ns65`/`ns66.domaincontrol.com`), not Route 53, so
+this cannot be done with the AWS credentials here. It follows what the domain
+already does: `api.amrnet.org` and `dev.amrnet.org` are plain A records to
+server IPs.
+
+The second record is not needed for the cutover. It is there so the idle app
+node can later back the first one up through a CloudFront origin group, which
+fails over on 5xx and connection errors for GET, HEAD and OPTIONS.
+
 ### After a data refresh
 
 An hour of staleness is invisible most of the time -- the data only changes
