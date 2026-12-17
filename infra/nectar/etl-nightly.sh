@@ -39,6 +39,40 @@ else
   mapfile -t sources < <(node scripts/etl-run.js --list | tr -d '[]"' | tr ',' '\n')
 fi
 
+# Enterobase keeps four things off the strain record, and the engine joins
+# them from data/downloads/<database>/. Two are fetched from the API and are
+# refreshed here; two are harvests from the web interface that nothing can
+# fetch yet, so their absence is reported and the run goes on.
+#
+# fetch-hiercc needs the strain list to know which cgMLST STs to ask for, and
+# it reads that from rows.jsonl. The ETL path does not write one -- it writes
+# raw.ndjson.gz into the artifact -- so the previous run's raw file is expanded
+# for it and removed again, 770 MB being too much to keep for one enumeration.
+# That means the clustering covers everything up to the last run rather than
+# tonight's handful of new strains, which is what a resumable cache does
+# anyway: tonight's new STs are fetched tomorrow.
+refresh_side_data() {
+  local database="$1" previous_raw="$ARTIFACT_DIR/$database/latest/raw.ndjson.gz"
+  local dir="$APP_DIR/data/downloads/$database"
+  mkdir -p "$dir"
+
+  for harvest in pathovar.jsonl seroped.tsv; do
+    [ -s "$dir/$harvest" ] || printf '  no %s/%s -- see infra/nectar/README.md\n' "$database" "$harvest"
+  done
+
+  printf '  %s: AMR calls\n' "$database"
+  node scripts/fetch-amr.js "$database" >/dev/null || return 1
+
+  if [ ! -s "$previous_raw" ]; then
+    printf '  %s: no previous raw file, so no HierCC this run\n' "$database"
+    return 0
+  fi
+  printf '  %s: HierCC\n' "$database"
+  gunzip -c "$previous_raw" > "$dir/rows.jsonl"
+  node scripts/fetch-hiercc.js --only "$database" >/dev/null || { rm -f "$dir/rows.jsonl"; return 1; }
+  rm -f "$dir/rows.jsonl"
+}
+
 stamp=$(date -u +%Y-%m-%dT%H-%M-%SZ)
 ran=0; skipped=0; failed=0
 
@@ -61,6 +95,14 @@ for source in "${sources[@]}"; do
   [ -f "$previous" ] && args+=(--previous "$previous")
 
   printf '\n=== %s -> %s\n' "$source" "$out"
+
+  # Only the Enterobase databases have side data. A failure here is not fatal:
+  # a build with yesterday's clustering beats no build at all, and the manifest
+  # records what each join reached either way.
+  case "$source" in
+    senterica | ecoli) refresh_side_data "$source" || printf '  %s: side data refresh failed\n' "$source" >&2 ;;
+  esac
+
   if node scripts/etl-run.js "${args[@]}"; then
     # 'latest' is how the next run finds the previous manifest, and how stage 5
     # knows what to publish. A symlink, so it is atomic and costs no disk.
