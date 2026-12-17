@@ -22,6 +22,7 @@
 import express from 'express';
 import connectDB from '../../config/db.js';
 import { ORGANISM_COLLECTIONS } from '../../shared/organismCollections.js';
+import { dateRange } from './dateRange.js';
 
 const router = express.Router();
 
@@ -411,12 +412,12 @@ const DRUG_CONDITIONS = {
  */
 // DATE is stored as an integer for some organisms and a string for others, and
 // a few documents carry '-' for "no date" (77 of them in styphi alone). A bare
-// $toInt throws on those. It used to go unnoticed because the surrounding
-// $match excludes every such document -- but the query planner evaluates
-// candidate plans against documents the final plan would never return, so once
-// a DATE-bearing index exists the multiplanner hits '-' and the whole
-// aggregation fails with "Failed to parse number '-'". onError keeps those
-// documents out of range instead of killing the query.
+// $toInt throws on those, so this converts with onError/onNull instead.
+//
+// This is for normalising DATE *after* the match -- see getPrepipelineStages,
+// where it makes `$group: { _id: '$DATE' }` bucket by integer year even for
+// styphi, whose years are strings. Do not use it to filter: inside `$match` it
+// cannot be served by an index. dateRange() is the filter.
 const DATE_AS_INT = { $convert: { input: '$DATE', to: 'int', onError: 0, onNull: 0 } };
 
 function buildMatchStage(organism, query) {
@@ -436,20 +437,15 @@ function buildMatchStage(organism, query) {
     match.GENOTYPE = { $ne: null };
   }
 
-  // Date range — use $expr/$toInt so the filter works whether DATE is stored
-  // as an integer (2001) or a string ('2001'), which varies across organisms.
+  // Date range — offered against both BSON types so it stays indexable
+  // whichever one the collection stores; see dateRange(). Nothing else in this
+  // function sets $or, so merging it in cannot clobber another clause.
   if (dateFrom || dateTo) {
     const dateFromInt = dateFrom ? parseInt(dateFrom, 10) : null;
     const dateToInt = dateTo ? parseInt(dateTo, 10) : null;
-    const dateExprs = [];
-    if (dateFromInt !== null && !isNaN(dateFromInt)) {
-      dateExprs.push({ $gte: [DATE_AS_INT, dateFromInt] });
-    }
-    if (dateToInt !== null && !isNaN(dateToInt)) {
-      dateExprs.push({ $lte: [DATE_AS_INT, dateToInt] });
-    }
-    if (dateExprs.length === 1) match.$expr = dateExprs[0];
-    else if (dateExprs.length > 1) match.$expr = { $and: dateExprs };
+    const from = dateFromInt !== null && !Number.isNaN(dateFromInt) ? dateFromInt : null;
+    const to = dateToInt !== null && !Number.isNaN(dateToInt) ? dateToInt : null;
+    if (from !== null || to !== null) Object.assign(match, dateRange(from, to));
   }
 
   // Country filter — raw COUNTRY_ONLY values (comma-separated string or array)
