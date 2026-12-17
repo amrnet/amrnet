@@ -9,12 +9,37 @@
 # skipped: they belong to the server the dump came from, not this one.
 #
 #   ./restore-mongo.sh /var/tmp/amrnet-2026-12-14.archive.gz
+#
+# The database requires authentication. Feed the connection URI in on stdin so
+# it stays out of command lines and process lists:
+#
+#   ssh amrnet-app-1 'sed -n "s/^MONGODB_URI=//p" /opt/amrnet/.env' \
+#     | ssh amrnet-db-1 './restore-mongo.sh /var/tmp/<archive>.gz'
+#
+# The app user is enough. The restore only touches the application databases --
+# admin, config and local are excluded below -- and dropping, recreating and
+# indexing collections inside those is all within readWrite. MONGO_RESTORE_URI
+# works too if you would rather pass it in the environment.
 
 . "$(dirname "$0")/common.sh"
 
 ARCHIVE="${1:-}"
 [ -n "$ARCHIVE" ] || die "usage: $0 <archive.gz>"
 [ -r "$ARCHIVE" ] || die "cannot read $ARCHIVE"
+
+URI="${MONGO_RESTORE_URI:-}"
+if [ -z "$URI" ] && [ ! -t 0 ]; then
+  read -r URI || true
+fi
+[ -n "$URI" ] || die "no connection URI.
+    Pipe one in on stdin, or set MONGO_RESTORE_URI. For example:
+      ssh amrnet-app-1 'sed -n \"s/^MONGODB_URI=//p\" /opt/amrnet/.env' |
+        ssh amrnet-db-1 './restore-mongo.sh $ARCHIVE'"
+case "$URI" in mongodb://*) ;; *) die "that does not look like a mongodb:// URI" ;; esac
+
+# Fail before anything is dropped, not halfway through the restore.
+mongosh --quiet "$URI" --eval 'db.adminCommand({ping:1}).ok' >/dev/null 2>&1 ||
+  die "the credential was rejected" 
 
 step "Checking mongod"
 systemctl is-active --quiet mongod || die "mongod is not running"
@@ -24,7 +49,7 @@ step "Restoring"
 # --drop replaces each collection as it arrives; without it a restore into a
 # database that already holds data merges the two silently.
 time mongorestore \
-  --host 127.0.0.1:27017 \
+  --uri="$URI" \
   --archive="$ARCHIVE" \
   --gzip \
   --drop \
@@ -34,7 +59,7 @@ time mongorestore \
   --nsExclude='local.*'
 
 step "Counting what landed"
-mongosh --quiet --eval '
+mongosh --quiet "$URI" --eval '
   const skip = ["admin", "config", "local"];
   let grand = 0;
   db.adminCommand({listDatabases: 1}).databases.forEach(d => {
