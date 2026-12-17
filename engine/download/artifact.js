@@ -143,23 +143,54 @@ export async function readDownload(
     );
   }
 
-  if (!isEnterobase(target)) return { rows, clustered: null, dropped };
+  const { clustered } = await attachSideData(target, rows, { dir, onProgress });
+  return { rows, clustered, dropped };
+}
 
-  // Enterobase keeps HierCC on the cgMLST ST, not on the strain, so it is
-  // fetched separately and joined here.
+/**
+ * Attach everything Enterobase keeps apart from the strain record.
+ *
+ * Four things the dashboard needs are not on the strain: the HierCC
+ * clustering, which lives on the cgMLST ST; the Pathovar, which decides
+ * decoli and the EIEC half of shige; the AMRFinderPlus calls, which every
+ * resistance figure reads; and the O and H antigens behind two map views.
+ * Each is fetched or harvested on its own and joined here.
+ *
+ * This used to live inside `readDownload`, which only the older
+ * `scripts/download-genomes.js` path calls. `scripts/etl-run.js` builds its
+ * artifact from `download()` instead, so none of these joins ever ran for it:
+ * the ecoli artifact of 17 December 2026 carried no clustering, no Pathovar,
+ * no AMR and no antigens, which is why `decoli` came out with zero rows.
+ * Both paths now go through this.
+ *
+ * @param {string} target Database key, 'ecoli' or 'senterica'.
+ * @param {object[]} rows Rows to modify in place.
+ * @param {object} [options] Options.
+ * @param {string} [options.dir] Download directory holding the side files.
+ * @param {Function} [options.onProgress] Called with a message.
+ * @returns {Promise<{clustered: number|null, pathovar: number|null, amr: number|null, antigens: number|null}>}
+ *   How many rows each join reached. `null` means the source does not have
+ *   that kind of data, or its file was not there to read.
+ */
+export async function attachSideData(target, rows, { dir = DOWNLOAD_DIR, onProgress = () => {} } = {}) {
+  const none = { clustered: null, pathovar: null, amr: null, antigens: null };
+  if (!isEnterobase(target)) return none;
+
   const clustering = await readClustering(target, { dir });
   if (!clustering) {
     onProgress(`${target}: no hiercc.jsonl — collections cut by HC levels will come out empty`);
-    return { rows, clustered: 0, dropped };
+    return { ...none, clustered: 0 };
   }
 
   const clustered = attachHierCC(rows, target, clustering);
   onProgress(`${target}: clustering on ${clustered.toLocaleString('en-GB')} of ${rows.length.toLocaleString('en-GB')}`);
 
-  await joinPathovar(target, rows, { dir, onProgress });
-  await joinAmr(target, rows, { dir, onProgress });
-  await joinSeroped(target, rows, { dir, onProgress });
-  return { rows, clustered, dropped };
+  return {
+    clustered,
+    pathovar: await joinPathovar(target, rows, { dir, onProgress }),
+    amr: await joinAmr(target, rows, { dir, onProgress }),
+    antigens: await joinSeroped(target, rows, { dir, onProgress }),
+  };
 }
 
 /**
@@ -173,10 +204,11 @@ async function joinSeroped(target, rows, { dir, onProgress }) {
   const antigens = await readSeropedFile(path.join(dir, target, 'seroped.tsv'));
   if (!antigens) {
     if (target === 'ecoli') onProgress(`${target}: no seroped.tsv — O and H prevalence will read empty`);
-    return;
+    return null;
   }
   const attached = attachSeroped(rows, antigens);
   onProgress(`${target}: antigens on ${attached.toLocaleString('en-GB')} of ${rows.length.toLocaleString('en-GB')}`);
+  return attached;
 }
 
 /**
@@ -191,10 +223,11 @@ async function joinAmr(target, rows, { dir, onProgress }) {
   const amr = await readAmrFile(path.join(dir, target, 'amr.jsonl'));
   if (!amr) {
     onProgress(`${target}: no amr.jsonl — every resistance figure will read empty (scripts/fetch-amr.js)`);
-    return;
+    return null;
   }
   const attached = attachAmr(rows, amr);
   onProgress(`${target}: AMR on ${attached.toLocaleString('en-GB')} of ${rows.length.toLocaleString('en-GB')}`);
+  return attached;
 }
 
 /**
@@ -210,8 +243,9 @@ async function joinPathovar(target, rows, { dir, onProgress }) {
     if (target === 'ecoli') {
       onProgress(`${target}: no pathovar.jsonl — decoli will be empty and shige will hold no EIEC`);
     }
-    return;
+    return null;
   }
   const attached = attachPathovar(rows, pathovars);
   onProgress(`${target}: pathovar on ${attached.toLocaleString('en-GB')} of ${rows.length.toLocaleString('en-GB')}`);
+  return attached;
 }

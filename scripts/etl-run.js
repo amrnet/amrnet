@@ -98,6 +98,14 @@ function report(manifest, outDir) {
   }
 
   console.log(`${manifest.source}: ${n(manifest.raw.rows)} rows downloaded (${manifest.kind})`);
+
+  // What the side files reached. An artifact with no Pathovar has no decoli in
+  // it at all, so this belongs in the run's own words, not just in the counts.
+  const attached = manifest.reports?.download?.attached;
+  for (const [what, reached] of Object.entries(attached ?? {})) {
+    if (reached === null) continue;
+    console.log(`  ${what}: attached to ${n(reached)} rows`);
+  }
   if (manifest.upstream?.note) {
     console.log(`  upstream: ${manifest.upstream.note}`);
   }
@@ -139,6 +147,7 @@ async function main() {
     previous,
     runId,
     skipUnchanged: !options.force,
+    onProgress: message => console.log(`  ${message}`),
   });
 
   report(manifest, outDir);
