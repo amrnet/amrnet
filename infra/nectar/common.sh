@@ -7,6 +7,7 @@ set -euo pipefail
 step() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 info() { printf '    %s\n' "$*"; }
 die()  { printf '\n\033[31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
+warn() { printf '    \033[33m!! %s\033[0m\n' "$*" >&2; }
 
 require_ubuntu_jammy() {
   [ -r /etc/os-release ] || die "cannot read /etc/os-release"
