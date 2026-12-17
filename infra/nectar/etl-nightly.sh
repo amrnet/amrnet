@@ -18,6 +18,13 @@ APP_DIR="${AMRNET_APP_DIR:-/opt/amrnet-ops}"
 ARTIFACT_DIR="${AMRNET_ARTIFACT_DIR:-/var/lib/amrnet/artifacts}"
 KEEP_RUNS="${AMRNET_KEEP_RUNS:-5}"
 
+# A build holds every row at once -- 489,016 strains for ecoli -- and now the
+# side data with them: 424,607 HierCC entries, 505,683 AMR records, 187,880
+# Pathovars and 469,379 antigen pairs. Node's default heap is a quarter of
+# RAM, which is under 4 GB on a 15 GB node and not enough for that. Set here
+# rather than in the engine: the figure belongs to the machine, not the code.
+export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=8192}"
+
 cd "$APP_DIR"
 set -a; . ./.env; set +a
 

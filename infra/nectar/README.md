@@ -275,48 +275,112 @@ anyone has no reason to. Turn it on at cutover:
 
     sudo systemctl enable --now amrnet-etl.timer
 
-### Do not publish the current artifacts as they stand
+### The side data, and why the first artifacts were empty
 
-Both pipelines run end to end on the ops node, and the artifacts they produce
-are real. They are also **short of what is live**, and publishing one would
-replace a good collection with a worse one:
+Enterobase keeps four things off the strain record, and the engine joins each
+one from `/opt/amrnet-ops/data/downloads/<database>/`:
 
-| Collection | In the artifact | Live on Nectar |
+| File | What it carries | Where it comes from |
+|---|---|---|
+| `hiercc.jsonl` | the HierCC clustering, on the cgMLST ST | `scripts/fetch-hiercc.js` |
+| `amr.jsonl` | the AMRFinderPlus calls | `scripts/fetch-amr.js` |
+| `pathovar.jsonl` | the Pathovar, which decides `decoli` and the EIEC half of `shige` | a harvest of the web interface |
+| `seroped.tsv` | the O and H antigens, behind two map views | a harvest of the web interface |
+
+The first two are fetched from the API and `etl-nightly.sh` refreshes them
+before each build. The last two are not on the API at all — see below — and
+have to be put there by hand.
+
+Those joins used to live only inside `readDownload`, which is on the older
+`scripts/download-genomes.js` path. `scripts/etl-run.js` builds from
+`download()` instead, so for it **none of the four ever ran**. The 17 December
+artifacts show what that costs: `decoli` selects on the Pathovar, and with
+none attached it reported `0 included, 0 excluded` out of 489,016 rows. Every
+resistance figure was empty for the same reason, and nothing had a lineage,
+because lineages are cut by HC levels.
+
+Both paths now go through one `attachSideData`, which reports what each join
+reached; `etl-run` prints those lines and the manifest records them. On the
+ecoli download of 17 December:
+
+| Join | Attached | of 489,016 |
 |---|---:|---:|
-| `ecoli` | 302,416 | 339,817 |
-| `decoli` | **0** | 371,636 |
-| `shige` | 49,921 | 167,888 |
-| `styphi` | 10,475 | 14,100 |
+| clustering | 486,976 | 99.6% |
+| Pathovar | 187,880 | 38.4% |
+| AMR | 484,601 | 99.1% |
+| antigens | 469,379 | 96.0% |
 
-Two separate causes, and only one of them is a bug.
+Every harvested Pathovar row matched a strain. What the split then produces:
 
-**`decoli` cannot be built at all yet.** Its `belongs` predicate selects on
-pathotype (`STEC`, `EHEC`, `ETEC`, `EPEC`, `EIEC`), which comes from the
-`Pathovar` column — the one `engine/harmonise/columns.js` marks "Needed by the
-catalogue stage to split the download into collections". Enterobase's API
-returns 42 fields for a strains query and `Pathovar` is not one of them, nor is
-the LIN code. `engine/harmonise/lincode.js` says as much in its own docstring:
-"Enterobase's Pathovar is what tells EIEC from plain E. coli, and no documented
-endpoint serves it." So the stage produces `decoli: 0 included, 0 excluded` —
-nothing is even routed to it. The LIN code being absent also keeps EIEC out of
-`shige`, which is part of why that one is low too.
+| Collection | Published | Excluded | Before the fix |
+|---|---:|---:|---:|
+| `ecoli` | 298,715 | 89,749 | 302,416 |
+| `decoli` | **97,217** | 31,406 | **0** |
+| `shige` | 59,698 | 14,665 | 49,921 |
 
-Until a download stage harvests Pathovar, `decoli` has no path and the `ecoli`
-source should not be published.
+`ecoli` drops slightly because rows the Pathovar names as `E. albertii`,
+`Clade V` or `E. coli - error` are now excluded by the `pathovar-not-ecoli`
+rule, and because genomes that belong in `decoli` or `shige` stop being
+counted as plain E. coli.
 
-**The rest is a policy difference, not a fault.** Production *flags* genomes
-that fail curation and keeps them in the collection; the engine *drops* them.
-So a live count includes flagged-but-excluded records that an artifact never
-contains, and the two are not directly comparable. Subtract the flag before
-reading anything into the difference.
+### Where the Pathovar comes from, and why it is still manual
 
-The `styphi` artifact is lower than the live collection by more than the
+Checked against the live API on 17 December 2026, conclusively:
+`/api/v3_0/swagger` lists 19 routes and none serves the Pathovar; no strain's
+`sts` list includes the Virulence Profile scheme (0 of 500 sampled);
+`AMRdata` is AMR classes only; the `/schemes/` listing holds MLST profiles
+alone. **Do not go looking for an API route again.**
+
+It lives in the web interface's Phylotypes panel — experiment `AlternType`,
+whose field list is public at `/get_experiment_details?database=ecoli`:
+`BFPathovar` (label "Pathovar"), `Stx1`, `Stx2`, `ipaH`, `pInv`, `ST`, `LT`,
+`eae`. The endpoint that serves the *values* is only discoverable from a
+logged-in session, and `/api/v3_0/login` wants an account username and
+password, not the API token. So automating the harvest means an Enterobase
+account credential on this node, which is a decision for Louise.
+
+Enterobase publishes the derivation in full at
+`enterobase.readthedocs.io/en/latest/pipelines/backend-pipeline-phylotypes.html`.
+It splits in two, and only one half is blocked:
+
+- **Shigella species** comes from the HierCC cluster via a published table,
+  tried HC400 first then HC1100, HC1500, HC2000, HC2350. AMRnet already
+  downloads every HierCC level, so this half needs no new access.
+- **Pathotype** needs `Stx1`, `Stx2`, `eae`, `ST`, `LT` and `ipaH`, found by
+  BlastFrost against their `virulence_factors.fasta`. None of those six is on
+  the API in any form, so this half cannot be reproduced.
+
+### Before publishing, read this
+
+The artifact counts above are **not** directly comparable to what is live, and
+the difference is larger than it looks:
+
+| Collection | Live | Of which no pathotype |
+|---|---:|---:|
+| `decoli` | 371,636 | 256,721 with Pathovar `-` |
+| `shige` | 167,888 | 77,668 with `-`, 19,194 EHEC |
+| `ecoli` | 339,817 | 233,716 with `-` |
+
+The live `ecoli`, `decoli` and `shige` collections are largely the same
+genomes three times over rather than a split: by the definition in
+`docs/decoli.rst` — the five pathotypes — most of what is in the live `shige`
+does not belong there. The engine's split is the stricter and, on the face of
+it, the correct reading, and for the Shigella part the two nearly agree:
+59,698 published against roughly 58,800 genuinely Shigella or EIEC in the live
+collection. **That a publish would take `decoli` from 371,636 to 97,217 is a
+curation decision, not a regression** — but it is Louise's to make, not one to
+let through on the strength of these numbers.
+
+Separately, production *flags* genomes that fail curation and keeps them; the
+engine *drops* them. Subtract the flag before reading anything into a
+remaining difference.
+
+The `styphi` artifact is lower than its live collection by more than the
 flagged records alone account for, which has not been chased down. Check it
-before publishing that source too.
+before publishing that source.
 
-This is exactly what stage 5 being curator-gated is for: a curator is shown
-what a publish would do before pressing the button. Nothing here is published,
-and nothing should be until the above is settled.
+This is what stage 5 being curator-gated is for: a curator is shown what a
+publish would do before pressing the button.
 
 ### Credentials
 
